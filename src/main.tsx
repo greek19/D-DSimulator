@@ -1,3 +1,4 @@
+import { DeviceCheck, TestPhone } from "./DeviceCheck";
 import { timing, minutesLeft } from "./timing.ts";
 import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -312,6 +313,7 @@ function App() {
     access?: HostAccess,
     privateCode = "",
   ) {
+    voice.stop();
     const t = beginGenerated(generated);
     t.clock = timing(undefined, "start", Date.now());
     if (!access) {
@@ -444,6 +446,7 @@ function App() {
   const locked = busy || !!table.combat || !!table.pendingCheck || !!s?.ended;
   const chooseTable = (
     <article>
+      {!s && <DeviceCheck voice={voice} />}
       {archive.length > 0 && (
         <>
           <h2>Riprendi una campagna</h2>
@@ -826,7 +829,9 @@ function App() {
 }
 const invitation = parseInvite(window.location.hash);
 createRoot(document.getElementById("root")!).render(
-  invitation ? (
+  location.hash === "#prova-telefono" ? (
+    <TestPhone />
+  ) : invitation ? (
     <PlayerPage access={invitation} />
   ) : window.location.hash.includes("join=") ? (
     <article>

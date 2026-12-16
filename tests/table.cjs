@@ -344,6 +344,7 @@ async function run() {
           value: {
             speak(u) {
               window.voices.push([u.lang, u.rate, u.text]);
+              u.onstart?.();
             },
             cancel() {
               window.voices.push("cancel");
@@ -389,6 +390,33 @@ async function run() {
         },
       );
       await fixture.goto(base);
+      await click(fixture, "Prova audio e telefoni");
+      await fixture
+        .getByText(/archivio e sincronizzazione disponibili/)
+        .waitFor();
+      const testImage = await fixture
+        .getByRole("img", { name: "QR di prova senza invito" })
+        .screenshot();
+      const png = require("pngjs").PNG.sync.read(testImage);
+      const decoded = require("jsqr")(
+        new Uint8ClampedArray(png.data),
+        png.width,
+        png.height,
+      );
+      assert.equal(decoded.data, base + "#prova-telefono");
+      const phoneTest = await page(360, 780);
+      await phoneTest.goto(decoded.data);
+      await button(phoneTest, "Prova il tocco");
+      await phoneTest.getByText("Tocco ricevuto").waitFor();
+      assert.equal(await phoneTest.evaluate(() => localStorage.length), 0);
+      await width(phoneTest);
+      await phoneTest.close();
+      await button(fixture, "Prova la voce");
+      await button(fixture, "Sospendi voce");
+      await button(fixture, "Riprendi voce");
+      await button(fixture, "Ferma");
+      await click(fixture, "Prova audio e telefoni");
+      await fixture.evaluate(() => (window.voices = []));
       await click(fixture, "Voce e testo");
       await button(fixture, "Apri lobby →");
       await button(fixture, "Continua senza lobby (prova locale)");

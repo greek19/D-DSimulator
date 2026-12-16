@@ -26,7 +26,13 @@ import type { PlayerView } from "./party.ts";
 import { PlayerGame } from "./PlayerGame";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
-export function QR({ url }: { url: string }) {
+export function QR({
+  url,
+  label = "QR di invito personale",
+}: {
+  url: string;
+  label?: string;
+}) {
   const matrix = useMemo(() => {
     const q = qrcode(0, "M");
     q.addData(url);
@@ -41,7 +47,7 @@ export function QR({ url }: { url: string }) {
       className="invite-qr"
       viewBox={"0 0 " + size + " " + size}
       role="img"
-      aria-label="QR di invito personale"
+      aria-label={label}
       shapeRendering="crispEdges"
     >
       <rect width={size} height={size} fill="white" />

@@ -2,6 +2,12 @@
 
 [Gioca su GitHub Pages](https://greek19.github.io/D-DSimulator/) · [Stato e verifiche](ROADMAP.md) · [Backend e limiti](supabase/README.md)
 
+## Prima della partita su iPad
+
+Apri **Prova audio e telefoni** nella schermata iniziale. Il tavolo verifica se può scrivere e rileggere una chiave temporanea per i salvataggi e se può sincronizzare le schede locali. Prova la voce, sospendila e riprendila. Se il browser espone più voci italiane puoi scegliere quella preferita. Conferma l’ascolto di persona. Per mantenere la lettura durante la sessione seleziona **Voce e testo**.
+
+Inquadra il QR di prova da ciascun telefono e tocca **Prova il tocco**. Questa pagina verifica apertura e interazione senza creare una stanza e senza trasmettere credenziali. Per entrare nella partita scannerizza poi l’invito personale.
+
 ## Prima partita
 
 1. Apri il sito sul tablet in orizzontale. Scegli regolamento, assistenza, durata, giocatori, dadi e narrazione. Per iniziare prova **Semplificato**, **Tutorial** e una one-shot di 2–3 ore.
