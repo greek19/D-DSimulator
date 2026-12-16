@@ -4,7 +4,8 @@ const endpoint=env?.VITE_SUPABASE_URL?.replace(/\/$/,'');
 const publicKey=env?.VITE_SUPABASE_ANON_KEY;
 export const remoteAvailable=!!endpoint&&endpoint.startsWith('https://')&&!!publicKey;
 export class RemoteLobby implements LobbyTransport {
-  constructor(private readonly url:string,private readonly key:string){}
+  private readonly url:string;private readonly key:string;
+  constructor(url:string,key:string){this.url=url;this.key=key;}
   private async rpc<T>(name:string,body:Record<string,unknown>):Promise<T>{
     const response=await fetch(this.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json',apikey:this.key,Authorization:'Bearer '+this.key},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw Error('Lobby remota non disponibile o invito non valido ('+response.status+').');
