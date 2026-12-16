@@ -2,10 +2,12 @@
 
 [Apri il tavolo](https://greek19.github.io/D-DSimulator/)
 
-Crea una campagna indicando obiettivo, giocatori separati da virgole e luogo iniziale. Aggiungi le zone collegandole a quelle esistenti. Seleziona un luogo sulla griglia per leggerne la descrizione e sposta il gruppo lungo i collegamenti. Il master gestisce turni, eventi e conclusione.
+## Flusso del prototipo (sorgenti correnti)
 
-Il menu Dadi mostra il tiro digitale animato o registra un valore fisico. Bonus e classe difficoltà sono facoltativi. Durante la sessione il diario registra i risultati. Il browser conserva una sola bozza o sessione locale. Riaprire la configurazione sostituisce il riepilogo.
+Dal tablet scegli regolamento, assistenza, durata, giocatori, dadi, narrazione e atmosfera. Non occorre progettare una campagna o disegnare una mappa. Il servizio AI automatico non è ancora attivo: per una prova tecnica, copia il prompt in ChatGPT, importa il JSON generato e avvia la partita. La risposta contiene potenzialmente segreti del master: esegui l'importazione in privato. Il tablet non conserva le note riservate del master.
+
+Seleziona un luogo sulla griglia e sposta il gruppo lungo i collegamenti. Il menu Dadi mostra il tiro digitale animato o registra un valore fisico. Il diario registra i risultati. Puoi cambiare assistenza, dadi e narrazione, mettere in pausa e riprendere la sessione salvata nello stesso browser. La voce legge solo il prologo tramite sintesi del dispositivo. Il regolamento 5e è una preferenza, non ancora un motore completo. Il multiplayer, il QR, la narrazione interattiva AI e le mappe illustrate multilivello sono ancora in sviluppo.
 
 ## Sviluppo
 
-Node 24. Esegui `npm ci`, `npm run dev`, `npm test` e `npm run build`. Per provare la build usa `npm run preview`. Sorgenti React e TypeScript in src/, build Vite versionata in docs/ per GitHub Pages su main.
+Node 24. Esegui `npm ci`, `npm run dev`, `npm test` e `npm run build`. Per provare la build usa `npm run preview`. Sorgenti React e TypeScript in src/, build Vite versionata in docs/ per GitHub Pages su main. Se la build non è stata rigenerata, il sito può mostrare una versione precedente: consultare ROADMAP.md per lo stato.
