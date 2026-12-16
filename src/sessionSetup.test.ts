@@ -1,0 +1,13 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { defaultSettings, resizePlayers, beginGenerated, restoreTable } from './sessionSetup.ts';
+import { parseCampaign } from './campaignGenerator.ts';
+import { apply } from './game.ts';
+const payload = { title:'Test', goal:'Obiettivo', opening:'Prologo', masterNotes:'Segreto privato', zones:[{name:'A',description:'Prima',parent:-1},{name:'B',description:'Seconda',parent:0},{name:'C',description:'Terza',parent:1}] };
+const create = () => beginGenerated(parseCampaign(JSON.stringify(payload), defaultSettings()));
+test('defaults and resizing preserve existing names',()=>{const s=defaultSettings();s.players[0]='Ada';assert.deepEqual(resizePlayers(s,2).players,['Ada','Giocatore 2']);assert.equal(resizePlayers(s,6).players[5],'Giocatore 6');assert.throws(()=>resizePlayers(s,0));});
+test('generated campaign starts at first zone with prologue, without private notes',()=>{const t=create();assert.equal(t.session?.current,0);assert.equal(t.session?.log[0],'Prologo');assert.equal(t.session?.campaign.zones.length,3);assert.ok(!JSON.stringify(t).includes('Segreto privato'));});
+test('paused session restores movement, turn, preferences and opening',()=>{const t=create();const session=apply(apply(t.session!,{type:'move',id:1}),{type:'next'});const saved={...t,session,paused:true};assert.deepEqual(restoreTable(JSON.stringify(saved)),saved);});
+test('legacy active session is preserved, manual draft discarded',()=>{const t=create();const saved=restoreTable(JSON.stringify({draft:{title:'Old'},session:t.session}));assert.deepEqual(saved.session,t.session);assert.equal(saved.settings.assistance,'tutorial');assert.ok(!('draft' in saved));});
+test('corrupt saved session falls back safely',()=>{const t=create();assert.equal(restoreTable('{bad').session,undefined);assert.equal(restoreTable(JSON.stringify({...t,session:{...t.session,current:999}})).session,undefined);});
+test('ended session cannot restore as paused',()=>{const t=create();const session=apply(t.session!,{type:'end'});assert.equal(restoreTable(JSON.stringify({...t,session,paused:true})).paused,false);});
