@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { abilities, backgrounds, classes, species, standardArray, modifier, swapScore, createAccess, inviteUrl, readyNames, validateSheet, type HostAccess, type LobbySnapshot, type Mode, type PlayerAccess, type Sheet } from './lobby.ts';
 import { remoteAvailable, transport } from './lobbyTransport.ts';
+import { LocalLobby } from './lobby.ts';
+import type { PlayerView } from './party.ts';
+import { PlayerGame } from './PlayerGame';
 
 const errorText=(e:unknown)=>e instanceof Error?e.message:String(e);
 function QR({url}:{url:string}){
@@ -13,7 +16,7 @@ const hostKey='dd-lobby-host-v1';
 function loadHost(names:string[]):HostAccess|undefined{
   try{const v=JSON.parse(localStorage.getItem(hostKey)??'null');if(v&&JSON.stringify(v.names)===JSON.stringify(names)&&v.access?.invites?.length===names.length&&['local','remote'].includes(v.access.mode))return v.access;}catch{}return undefined;
 }
-export function LobbyStep({names,back,next,skip}:{names:string[];back:()=>void;next:(names:string[])=>void;skip:()=>void}){
+export function LobbyStep({names,back,next,skip}:{names:string[];back:()=>void;next:(names:string[],host:HostAccess)=>void;skip:()=>void}){
   const [host,setHost]=useState<HostAccess|undefined>(()=>loadHost(names));
   const [snapshot,setSnapshot]=useState<LobbySnapshot>();
   const [seat,setSeat]=useState(0);
@@ -45,24 +48,34 @@ export function LobbyStep({names,back,next,skip}:{names:string[];back:()=>void;n
       <div className="invite-panel"><QR url={link}/><div><h2>Invito · posto {seat+1}</h2><p>{host.mode==='remote'?'Scansiona il QR con il telefono assegnato.':'Apri il link in una nuova scheda dello stesso browser. Un altro dispositivo non può accedere alla lobby locale.'}</p><p>Non condividere questo invito con altri giocatori: consente di modificare questa scheda.</p>
       <nav><a href={link} target="_blank" rel="noreferrer">Apri scheda ↗</a><button onClick={async()=>{try{await navigator.clipboard.writeText(link);setNotice('Invito copiato.');}catch{setNotice('Copia il link dal campo sottostante.');}}}>Copia link</button></nav><input readOnly aria-label="Link di invito" value={link} onFocus={e=>e.currentTarget.select()}/></div></div>
       <p role="status">{notice}</p>
-      <button className="gold" disabled={!snapshot||ready!==names.length} onClick={()=>{try{next(readyNames(snapshot!));}catch(e){setError(errorText(e));}}}>Tutti pronti · prepara campagna →</button>
+      <button className="gold" disabled={!snapshot||ready!==names.length||host.mode==='remote'} onClick={()=>{try{next(readyNames(snapshot!),host);}catch(e){setError(errorText(e));}}}>Tutti pronti · prepara campagna →</button>{host.mode==='remote'&&<p>La lobby online non può ancora avviare una partita condivisa.</p>}
     </article>}
     {error&&<p role="alert" className="setup-error">{error}</p>}
     <nav><button onClick={back}>← Impostazioni</button><button onClick={skip}>Continua senza lobby (prova locale)</button></nav>
-  </section><aside><small>COME FUNZIONA</small><h2>Il tablet è il tavolo</h2><p>Le schede si compilano separatamente. Il tablet mostra i posti e lo stato di preparazione, non l'inventario privato.</p><p>Questa fase sincronizza solo la lobby e le schede. Azioni, combattimento e mappa condivisa in tempo reale sono ancora da collegare.</p></aside></main>;
+  </section><aside><small>COME FUNZIONA</small><h2>Il tablet è il tavolo</h2><p>Le schede si compilano separatamente. Il tablet mostra i posti e lo stato di preparazione, non l'inventario privato.</p><p>Nella prova locale, dopo l’avvio, le schede diventano schermate di gioco con azioni e dadi sincronizzati. Il gioco tra dispositivi e il combattimento sono ancora da collegare.</p></aside></main>;
 }
 export function PlayerPage({access}:{access:PlayerAccess}){
   const [sheet,setSheet]=useState<Sheet>();
+  const [game,setGame]=useState<PlayerView>();
+  const [connectionError,setConnectionError]=useState('');
+  const updateGame=(v:PlayerView)=>setGame(old=>!old||v.revision>=old.revision?v:old);
   const [error,setError]=useState('');
   const [status,setStatus]=useState('');
   const [busy,setBusy]=useState(false);
   const [retry,setRetry]=useState(0);
   useEffect(()=>{let active=true;setError('');(async()=>{try{const s=await transport(access.mode).player(access);if(active)setSheet(s);}catch(e){if(active)setError(errorText(e));}})();return()=>{active=false;};},[access,retry]);
+  useEffect(()=>{
+    if(access.mode!=='local')return;
+    let active=true;let timer:ReturnType<typeof setTimeout>;
+    async function poll(){try{const v=await new LocalLobby(localStorage).playerGame(access);if(active){if(v)updateGame(v);setConnectionError('');}}catch(e){if(active)setConnectionError(errorText(e));}finally{if(active)timer=setTimeout(poll,700);}}
+    void poll();return()=>{active=false;clearTimeout(timer);};
+  },[access]);
   const patch=(p:Partial<Sheet>)=>{setSheet(s=>s?{...s,...p,ready:false}:s);setStatus('Modifiche non ancora salvate.');};
   async function save(ready:boolean){
     if(!sheet)return;setBusy(true);setError('');
-    try{const s=await transport(access.mode).save(access,validateSheet({...sheet,ready}));setSheet(s);setStatus(ready?'Personaggio pronto! Torna al tavolo.':'Scheda salvata, non ancora pronta.');}catch(e){setError(errorText(e));}finally{setBusy(false);}
+    try{const s=await transport(access.mode).save(access,validateSheet({...sheet,ready}));setSheet(s);setStatus(ready?'Personaggio pronto! Attendi l’avvio sul tablet: questa schermata si aggiornerà automaticamente.':'Scheda salvata, non ancora pronta.');}catch(e){setError(errorText(e));}finally{setBusy(false);}
   }
+  if(game)return <PlayerGame access={access} view={game} update={updateGame} connectionError={connectionError}/>;
   return <div className="player-page"><header><div><small>✧　SCHEDA PERSONALE · POSTO {access.seat+1}</small><h1>{sheet?.characterName||'Crea il personaggio'}</h1></div></header>
     <p>{access.mode==='local'?'Prova locale · stesso browser':'Lobby online'} · Tavolo {access.id.toUpperCase()}</p>
     {!sheet?<article><p>{error||'Caricamento scheda…'}</p>{error&&<button onClick={()=>setRetry(n=>n+1)}>Riprova</button>}</article>:<form onSubmit={e=>{e.preventDefault();void save(true);}}>
