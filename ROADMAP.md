@@ -138,3 +138,5 @@ Le fasi possono sovrapporsi ma la prima versione utilizzabile dal gruppo richied
 - Decisioni tecniche provvisorie: QR per posto (non un QR comune), token casuali 128 bit, lobby remota con polling 1,8 s, scadenza 24 ore, sei classi/specie/background iniziali e array standard. Non equivalgono a implementazione completa 5e. Nessuna credenziale privata nel frontend.
 - Test aggiunti in src/lobby.test.ts: inviti, validazione, modificatori, isolamento tra posti, stato pronto, duplicati e limite tra browser. Esito da registrare dopo CI. Test UI e due telefoni ancora da fare.
 - Prossimo passo: completare verifica backend e collegare le schede al modello autorevole di sessione, poi azioni giocatore e sincronizzazione mappa. Provider AI automatico ancora aperto. Nessun costo attivato.
+
+- Verifica CI run 49876320348: 33 test superati, 0 falliti, compilazione TypeScript/Vite riuscita, build 4d97901 in docs/ verificata tramite index.html. Nessun test UI reale, nessuna verifica QR tramite fotocamera e nessun DB remoto. Deploy Pages richiesto separatamente dopo la build.
