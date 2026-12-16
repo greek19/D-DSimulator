@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { apply, type Action } from "./game.ts";
 import { Setup } from "./Setup";
+import { PlayerPage } from "./Lobby";
+import { parseInvite } from "./lobby.ts";
 import { beginGenerated, defaultSettings, restoreTable, type Table } from "./sessionSetup.ts";
 import type { CampaignSettings } from "./campaignGenerator.ts";
 import { roll } from "./dice.ts";
@@ -262,4 +264,5 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const invitation = parseInvite(window.location.hash);
+createRoot(document.getElementById("root")!).render(invitation ? <PlayerPage access={invitation} /> : window.location.hash.includes("join=") ? <article><h1>Invito non valido</h1><p>Chiedi al tablet un nuovo link.</p></article> : <App />);
