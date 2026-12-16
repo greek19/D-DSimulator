@@ -25,7 +25,7 @@ export function syncParty(t:Table,access:HostAccess,view:HostView):Table {
   return {...t,session:view.session,paused:view.paused,revision:view.revision};
 }
 function validHost(a:HostAccess|undefined):a is HostAccess {
-  return !!a&&a.mode==='local'&&/^[a-f0-9]{12}$/.test(a.id)&&/^[a-f0-9]{32}$/.test(a.secret)&&Array.isArray(a.invites)&&a.invites.length>=1&&a.invites.length<=12&&a.invites.every(t=>/^[a-f0-9]{32}$/.test(t));
+  return !!a&&(a.mode==='local'||a.mode==='remote')&&/^[a-f0-9]{12}$/.test(a.id)&&/^[a-f0-9]{32}$/.test(a.secret)&&Array.isArray(a.invites)&&a.invites.length>=1&&a.invites.length<=12&&a.invites.every(t=>/^[a-f0-9]{32}$/.test(t));
 }
 // The shared tablet must not persist masterNotes. A future server-side DM will own private state.
 export function restoreTable(raw: string | null): Table {
