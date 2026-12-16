@@ -40,7 +40,7 @@ export function PlayerGame({access,view,update,connectionError}:{access:PlayerAc
       <button className="gold">{s.dice==='digital'?'Lancia dado':'Registra risultato'}</button>
     </fieldset></form>{result&&<>{result.roll.mode==='digital'&&<Die key={result.revision} sides={result.roll.sides} value={result.roll.value} done={()=>setAnimating(false)}/>}<output aria-live="polite">{animating?'Lancio…':'Risultato '+result.roll.value+' · bonus '+result.roll.bonus+' · totale '+result.roll.total+(result.roll.success===undefined?'':result.roll.success?' · Successo':' · Fallimento')}</output></>}</article></>}
     {error&&<p role="alert" className="setup-error">{error}</p>}
-    <article><h2>La tua scheda</h2><p>{s.species} · {s.background}</p><div className="ability-grid">{abilities.map((a,i)=><div key={a}><small>{a}</small><strong>{s.scores[i]}</strong><p>Mod. {modifier(s.scores[i])}</p></div>)}</div><h3>Inventario</h3><p>{s.inventory||'Nessun appunto'}</p><p>La scheda iniziale è bloccata durante questa prova.</p></article>
+    <article><h2>La tua scheda</h2>{view.health&&<p>PF {view.health[access.seat]}/{view.maxHealth?.[access.seat]}</p>}<p>{s.species} · {s.background}</p><div className="ability-grid">{abilities.map((a,i)=><div key={a}><small>{a}</small><strong>{s.scores[i]}</strong><p>Mod. {modifier(s.scores[i])}</p></div>)}</div><h3>Inventario</h3><p>{s.inventory||'Nessun appunto'}</p><p>La scheda iniziale è bloccata durante questa prova.</p></article>
     <article><h2>Diario del gruppo</h2>{view.log.map((msg,i)=><p key={i}>{msg}</p>)}</article>
   </div>;
 }
