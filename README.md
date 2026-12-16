@@ -1,13 +1,11 @@
-# La cripta delle maree
+# Il faro sommerso
 
-[Gioca su GitHub Pages](https://greek19.github.io/D-DSimulator/)
+[Gioca dal tablet](https://greek19.github.io/D-DSimulator/)
 
-Avventura guidata per un dispositivo. Segui le impronte o forza la porta. Puoi usare il dado digitale o inserire un risultato da 1 a 20.
-
-## Pubblicazione
-
-In [Settings → Pages](https://github.com/greek19/D-DSimulator/settings/pages) seleziona **Deploy from a branch**, **main** e **/docs**, quindi **Save**. Dopo la prima attivazione ogni push su main aggiorna il sito. Nessuna compilazione richiesta.
+Scegli Esplorazione o Sfida, imposta da uno a quattro giocatori sullo stesso dispositivo e genera la mappa. Tocca le isole dorate. Per una prova puoi tirare il d20 o inserire il risultato fisico. Il menu Dadi è libero. Il tutorial della cripta è accessibile dalla pagina iniziale.
 
 ## Sviluppo
 
-Esegui `python -m http.server 8000 --directory docs --bind 127.0.0.1` e apri http://127.0.0.1:8000/. Per i test usa `node --test` con Node 24.
+Con Node 24 esegui `npm ci`, poi `npm run dev`. Usa `npm test` e `npm run build` prima del commit. Verifica con `npm run preview`.
+
+React e TypeScript in src/, ingresso Vite in index.html. Versiona docs/ insieme ai sorgenti dopo ogni build. GitHub Pages pubblica main/docs. La partita è locale e si azzera al ricaricamento.

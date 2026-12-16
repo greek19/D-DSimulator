@@ -8,3 +8,5 @@ Prima di intervenire leggi ROADMAP.md, confronta lo stato con la cronologia Git 
 - Aggiorna la roadmap insieme a ogni modifica funzionale. Registra file interessati, verifiche eseguite, limiti e prossima azione. Non segnare completato un lavoro senza evidenza.
 - Prima della consegna rileggi i file su GitHub e verifica che la roadmap rispecchi il codice. Non pubblicare trascrizioni private o segreti.
 
+
+R10 · React e TypeScript in src/. Eseguire npm test e npm run build e includere docs/ nel commit. Non modificare la build manualmente. Usare README.md per i comandi correnti.

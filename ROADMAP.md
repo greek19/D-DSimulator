@@ -1,6 +1,14 @@
 # D&D Simulator · 16 dicembre 2026
 
-## Ripresa immediata
+## Ripresa · 16 dicembre 2026 · R9
+
+Fonte: richiesta vocale successiva a 5c01a8c. La priorità passa dall’incontro col custode al percorso completo per provare la partita dall’inizio. R8 e R9 richiedono avvio da tablet, scelta del tipo di partita, generazione della mappa, gioco fino alla conclusione. La cripta R4 resta accessibile separatamente. R7 mantiene main/docs. R5 conserva guida e dadi manuali o digitali. R6 rimane aperto.
+
+Recupero R2 parziale. Consultati cronologia disponibile, archivio iniziale e repository. Mancano il parlato integrale della prima sessione e i dettagli della plancia. Domande aperte: quali pannelli erano previsti? Come entrano i telefoni? Non fissare architettura o edizione sulla base del prototipo.
+
+P2, proposta reversibile. Gruppo locale a turni, esplorazione o corsa contro il tempo, mappa a bivi, esito e riepilogo. Verificare che ogni percorso arrivi al finale e che ricominciare azzeri la sessione.
+
+## Registro storico iniziale
 
 Leggere AGENTS.md e questa pagina. Eseguire `node --test` nella cartella estratta (verificato con Node 24, nessuna dipendenza). Controllare il ramo main di greek19/D-DSimulator prima di pubblicare. Al primo controllo era vuoto. Dopo un primo errore 403, il 16 dicembre la scrittura è riuscita. Vedi aggiornamento in fondo. Non sovrascrivere eventuali sviluppi successivi.
 
@@ -53,3 +61,11 @@ Verifica locale: 8 test superati e risposte HTTP 200 per pagina e moduli sotto /
 Fonte: conferma vocale dell’utente. R7 verificato per la demo pubblicata con e9707ea, apertura e funzionamento confermati dall’utente nel browser.
 
 Priorità per le fasi 1 e 3, prima dell’incontro col custode: il flusso di gioco parte dall’interfaccia del tablet. Criterio di accettazione: un gruppo può avviare la sessione dal tablet prima di usare i telefoni per le schede personali (R6). Da verificare con prova su tablet. La demo attuale apre direttamente la cripta. Prossimo passo: ricostruire la prima schermata e i suoi comandi. Disposizione dei pannelli e modalità di collegamento dei telefoni ancora da confermare.
+
+
+## Stato corrente · 16 dicembre 2026 · R9 e R10
+
+- R9 · Conferma in questa chat. Plancia del master sul tablet con mappa centrale, diario laterale, accesso rapido a regole e dadi. Implementato in src/main.tsx, Map.tsx, game.ts, dice.ts e style.css. La scelta precede la mappa. Il tutorial è opzionale. P2 usa una soglia di punti in quattro turni invece di un timer. Nomi, composizione delle isole e punteggi sono scelte del prototipo.
+- R10 · Ultima correzione vocale. React sostituisce la richiesta Vue appena ritirata. TypeScript e sorgenti in src/, build Vite in docs/ su main. Sostituisce i moduli JS scritti direttamente in docs. Comandi correnti nel README.
+- Verifiche locali Node 24, 20 test inclusi tutti gli otto percorsi per modalità e prove estreme. Build con controllo TypeScript. Chromium touch simulato 1024×768, 768×1024 e 390×844, tutorial, rigenerazione, regole, dadi, sfida fino al risultato e nuova partita. Corretto overflow su schermo stretto. Da provare su iPad reale.
+- Prossimo passo R6, collegamento schede personali alla sessione e azioni libere. Per ora dispositivo condiviso, nessuna persistenza, mappa a bivi con topologia fissa e luoghi variabili. Regole introduttive semplificate.
