@@ -76,3 +76,39 @@ Priorità per le fasi 1 e 3, prima dell’incontro col custode: il flusso di gio
 - R12 · La mappa dipende dalla campagna del master. src/Map.tsx genera la griglia dal grafo dei luoghi con zoom e dettagli. Per ora un collegamento bidirezionale per ogni nuovo luogo. Prossime estensioni: percorsi ciclici, ambienti e cartografia locale illustrata in funzione dei dati di campagna. Le illustrazioni di prova sono escluse dalla build.
 - R13 · Richiesta vocale di lancio animato. src/Die.tsx e src/poly.ts animano i sei poliedri sul valore estratto da src/dice.ts. Con movimento ridotto si mostra il risultato finale. I tiri fisici vengono registrati direttamente.
 - Verifica: npm run build e 12 test in src/*.test.ts, comprese tutte le facce e la validazione delle connessioni. Chromium touch simulato 1024×768, 768×1024, 390×844: campagna vuota, aggiunta zona, zoom, movimento, turno, lancio, ricaricamento con verifica di posizione, risultato e giocatore, conclusione e riapertura configurazione. Il test non copre Safari su dispositivo reale.
+
+
+## Roadmap consolidata · 16 dicembre 2026 · R14–R25
+
+Questa sezione prevale sulle ipotesi dei prototipi storici. Le campagne dimostrative e l'editor manuale non costituiscono il flusso finale. Nessuna campagna fissa deve essere richiesta al gruppo. I requisiti sotto derivano dagli accordi recuperati nella conversazione; i dettagli tecnici non confermati sono proposte reversibili.
+
+| ID | Requisito | Stato / criterio di accettazione |
+|---|---|---|
+| R14 | AI Dungeon Master: genera una campagna originale dalle impostazioni, narra, interpreta NPC, gestisce conseguenze e memoria | Parziale: contratto e validazione JSON in src/campaignGenerator.ts; nessun provider automatico, nessuna integrazione UI. Verificare generazione reale e azioni libere, senza editor obbligatorio. |
+| R15 | Flusso tablet dall'inizio: nuova partita o ripresa, configurazione spiegata, lobby, generazione, gioco, conclusione | Aperto. Test end-to-end da nuova partita a riepilogo, senza dati di campagna inseriti a mano. |
+| R16 | D&D 5e o modalità semplificata; tutorial, guidata o libera; spiegazioni delle regole anche durante il gioco | Aperto. Motore deterministico separato dall'AI; edizione SRD 2014/2024 da decidere, usare solo materiale autorizzato. Il selettore 5e non equivale a supporto 5e. |
+| R17 | One-shot circa 2–3 ore o campagna su più sessioni; pausa e ripresa | Parziale: salvataggio locale del prototipo; verificare ripresa di stato, storia, inventario, posizioni, combattimento e missioni. |
+| R18 | Tablet in orizzontale: mappa fantasy illustrata, griglia, macrozone esplorabili e mappe locali, zoom, token, diario, guida, pannello sessione | Parziale: grafo e zoom del prototipo. Generare ambienti e mappe dai dati della campagna, non da una storia fissa. Fog of war e informazioni riservate al master. |
+| R19 | Ogni giocatore entra dal telefono via QR, crea il personaggio e gestisce azioni, statistiche, classe/specie/background, inventario, abilità e incantesimi | Aperto. Test con tablet e due telefoni, isolamento delle schede, riconnessione. |
+| R20 | Multiplayer reale con stato autorevole e sincronizzato, convalida comandi, host può sospendere e correggere | Aperto. Verificare concorrenza, accessi e recupero dopo disconnessione. L'AI propone azioni strutturate, non scrive direttamente nel DB. |
+| R21 | Dadi fisici (inserimento manuale) o digitali con animazione, modificatori e log; preferenze per giocatore | Parziale: R13, manca integrazione individuale e motore regole. |
+| R22 | Narrazione del master testuale o vocale, modificabile durante il gioco; testo sempre disponibile | Aperto. Proposta: Web Speech API gratuita, play/pausa/ripeti/velocità, verifica su Safari iPad. |
+| R23 | Nessun costo aggiuntivo; funziona senza PC, da browser iPad e telefoni | Aperto. Pages per frontend; valutare Supabase free per realtime e funzioni server, provider AI gratuito da verificare. Non attivare fatturazione senza approvazione. Nessuna chiave nel frontend. ChatGPT Plus non include API. |
+| R24 | React + TypeScript, sorgenti in src/, build in docs/, Pages main/docs | Attivo. Non pubblicare build non verificata; mantenere sorgenti e build coerenti per ogni rilascio UI. |
+| R25 | Continuità del progetto, roadmap con stati, criteri, decisioni, test e blocchi | Attivo. Prima di ogni modifica leggere roadmap e HEAD; non segnare completato senza evidenza. |
+
+### Sequenza di sviluppo
+
+1. Motore base e contratto AI: configurazione, schema validato, mappa generata dai dati, azioni, stato persistente, dadi animati. Eliminare l'editor manuale dal percorso principale; eventuale editor separato solo come strumento tecnico.
+2. Lobby tablet, schede telefono e QR, sincronizzazione reale. Una demo sul singolo browser non è multiplayer.
+3. Regole deterministiche, personaggi, combattimento, fog of war, cartografia a più livelli.
+4. Provider AI gratuito verificato e server-side, narrazione interattiva, memoria e tutorial; prova con campagna generata realmente e conseguenze coerenti.
+5. Campagne multi-sessione, voce, rifinitura visiva, test su iPad e telefoni reali.
+
+Le fasi possono sovrapporsi ma la prima versione utilizzabile dal gruppo richiede generazione AI reale e collegamento multiplayer. L'importazione manuale di JSON generato in ChatGPT è solo un adapter di sviluppo/fallback senza costo, non il prodotto finale. Proposte future: editor mappe, audio ambientale, provider locale su PC. Non sono requisiti bloccanti.
+
+### Stato della consegna
+
+- Commit 3d5de97 e ce8a6f2: contratto di generazione e sette test. Eseguiti localmente con Node 22 e --experimental-strip-types, tutti superati. Vincoli provvisori: 1–12 giocatori, 1–12 ore per sessione, 3–24 zone con grafo ad albero. Non sono limiti finali del gioco.
+- Il checkout diretto dal container non è disponibile (DNS GitHub); accesso tramite connettore funzionante. Nessuna nuova build UI in docs/ in questa consegna, nessuna integrazione automatica AI, nessun servizio esterno attivato.
+- Prossimo passo: configuratore tablet con regole, assistenza, durata, giocatori, dadi e narrazione; collegarlo al contratto AI e alla mappa. Selezionare un provider gratuito con credenziali server-side e testarlo prima di dichiarare la generazione automatica operativa.
