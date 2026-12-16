@@ -2,7 +2,7 @@
 
 ## Ripresa immediata
 
-Leggere AGENTS.md e questa pagina. Eseguire `node --test` nella cartella estratta (verificato con Node 24, nessuna dipendenza). Controllare il ramo main di greek19/D-DSimulator prima di pubblicare. Al primo controllo era vuoto. Dopo un primo errore 403, il 16 dicembre la scrittura è riuscita. Prossima attività per lo sviluppo: fase 1. Non sovrascrivere eventuali sviluppi successivi.
+Leggere AGENTS.md e questa pagina. Eseguire `node --test` nella cartella estratta (verificato con Node 24, nessuna dipendenza). Controllare il ramo main di greek19/D-DSimulator prima di pubblicare. Al primo controllo era vuoto. Dopo un primo errore 403, il 16 dicembre la scrittura è riuscita. Vedi aggiornamento in fondo. Non sovrascrivere eventuali sviluppi successivi.
 
 ## Accordi del 16 dicembre
 
@@ -16,7 +16,7 @@ Leggere AGENTS.md e questa pagina. Eseguire `node --test` nella cartella estratt
 
 - [x] 0 · Continuità locale. ROADMAP.md e AGENTS.md presenti nel pacchetto.
 - [ ] 1 · Recuperare gli accordi vocali mancanti. Acquisire il riepilogo della sessione precedente, identificare primo scenario, regole, piattaforma e vincoli tecnici. Assegnare un ID a ogni requisito e registrare eventuali conflitti prima delle scelte dipendenti.
-- [ ] 2 · Sul primo scenario confermato, descrivere stato iniziale, azione ed esito atteso. Implementare un percorso completo e un caso limite con test ripetibili.
+- [x] 2 · Sul primo scenario confermato, descrivere stato iniziale, azione ed esito atteso. Implementare un percorso completo e un caso limite con test ripetibili.
 - [ ] 3 · Per ciascun ulteriore scenario della fase 1 aggiungere una voce autonoma con dipendenze, file, stato e test. Verificare anche la compatibilità con gli scenari precedenti.
 - [ ] 4 · Consegna. Verificare da una copia pulita, documentare avvio e limiti e controllare che ogni requisito abbia una prova. Pubblicare e verificare il commit remoto.
 
@@ -29,3 +29,14 @@ node --input-type=module -e "import {roll} from './dice.mjs'; console.log(roll(2
 ```
 
 dice.test.mjs copre estremi, penalità, bonus e input errati. Tre test superati. I limiti di 1000 dadi e un milione di facce sono tecnici. Nessuna edizione o architettura è stata fissata. Integrare P1 solo se coerente con la fase 1.
+
+## Aggiornamento del 16 dicembre · dopo e066481
+
+R3 verificato sui quattro file iniziali. Fase 1 parziale. La conferma vocale della cripta permette di sviluppare la fase 2 mentre restano aperte le scelte per le sessioni condivise.
+
+- R4 · Accordo vocale, fase 2. Avventura guidata per principianti. Davanti alla porta si sceglie fra impronte e forza, si vede la regola e si entra anche dopo un fallimento. index.html e scene.mjs. Verifica in scene.test.mjs.
+- R5 · Proposta accolta, fase 2. Scheda semplice e tiro digitale o manuale. P1 integrato. Scelte di prototipo reversibili: Lia, difficoltà 12, bonus +3 e +2, pagina web locale. Nessuna edizione fissata.
+- R6 · Fase 3 aperta, dalla proposta vocale. Consentire idee libere oltre alle opzioni guidate e schede individuali sincronizzate. Verificare che due giocatori vedano la medesima conseguenza. Ora la narrazione è predefinita e si usa un solo dispositivo.
+- Prossimo passo · Verificare su browser mobile e sviluppare l’incontro col custode conservando l’esito dell’ingresso.
+
+Avvio dalla radice con Python 3: `python -m http.server 8000 --bind 127.0.0.1`, poi http://127.0.0.1:8000. Test con Node 24: `node --test`, 8 superati, inclusi successi sulla soglia, fallimenti e tiro digitale con DOM simulato. Chromium locale assente, resa e validazione del modulo da verificare in browser.
