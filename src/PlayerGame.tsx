@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { abilities, modifier, LocalLobby, type PlayerAccess } from './lobby.ts';
+import { abilities, modifier, type PlayerAccess } from './lobby.ts';
 import { Die } from './Die';
+import {transport} from './lobbyTransport.ts';
 import type { PlayerView, PlayerCommand, RollResult } from './party.ts';
 
 export function PlayerGame({access,view,update,connectionError}:{access:PlayerAccess;view:PlayerView;update:(v:PlayerView)=>void;connectionError:string}){
@@ -18,7 +19,7 @@ export function PlayerGame({access,view,update,connectionError}:{access:PlayerAc
     if(busy||!canAct)return;
     setBusy(true);setError('');
     try{
-      const next=await new LocalLobby(localStorage).sendPlayer(access,view.revision,command);
+      const next=await transport(access.mode).sendPlayer(access,view.revision,command);
       update(next);
       if(command.type==='intent')setIntent('');
       else if(next.lastRoll){setResult({roll:next.lastRoll,revision:next.revision});setAnimating(next.lastRoll.mode==='digital');setPhysical('');}
