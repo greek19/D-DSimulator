@@ -1,7 +1,8 @@
 import { backendUrl,backendAnonKey } from './backendConfig.ts';
 import { parseCampaign,validateSettings,type CampaignGenerator,type CampaignSettings } from './campaignGenerator.ts';
 export class RemoteCampaignGenerator implements CampaignGenerator {
-  constructor(private readonly accessCode:string){}
+  private readonly accessCode:string;
+  constructor(accessCode:string){this.accessCode=accessCode;}
   async generate(input:CampaignSettings,signal?:AbortSignal){
     const settings=validateSettings(input);
     const response=await fetch(backendUrl+'/functions/v1/dd-campaign',{method:'POST',
