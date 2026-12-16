@@ -13,7 +13,7 @@ for (const [action, value] of [[0,9],[1,10],[0,1],[1,1],[0,null]]) {
     }
     globalThis.document={querySelector:()=>main,createElement:tag=>({tag})}
     t.after(()=>delete globalThis.document)
-    await import('./scene.mjs?case='+action+'-'+value)
+    await import('./docs/scene.mjs?case='+action+'-'+value)
     const click=(i=0)=>nodes.filter(el=>el.tag==='button')[i].onclick()
     click(action)
     if(value===null)click()

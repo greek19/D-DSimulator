@@ -25,7 +25,7 @@ Leggere AGENTS.md e questa pagina. Eseguire `node --test` nella cartella estratt
 16 dicembre · P1, proposta reversibile. dice.mjs espone roll(numero, facce, modificatore, generatore). Esempio di prova con Node nella directory del progetto
 
 ```sh
-node --input-type=module -e "import {roll} from './dice.mjs'; console.log(roll(2,6,3))"
+node --input-type=module -e "import {roll} from './docs/dice.mjs'; console.log(roll(2,6,3))"
 ```
 
 dice.test.mjs copre estremi, penalità, bonus e input errati. Tre test superati. I limiti di 1000 dadi e un milione di facce sono tecnici. Nessuna edizione o architettura è stata fissata. Integrare P1 solo se coerente con la fase 1.
@@ -39,8 +39,11 @@ R3 verificato sui quattro file iniziali. Fase 1 parziale. La conferma vocale del
 - R6 · Fase 3 aperta, dalla proposta vocale. Consentire idee libere oltre alle opzioni guidate e schede individuali sincronizzate. Verificare che due giocatori vedano la medesima conseguenza. Ora la narrazione è predefinita e si usa un solo dispositivo.
 - Prossimo passo · Verificare su browser mobile e sviluppare l’incontro col custode conservando l’esito dell’ingresso.
 
-Avvio dalla radice con Python 3: `python -m http.server 8000 --bind 127.0.0.1`, poi http://127.0.0.1:8000. Test con Node 24: `node --test`, 8 superati, inclusi successi sulla soglia, fallimenti e tiro digitale con DOM simulato. Chromium locale assente, resa e validazione del modulo da verificare in browser.
+Avvio dalla radice con Python 3: `python -m http.server 8000 --directory docs --bind 127.0.0.1`, poi http://127.0.0.1:8000. Test con Node 24: `node --test`, 8 superati, inclusi successi sulla soglia, fallimenti e tiro digitale con DOM simulato. Chromium locale assente, resa e validazione del modulo da verificare in browser.
 
 ## R7 · GitHub Pages · 16 dicembre 2026
 
-Richiesta vocale, fase 4. Mantenere il gioco pubblicabile dalla radice di main senza build. README.md collega il sito, .nojekyll evita elaborazioni Jekyll. Verifica di rilascio: aprire il link, seguire le impronte e completare un tiro. Al primo controllo l’URL rispondeva 404. Confermare il deploy prima di considerare il sito online.
+Richiesta vocale, fase 4. Prima ipotesi tecnica superata: pubblicare dalla radice di main senza build. README.md collega il sito, .nojekyll evita elaborazioni Jekyll. Verifica di rilascio: aprire il link, seguire le impronte e completare un tiro. Al primo controllo l’URL rispondeva 404. Confermare il deploy prima di considerare il sito online.
+
+R7 aggiornato il 16 dicembre per conferma dell’utente. La sorgente già configurata è main, cartella /docs. Sostituisce l’ipotesi della radice. Spostati index.html, scene.mjs, dice.mjs e .nojekyll in docs. Aggiornati entrambi i test e README.md. Verificare che il sito serva la scena e i due moduli relativi dal percorso /D-DSimulator/.
+Verifica locale: 8 test superati e risposte HTTP 200 per pagina e moduli sotto /D-DSimulator/.

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {roll} from './dice.mjs'
+import {roll} from './docs/dice.mjs'
 test('estremi e penalità', () => {
   const values = [0, .99999]
   assert.deepEqual(roll(2,20,-2,()=>values.shift()),{rolls:[1,20],modifier:-2,total:19})
