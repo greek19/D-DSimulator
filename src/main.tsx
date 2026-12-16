@@ -3,8 +3,9 @@ import { createRoot } from "react-dom/client";
 import { apply, type Action } from "./game.ts";
 import { Setup } from "./Setup";
 import { PlayerPage } from "./Lobby";
-import { parseInvite, LocalLobby, inviteUrl, type HostAccess } from "./lobby.ts";
+import { parseInvite, inviteUrl, type HostAccess } from "./lobby.ts";
 import type { HostCommand } from "./party.ts";
+import {transport,pollDelay} from "./lobbyTransport.ts";
 import { beginGenerated, defaultSettings, restoreTable, syncParty, type Table } from "./sessionSetup.ts";
 import type { CampaignSettings, GeneratedCampaign } from "./campaignGenerator.ts";
 import { roll } from "./dice.ts";
@@ -152,14 +153,13 @@ function App() {
     const access=table.party;
     if(!access){setConnectionError("");return;}
     let active=true;let timer:ReturnType<typeof setTimeout>;
-    async function poll(){try{const view=await new LocalLobby(localStorage).hostGame(access!);if(active){save(t=>syncParty(t,access!,view));setConnectionError("");}}catch(e){if(active)setConnectionError(e instanceof Error?e.message:String(e));}finally{if(active)timer=setTimeout(poll,700);}}
+    async function poll(){let failed=false;try{if(document.hidden)return;const view=await transport(access!.mode).hostGame(access!);if(active){save(t=>syncParty(t,access!,view));setConnectionError("");}if(view.session.ended)active=false;}catch(e){failed=true;if(active)setConnectionError(e instanceof Error?e.message:String(e));}finally{if(active)timer=setTimeout(poll,pollDelay(access!.mode,failed));}}
     void poll();return()=>{active=false;clearTimeout(timer);};
   },[table.party]);
   async function begin(generated:GeneratedCampaign,access?:HostAccess){
     const t=beginGenerated(generated);
     if(access){
-      if(access.mode!=="local")throw Error("Il gioco online non è ancora disponibile.");
-      const view=await new LocalLobby(localStorage).startGame(access,t.session!);
+      const view=await transport(access.mode).startGame(access,t.session!);
       save({...t,party:access,revision:view.revision,session:view.session,paused:view.paused});
       try{localStorage.removeItem("dd-lobby-host-v1");}catch{}
     }else save(t);
@@ -170,7 +170,7 @@ function App() {
     warn("");
     if(table.party){
       setCommandBusy(true);
-      try{const view=await new LocalLobby(localStorage).sendHost(table.party,table.revision!,a);save(t=>syncParty(t,table.party!,view));return true;}
+      try{const view=await transport(table.party.mode).sendHost(table.party,table.revision!,a);save(t=>syncParty(t,table.party!,view));return true;}
       catch(e){warn(e instanceof Error?e.message:String(e));return false;}finally{setCommandBusy(false);}
     }else{
       try{
@@ -195,11 +195,11 @@ function App() {
       </header>
       {warning && <p role="alert">{warning}</p>}
       {connectionError&&<p role="alert" className="setup-error">{connectionError} · Riconnessione automatica.</p>}
-      {table.party&&<article className="party-strip"><small>PARTITA CONDIVISA · PROVA LOCALE</small><span>Posti: {settings.players.length} · revisione {table.revision}</span><details><summary>Link per rientrare nelle schede</summary><nav>{settings.players.map((name,i)=><a key={i} href={inviteUrl(window.location.href,table.party!,i)} target="_blank" rel="noreferrer">{name} ↗</a>)}</nav></details></article>}
+      {table.party&&<article className="party-strip"><small>PARTITA CONDIVISA · {table.party.mode==='remote'?'ONLINE':'PROVA LOCALE'}</small><span>Posti: {settings.players.length} · revisione {table.revision}</span><details><summary>Link per rientrare nelle schede</summary><nav>{settings.players.map((name,i)=><a key={i} href={inviteUrl(window.location.href,table.party!,i)} target="_blank" rel="noreferrer">{name} ↗</a>)}</nav></details></article>}
       {!s ? (
         <Setup settings={settings} change={changeSettings} begin={begin} />
       ) : paused ? (
-        <article className="setup-hero"><small>SESSIONE IN PAUSA</small><h2>{s.campaign.title}</h2><p>Il gruppo è a {s.campaign.zones[s.current].name}. La sessione è salvata in questo browser.</p><button className="gold" disabled={commandBusy||!!connectionError} onClick={() => void act({type:"resume"})}>Riprendi la partita</button></article>
+        <article className="setup-hero"><small>SESSIONE IN PAUSA</small><h2>{s.campaign.title}</h2><p>Il gruppo è a {s.campaign.zones[s.current].name}. {table.party?.mode==='remote'?'La sessione è salvata sul server (scadenza 24 ore).':'La sessione è salvata in questo browser.'}</p><button className="gold" disabled={commandBusy||!!connectionError} onClick={() => void act({type:"resume"})}>Riprendi la partita</button></article>
       ) : (
         <main>
           <MapBoard s={s} move={(id) => act({ type: "move", id })} />
