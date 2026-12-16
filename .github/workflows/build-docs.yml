@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'supabase/smoke.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'vite.config.ts'
