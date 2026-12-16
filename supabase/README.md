@@ -1,15 +1,28 @@
-# Backend D&D beta
+# Backend del tavolo
 
-Progetto dedicato Free in Francoforte. Il file lobby.sql è la vecchia bozza, **non applicarlo**. Schema attivo: lobby-server.sql e shared-game-server.sql. Le RPC sono security invoker e accessibili soltanto al service_role, tabelle private con RLS senza policy pubbliche. L'Edge Function dd-table usa le credenziali server preconfigurate da Supabase, con gateway JWT legacy e token individuali. Il frontend contiene soltanto URL e anon key pubblica. Il codice funzione è in functions/dd-table/index.ts; per deploy includere come file adiacenti game.ts, dice.ts, lobby.ts e party.ts presi da src/ della stessa revisione. Non pubblicare service_role o chiavi AI.
+Il sito usa il progetto dedicato D-DSimulator in Francoforte, il gateway JWT e inviti personali. Il browser contiene solo URL e chiave anon pubblica. Il progetto usa le quote gratuite esistenti. Non abilitare fatturazione, upgrade o risorse a pagamento.
 
-Test SQL effettuati con rollback: isolamento token, hash, versione CAS, blocco modifica schede, scadenza, permessi. Advisor INFO per RLS senza policy intenzionale. Smoke HTTP: node supabase/smoke.mjs (Node 24, crea una stanza di test che scade dopo 24 ore). CI lo esegue prima della build. Verificare sempre due telefoni e tablet reali.
+## Schema e funzioni
 
-Limiti beta: polling 3 secondi, stop su tab nascosta e fine partita, scadenza 24h, pulizia scaduti alla creazione, cap 20 nuove stanze/ora, 100 attive, 120 scritture/minuto per stanza. Nessuna rotazione inviti, rate limit globale letture o protezione antiabuso completa. Chi possiede il link può agire come quel posto. Non usare dati personali. Prima di un rilascio pubblico stabile aggiungere protezioni e persistenza multi-sessione, monitoraggio quote, auth e revoca. La generazione AI automatica non è attiva.
+Per un ambiente nuovo applica nell’ordine `lobby-server.sql`, `shared-game-server.sql`, `ai-budget.sql` e `continuity.sql`. Questi passaggi sono già stati eseguiti sul progetto attivo. `lobby.sql` è una bozza storica incompatibile. Esegui `verify-continuity.sql` in una singola transazione per verificare scadenza, rotazione, concorrenza, permessi e limite globale con rollback.
 
-## Attivazione AI (opzionale, Free)
+- Le tabelle in dd_private usano RLS senza policy pubbliche. Solo il ruolo di servizio esegue le RPC. Le credenziali host e posto sono confrontate tramite hash. Il file accesso host e il QR sono credenziali al portatore.
+- dd-table verifica posto, turno, tipo di comando e revisione. Il database confronta la versione sotto blocco della riga. Anche la revoca dell’invito cambia versione. Il giocatore riceve la propria scheda, lo stato pubblico e il diario recente. Il tablet può arbitrare i tiri e vede la mappa completa.
+- Le viste si aggiornano a intervalli di circa 5 secondi, 20 in pausa online e 10 dopo un errore. Le schede nascoste sospendono le richieste. Una lobby o one-shot dura 24 ore. Le campagne multi-sessione avviate durano 90 giorni dall’ultima scrittura di gioco e 24 ore dalla conclusione definitiva. I dati scaduti diventano inaccessibili e vengono rimossi alla successiva creazione.
+- Limiti globali di 20 nuove stanze in un’ora e 100 stanze attive. Il servizio ammette 480 operazioni di tavolo al minuto e 120 scritture al minuto per stanza. I limiti applicativi intervengono dopo l’arrivo della richiesta alla funzione. Non garantiscono disponibilità in caso di esaurimento delle quote del progetto.
+- dd-campaign usa Groq con schema strutturato. Il browser non può scrivere nel database. Il master accetta la proposta manualmente o abilita l’automazione. Il motore ricontrolla i valori e rifiuta azioni obsolete. Le note e la sintesi vengono cifrate con AES-GCM e una chiave derivata sul server, associando il titolo alla memoria. La rotazione del segreto di servizio richiede di pianificare la migrazione della memoria prima del cambio. Le note delle avventure importate o procedurali sono cifrate dal server solo in modalità online.
 
-1. Crea una chiave API in https://console.groq.com/keys, mantenendo il piano Free. Non aggiungere fatturazione.
-2. In https://supabase.com/dashboard/project/ofsznxzjgdykqonlhtyt/functions/secrets aggiungi **GROQ_API_KEY** con la chiave e **DD_AI_ACCESS_CODE** con una passphrase casuale privata di almeno 24 caratteri (max 200). Non incollare la chiave in chat, nel repo o nel frontend.
-3. Sul tablet seleziona Dungeon Master AI e inserisci solo il codice privato, non la chiave Groq. Il codice non viene salvato dal frontend.
-4. La funzione dd-campaign è già deployata; non serve un nuovo deploy per impostare secrets. Il codice è in functions/dd-campaign/index.ts, da distribuire con aiProvider.ts, campaignGenerator.ts e game.ts di src/. Il budget globale in ai-budget.sql è già applicato: 30 richieste al giorno UTC, minimo 15s tra richieste. Ogni tentativo autorizzato conta, anche se il provider fallisce. Non è un limite monetario del provider: mantenere Groq Free.
-5. Testare una generazione reale dopo attivazione. I test mock e il rifiuto senza codice non dimostrano l'inferenza reale. Il provider riceve impostazioni e tema, nomi sostituiti con segnaposto. Non inserire dati personali nel tema. Le note private non sono ancora conservate; la funzione restituisce solo campagna pubblica e prologo.
+## Configurazione e verifica
+
+In Supabase mantieni `GROQ_API_KEY` e `DD_AI_ACCESS_CODE` tra i secrets delle funzioni. Il codice di accesso privato deve essere lungo da 24 a 200 caratteri. Non inserire mai le credenziali in Git, in una variabile Vite o nel diario. Il budget globale è di 30 richieste al giorno UTC, distanziate di almeno 15 secondi. Anche un tentativo autorizzato fallito può consumare una richiesta.
+
+Dalla radice prepara le due cartelle di distribuzione in una directory temporanea vuota.
+
+```sh
+node supabase/stage.mjs ../dd-stage
+deno check ../dd-stage/dd-table/index.ts ../dd-stage/dd-campaign/index.ts
+```
+
+Per ciascuna funzione distribuisci i file adiacenti della cartella corrispondente con entrypoint `index.ts` e verifica JWT attiva. Usa il progetto dedicato. Il CORS del sito è limitato a https://greek19.github.io. Non cambiare l’origine di produzione per le prove locali.
+
+Esegui `node supabase/smoke.mjs` con Node 24. Crea una stanza temporanea, verifica due identità, tiri, rotazione, ripresa e rifiuto delle chiamate AI prive di codice. Per verificare l’inferenza reale usa una campagna di prova con dati di fantasia e il codice privato del tavolo. Controlla che l’esito di una prova produca una conseguenza senza una seconda prova. Non pubblicare dati di gioco, codici o file di accesso.

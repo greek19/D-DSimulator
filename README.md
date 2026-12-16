@@ -1,27 +1,56 @@
 # Tavolo del Master
 
-[Apri il tavolo](https://greek19.github.io/D-DSimulator/)
+[Gioca su GitHub Pages](https://greek19.github.io/D-DSimulator/) · [Stato e verifiche](ROADMAP.md) · [Backend e limiti](supabase/README.md)
 
-## Flusso del prototipo (sorgenti correnti)
+## Prima partita
 
-Dal tablet scegli regolamento, assistenza, durata, giocatori, dadi, narrazione e atmosfera. Non occorre progettare una campagna o disegnare una mappa. Apri la lobby, scegli la prova locale, apri gli inviti personali in schede separate dello stesso browser e prepara i personaggi. Quando tutti sono pronti, prosegui alla generazione. Puoi saltare la lobby per una prova veloce. Il QR online richiede un backend configurato: vedi [supabase/README.md](supabase/README.md). Il servizio AI automatico non è ancora attivo: per una prova tecnica, copia il prompt in ChatGPT, importa il JSON generato e avvia la partita. La risposta contiene potenzialmente segreti del master: esegui l'importazione in privato. Il tablet non conserva le note riservate del master.
+1. Apri il sito sul tablet in orizzontale. Scegli regolamento, assistenza, durata, giocatori, dadi e narrazione. Per iniziare prova **Semplificato**, **Tutorial** e una one-shot di 2–3 ore.
+2. Premi **Apri lobby**. Con **Crea lobby online** ogni persona inquadra il proprio QR, sceglie il personaggio e preme **Sono pronto**. Mostra un solo invito alla volta. Un link permette di controllare la relativa scheda. Se lo perdi, usa **Revoca e rinnova**.
+3. Sul tablet premi **Tutti pronti**. **Avventura pronta** sceglie fra tre scenari locali. **Dungeon Master AI** crea una campagna originale con il codice privato del tavolo. **Importa da ChatGPT** è facoltativo e accetta il JSON indicato dal prompt. Non occorre preparare una mappa a mano.
+4. Leggi il prologo. Il giocatore di turno descrive un’azione sul telefono. Il tablet può chiedere una prova, annotare una conseguenza e passare il turno. Con il DM automatico attivo, lascia aperta la pagina del tablet. In caso di quota esaurita disattiva l’automazione e prosegui manualmente con il diario e i dadi.
+5. Il gruppo si sposta sulle vie collegate. Nella mappa locale ogni giocatore muove la propria pedina di una casella. Le zone inesplorate restano coperte. **Vista master** rivela la mappa sul tablet, quindi usala in privato. Il pannello **Missioni** conserva obiettivo e progressi.
+6. Durante un incontro segui l’iniziativa. Ogni giocatore può attaccare o lanciare una magia disponibile. Il tablet gestisce gli avversari e può chiudere l’incontro, correggere i PF con motivazione o iniziare un riposo. I turni nemici avanzano automaticamente con il DM automatico.
+7. Per una pausa breve scegli **Metti in pausa**. Per interrompere una campagna fino al prossimo incontro usa **Salva e chiudi incontro**. **Concludi campagna** è definitivo e mostra il riepilogo.
 
-Seleziona un luogo sulla griglia e sposta il gruppo lungo i collegamenti. Il menu Dadi mostra il tiro digitale animato o registra un valore fisico. Il diario registra i risultati. Puoi cambiare assistenza, dadi e narrazione, mettere in pausa e riprendere la sessione salvata nello stesso browser. La voce legge solo il prologo tramite sintesi del dispositivo. Il regolamento 5e è una preferenza, non ancora un motore completo. Il QR è generato localmente, ma la lobby tra dispositivi non è attiva senza backend. Il multiplayer di gioco, la narrazione interattiva AI e le mappe illustrate multilivello sono ancora in sviluppo.
+Per giocare solo sul tablet scegli **Continua senza lobby**. Il gioco crea schede locali precompilate che apri con **Scheda di turno**. **Prova locale** consente anche di provare la lobby con più schede dello stesso browser. Le due modalità locali dipendono dai dati del browser e dai Web Locks. Solo la lobby online collega telefoni separati.
 
-## Sviluppo
+## Ripresa e riservatezza
 
-Node 24. Esegui `npm ci`, `npm run dev`, `npm test` e `npm run build`. Per provare la build usa `npm run preview`. Sorgenti React e TypeScript in src/, build Vite versionata in docs/ per GitHub Pages su main. Se la build non è stata rigenerata, il sito può mostrare una versione precedente: consultare ROADMAP.md per lo stato.
+Il browser del tablet conserva l’accesso. In pausa puoi iniziare una nuova partita e ritrovare quelle sospese nella configurazione. Per cambiare tablet, scarica il file di accesso del master durante la pausa e importalo con **Riprendi da un altro tablet**. Proteggi questo file come una password. Dopo la rotazione di un invito scarica una copia aggiornata. Il file richiede una campagna ancora attiva sul server.
 
-## Prova del gioco condiviso locale
+- Online, una lobby o one-shot ha una durata di 24 ore dalla creazione. Una campagna avviata scade dopo 90 giorni senza modifiche. Leggere o aprire la pagina non prolunga la scadenza. La chiusura definitiva lascia il riepilogo online per 24 ore.
+- L’orologio del tablet suggerisce quando avvicinarsi alla conclusione. Metti in pausa prima di chiudere il browser per fermarlo. Non forza il termine della storia.
+- Il diario conserva fino a 300 eventi recenti sul tablet, meno per stati molto grandi. Il telefono ne riceve fino a 20. Le schede altrui e le note del master restano escluse dalla vista giocatore. La prova locale condivide lo stesso archivio tra schede.
+- Groq riceve il tema e le impostazioni con nomi sostituiti per la generazione. La narrazione interattiva usa storia, nomi dei personaggi, azioni, note e contesto recente. Usa nomi di fantasia ed evita dati personali. Il codice AI resta in memoria e va reinserito dopo una ricarica. Il limite è condiviso, 30 richieste al giorno UTC con almeno 15 secondi tra chiamate.
+- **Voce e testo** usa la sintesi del dispositivo. Dal pannello voce puoi riascoltare il prologo o l’ultimo evento, sospendere, riprendere, regolare la velocità e ripetere. La disponibilità delle voci dipende dal browser. Il testo resta leggibile.
 
-Apri la lobby sul tablet e gli inviti in schede separate dello stesso browser. Compila i personaggi e conferma che siano pronti, quindi genera/importa la campagna. Le pagine dei giocatori passano automaticamente alla schermata di gioco. Il personaggio di turno può descrivere un'azione o lanciare un dado con il modificatore della propria caratteristica; il tablet riceve gli eventi nel diario. Il tablet controlla spostamenti, turni, pausa, ripresa e conclusione. I link per rientrare sono disponibili sul tavolo.
+## Regole automatizzate
 
-Il motore condiviso locale usa localStorage e Web Locks (browser compatibile, contesto sicuro HTTPS) per serializzare le scritture tra schede, con revisione per rifiutare comandi obsoleti. Non è un server sicuro né multiplayer tra dispositivi. Le schede iniziali sono bloccate all'avvio, l'inventario non è ancora gestibile durante la partita e le azioni libere sono annotate senza risposta AI. Il backend Supabase esistente riguarda solo la lobby: la partita remota resta disabilitata.
+La modalità semplificata usa il modificatore della caratteristica. Il profilo **5e** usa un sottoinsieme del [SRD 5.1](https://www.dndbeyond.com/srd) con sei classi di livello 1, punteggi base scambiabili, bonus di specie, competenze preassegnate, salvezze, maestria del ladro e dado vita. Le varianti predefinite sono elfo alto, nano delle colline, halfling piedelesto e gnomo delle rocce. Il master sceglie vantaggio o svantaggio, abilità e CD della prova. L’esito viene calcolato dal motore di gioco.
 
-## Prova multiplayer online (beta)
+Gli incontri rapidi usano profili di attacco astratti con danno base d6, CA senza armatura e KO a zero PF. L’iniziativa, gli avversari e i recuperi sono automatici. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Le magie incluse sono Dardo incantato e Cura ferite. Gli oggetti sono annotazioni private, senza effetti meccanici impliciti. Per movimento tattico, equipaggiamento, capacità aggiuntive, morte, avanzamento di livello e requisiti temporali di riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
 
-Dal tablet configura la partita, scegli **Crea lobby online**, mostra a ciascun giocatore il suo QR, attendi le schede pronte e importa la campagna generata. I telefoni passano alla partita e possono inviare azioni e tiri. Il tablet riceve gli aggiornamenti entro pochi secondi. I dadi digitali dei giocatori sono estratti sul server; il tablet mantiene il proprio strumento di tiro/override. Il progetto Supabase Free è dedicato a D&D. Gli inviti e la sessione online scadono dopo 24 ore: non è ancora il salvataggio multi-sessione definitivo. Non usare dati personali reali. La generazione AI automatica e il combattimento non sono ancora attivi.
+## Sviluppo e prove
 
-## Generazione automatica della campagna
+Con Node 24, dalla radice del progetto esegui i seguenti comandi.
 
-Dopo la lobby, scegli **Avventura pronta** per avviare subito uno dei tre scenari ramificati locali (senza AI, nessun account necessario), **Dungeon Master AI** per generare una storia originale con Groq, oppure **Importa da ChatGPT** per il precedente flusso JSON. La modalità AI richiede l'attivazione descritta in [supabase/README.md](supabase/README.md). Non inviare dati personali nel tema. La narrazione interattiva AI durante il gioco e la memoria privata non sono ancora implementate.
+```sh
+npm ci
+npm test
+npm run build
+npm run preview
+```
+
+Per lo sviluppo usa `npm run dev`. Il codice React e TypeScript è in `src/`. Vite rigenera `docs/` per GitHub Pages sul ramo `main`. Il workflow testa il motore e le API reali prima della build. Le modifiche alle funzioni Edge richiedono un deploy separato. Mantieni i valori pubblici di produzione predefiniti per l’istanza pubblicata.
+
+Le prove browser facoltative si possono installare senza modificare il lockfile.
+
+```sh
+npm install --no-save --package-lock=false playwright@1.62.1 jsqr@1.4.0 pngjs@7.0.0
+npx playwright install chromium webkit
+node tests/table.cjs
+BROWSER=webkit node tests/table.cjs
+ONLINE=1 PAGES=1 node tests/table.cjs
+```
+
+Le variabili negli esempi seguono la sintassi della shell POSIX. Con PowerShell usa ad esempio `$env:BROWSER="webkit"` prima del comando Node. Il test predefinito carica la build locale e simula le risposte AI e la voce per controllare i comandi. Con `PAGES=1` usa il sito pubblicato. Con `ONLINE=1` crea una stanza di test nel backend attivo e usa tre profili isolati. `node supabase/smoke.mjs` testa direttamente le API. Le prove online consumano la quota gratuita del backend. Non contattano Groq con un codice valido.

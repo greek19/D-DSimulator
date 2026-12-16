@@ -1,7 +1,7 @@
 // Optional acceptance checks. Use disposable profiles only, no real player data.
 const { chromium, webkit } = require("playwright");
 const assert = require("node:assert/strict");
-const fs = require("node:fs/promises");
+
 const base = "https://greek19.github.io/D-DSimulator/";
 const live = process.env.PAGES === "1",
   remote = process.env.ONLINE === "1";
@@ -189,11 +189,139 @@ async function run() {
     await button(p, "Nuova campagna");
     await button(p, "Apri lobby →");
     await width(p);
+    // Exercise the UI contract, without sending any code to an external provider.
+    if (!remote && !live) {
+      const fixture = await page(1024, 768);
+      const testCode = "synthetic-form-value-for-the-test-only";
+      const calls = [];
+      await fixture.addInitScript(() => {
+        window.voices = [];
+        Object.defineProperty(window, "SpeechSynthesisUtterance", {
+          configurable: true,
+          value: class {
+            constructor(text) {
+              this.text = text;
+            }
+          },
+        });
+        Object.defineProperty(window, "speechSynthesis", {
+          configurable: true,
+          value: {
+            speak(u) {
+              window.voices.push([u.lang, u.rate, u.text]);
+            },
+            cancel() {
+              window.voices.push("cancel");
+            },
+            pause() {
+              window.voices.push("pause");
+            },
+            resume() {
+              window.voices.push("resume");
+            },
+          },
+        });
+      });
+      const opaque = "v1." + "a".repeat(60);
+      await fixture.route(
+        "https://**.supabase.co/functions/v1/dd-campaign",
+        async (route) => {
+          const body = route.request().postDataJSON();
+          calls.push(body);
+          const json =
+            body.op === "narrate"
+              ? {
+                  narration: "Il custode vi consegna una chiave.",
+                  check: null,
+                  effect: { kind: "item", value: "Chiave di quarzo" },
+                  memory: "v1." + "b".repeat(60),
+                }
+              : {
+                  title: "Costa del sale",
+                  goal: "Salvare la città",
+                  opening: "Incontrate il custode.",
+                  memory: opaque,
+                  zones: ["Torre", "Faro", "Bosco"].map((name, i) => ({
+                    name,
+                    description: name,
+                    parent: i - 1,
+                  })),
+                };
+          await route.fulfill({
+            json,
+            headers: { "access-control-allow-origin": new URL(base).origin },
+          });
+        },
+      );
+      await fixture.goto(base);
+      await click(fixture, "Voce e testo");
+      await button(fixture, "Apri lobby →");
+      await button(fixture, "Continua senza lobby (prova locale)");
+      await click(fixture, "Dungeon Master AI");
+      await fixture.getByLabel("Codice privato AI").fill(testCode);
+      await button(fixture, "Genera e avvia la partita");
+      await fixture
+        .locator("summary")
+        .filter({ hasText: "Voce del master" })
+        .click();
+      await button(fixture, "Ascolta prologo");
+      await button(fixture, "Sospendi voce");
+      await button(fixture, "Riprendi voce");
+      await fixture.getByRole("slider").press("ArrowRight");
+      await button(fixture, "Ripeti");
+      await button(fixture, "Ferma");
+      const events = await fixture.evaluate(() => window.voices);
+      assert.ok(events.includes("pause") && events.includes("resume"));
+      assert.deepEqual(events.filter(Array.isArray), [
+        ["it-IT", 1, "Incontrate il custode."],
+        ["it-IT", 1.1, "Incontrate il custode."],
+      ]);
+      await fixture
+        .locator("summary")
+        .filter({ hasText: "Dungeon Master AI" })
+        .click();
+      await fixture
+        .getByLabel("Azione o domanda")
+        .fill("Chiedo aiuto al custode.");
+      await button(fixture, "Chiedi al Dungeon Master");
+      await button(fixture, "Conferma e condividi");
+      await fixture
+        .getByText("DM · Il custode vi consegna una chiave.")
+        .first()
+        .waitFor();
+      assert.equal(calls.length, 2);
+      assert.equal(calls[1].memory, opaque);
+      assert.equal(JSON.parse(calls[1].context.state).remainingMinutes, 180);
+      await button(fixture, "Scheda di turno");
+      await fixture.locator("dialog textarea[name=inventory]").waitFor();
+      assert.equal(
+        await fixture.locator("dialog textarea[name=inventory]").inputValue(),
+        "Chiave di quarzo",
+      );
+      assert.ok(
+        !(await fixture.evaluate(
+          (code) => JSON.stringify(localStorage).includes(code),
+          testCode,
+        )),
+      );
+      await fixture.reload();
+      await fixture
+        .locator("summary")
+        .filter({ hasText: "Dungeon Master AI" })
+        .click();
+      assert.equal(
+        await fixture.getByLabel("Codice privato AI").inputValue(),
+        "",
+      );
+      await fixture.close();
+      console.log("PASS voice and DM UI with fixtures");
+    }
     assert.deepEqual(errors, []);
     console.log("PASS", browserName);
   } catch (e) {
     for (const page of pages)
-      console.error((await page.locator("body").innerText()).slice(0, 800));
+      if (!page.isClosed())
+        console.error((await page.locator("body").innerText()).slice(0, 800));
     console.error(errors);
     throw e;
   } finally {

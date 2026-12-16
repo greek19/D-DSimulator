@@ -1,5 +1,33 @@
 # D&D Simulator · 16 dicembre 2026
 
+## Stato operativo · 16 dicembre 2026
+
+[Apri il tavolo](https://greek19.github.io/D-DSimulator/) · [Uso e prove](README.md) · [Gestione del servizio](supabase/README.md)
+
+La versione applicativa 1d88f69 è pubblicata su main/docs. Questa tabella sostituisce le indicazioni di stato dei prototipi riportate più avanti. Gli accordi, le proposte e le motivazioni precedenti restano nel registro storico. Fonti dei requisiti R1–R13 nelle rispettive sezioni del registro e R14–R25 nella roadmap consolidata. Indicazioni aggiuntive del 16 dicembre da parte dell’utente per sviluppo autonomo, costo aggiuntivo zero e salvataggi frequenti su GitHub.
+
+| Requisiti e fase | Risultato, dipendenze e criterio | Evidenza e stato |
+|---|---|---|
+| R1–R3 · 0–1 | Conservare accordi e avanzamento nel repository. La cronologia chiarisce tablet, pannelli, telefoni e ordine del gioco. | Commit iniziali da 4d71ccd, consolidamento 9d65c5d, salvataggi d9d8a00 e 1d88f69. R2 parziale per mancanza della registrazione integrale della prima sessione. Nessuna trascrizione privata pubblicata. |
+| R4–R5 · 2 | La cripta dimostrativa del commit 4385e2c è stata superata da R11. Restano scelte libere, guida e dadi fisici o digitali. | R4 storico, R5 verificato da dice.test.ts, party.test.ts, continuity.test.ts e tests/table.cjs. |
+| R6, R8–R9, R15 · 3 | Dal tablet al riepilogo, con lobby, inviti individuali, personaggi, azioni, mappa e diario. Dipende da Setup.tsx, Lobby.tsx, main.tsx, Controls.tsx, PlayerGame.tsx e servizio dd-table. | tests/table.cjs locale e online, due QR decodificati da immagini, tre profili isolati. Restano i dispositivi fisici. |
+| R7, R10, R24 · 4 | React e TypeScript in src/, build Vite versionata in docs/, pubblicazione da main/docs. | [CI 49921732336](https://github.com/greek19/D-DSimulator/actions/runs/49921732336) e [Pages 49921729827](https://github.com/greek19/D-DSimulator/actions/runs/49921729827) riusciti. Confronto byte per byte del sito con la build. |
+| R11–R12, R18 · 3 | Partita indipendente dall’avventura. Grafo estendibile con passaggi alternativi, paesaggi SVG per ambiente, zoom, griglia locale 9×7, nebbia persistente e pedine. Il gruppo condivide la macrozona. | game.ts, atlas.ts, Relief.tsx e Map.tsx. game.test.ts e continuity.test.ts per collegamenti, percorsi e coordinate. L’host vede la mappa, il telefono solo la sua zona e posizione. |
+| R13, R21 · 3 | Dadi animati d4–d20, movimento ridotto, preferenza individuale, modificatori e log. Valori fisici verificati anche per prove doppie, attacchi, danni e magie. | Die.tsx, dice.ts, poly.ts, rules.ts e combat.ts. Test del motore e prova browser. Iniziativa, avversari e recupero sono automatici. |
+| R14 · 3 | AI opzionale su server, personaggi non giocanti, azioni libere, note cifrate, memoria cumulativa, conseguenze strutturate e approvazione manuale oppure automatica. Dipende da dd-campaign, dm.ts, DMPanel.tsx, effects.ts e party.ts. | Generazione e narrazione Groq reali verificate sul server con dati sintetici. Test automaticCampaign, dm, party e continuity per validazione, memoria, esito e scarto delle risposte obsolete. Test browser separato con risposte simulate. Il tablet deve restare aperto per l’automazione. |
+| R16 · 3 | Modalità semplificata oppure profili 5e SRD 5.1 di livello 1. Tutorial interattivo, suggerimenti, modalità libera e guida. Il motore risolve prove, competenze, vantaggio, salvezze e combattimento rapido. | rules.ts, combat.ts, Controls.tsx e test continuity e combat. Copertura parziale del regolamento 5e. Perimetro e decisioni da arbitrare nel README. |
+| R17 · 3 | Pausa, incontri, tempo previsto, ripresa dopo ricarica e su un altro tablet tramite credenziale host. Stato condiviso con PF, slot, inventario, posizioni, diario recente, combattimento e missioni. | timing.ts, sessionSetup.ts, party.ts, main.tsx e continuity.sql. Verifica transazionale oltre 24 ore, test di checkpoint e ripresa in combattimento. Scadenza mobile di 90 giorni per le campagne. |
+| R19–R20 · 3 | Scheda privata e inventario modificabile. Il server valida i comandi e rifiuta i conflitti. L’host sospende, annulla prove, rettifica PF e rinnova gli inviti. | lobbyTransport.ts, invitation.ts, dd-table, continuity.sql, verify-continuity.sql, smoke.mjs e tests/table.cjs. Verifiche HTTP e browser con identità distinte. Scansione tramite fotocamera e uso su due telefoni reali aperti. |
+| R22 · 3 | Voce facoltativa con testo, velocità, pausa, ripresa e ripetizione. | Narrator.tsx e tests/table.cjs. Comandi controllati con sintesi simulata in Chromium e WebKit. Audio su Safari iPad ancora da ascoltare. |
+| R23, R25 · 4 | Solo servizi già configurati, nessun nuovo piano. Aggiornare questa tabella e salvare su GitHub con ogni rilascio verificato. | Limiti e scadenze in supabase/README.md. Advisor di sicurezza dopo le modifiche con quattro INFO sulle tabelle private senza policy pubbliche, nessun avviso di livello superiore. |
+
+### Verifica che richiede dispositivi fisici
+
+Serve un iPad con Safari e due telefoni con fotocamera. Sul sito pubblico selezionare una campagna con voce, creare la lobby online e inquadrare un QR distinto per telefono. Controllare che ogni partecipante veda solo la propria scheda. Eseguire una prova con vantaggio, confrontare l’esito sui tre dispositivi, cambiare rete su un telefono e riaprire l’invito. Sospendere la voce, riprenderla e ripeterla a velocità diversa. Chiudere un incontro con combattimento attivo e verificare la ripresa. Annotare browser, versioni e risultati senza pubblicare link di accesso.
+
+### Registro storico delle decisioni
+
+
 ## Ripresa · 16 dicembre 2026 · R9
 
 Fonte: richiesta vocale successiva a 5c01a8c. La priorità passa dall’incontro col custode al percorso completo per provare la partita dall’inizio. R8 e R9 richiedono avvio da tablet, scelta del tipo di partita, generazione della mappa, gioco fino alla conclusione. La cripta R4 resta accessibile separatamente. R7 mantiene main/docs. R5 conserva guida e dadi manuali o digitali. R6 rimane aperto.
@@ -201,3 +229,7 @@ Fonte delle priorità: requisiti consolidati e richiesta di sviluppo autonomo co
 - R7, R10, R24. Il commit d9d8a00 ha superato la verifica da checkout pulito (npm ci, 69 test, build), la CI 49920899815 e il deploy Pages 49920897010. Sul sito reale è passato il flusso locale in WebKit e il flusso online in Chromium con un tablet e due telefoni emulati, QR decodificati, riconnessione ed esito condiviso. Il commit automatico 358e8d4 cambiava l'hash JS per due variabili Vite vuote. .env.production allinea i valori predefiniti e contiene esclusivamente due stringhe vuote. Ora la build locale e quella con le variabili CI vuote producono gli stessi nomi degli asset.
 - R15, R17, R19, R21. src/timing.ts, main.tsx, sessionSetup.ts e DMPanel.tsx aggiungono durata indicativa per incontro, esclusione delle pause e suggerimento al master nella parte finale. Il tempo è misurato dal tablet e non impone la fine della partita. src/invitation.ts, Setup.tsx e Lobby.tsx precompilano la preferenza del tavolo per le schede nuove, mostrano il profilo 5e e gestiscono la revoca. I dati del link non autorizzano modifiche alle regole. Riformattati i componenti, i test browser e lo smoke HTTP.
 - 71 test Node superati e build verificata. Prossimi controlli sui comandi voce, documentazione corrente, CI e versione online.
+
+### Verifica della versione 1d88f69
+
+README.md e supabase/README.md sostituiscono le istruzioni obsolete. tests/table.cjs esercita i controlli vocali e la pubblicazione di una conseguenza AI con risposte simulate, senza consumare quota del provider. Prova superata in Chromium e WebKit. Da checkout pulito, npm ci, 71 test e build rigenerano docs/ senza differenze. Sul sito reale la partita locale Chromium è riuscita. In WebKit una richiesta online di salvataggio durante uno scontro è scaduta dopo 12 secondi. R17 e R20 richiedono un recupero affidabile sulla rete lenta e una nuova prova pubblica.
