@@ -3,9 +3,10 @@ import { createRoot } from "react-dom/client";
 import { apply, type Action } from "./game.ts";
 import { Setup } from "./Setup";
 import { PlayerPage } from "./Lobby";
-import { parseInvite } from "./lobby.ts";
-import { beginGenerated, defaultSettings, restoreTable, type Table } from "./sessionSetup.ts";
-import type { CampaignSettings } from "./campaignGenerator.ts";
+import { parseInvite, LocalLobby, inviteUrl, type HostAccess } from "./lobby.ts";
+import type { HostCommand } from "./party.ts";
+import { beginGenerated, defaultSettings, restoreTable, syncParty, type Table } from "./sessionSetup.ts";
+import type { CampaignSettings, GeneratedCampaign } from "./campaignGenerator.ts";
 import { roll } from "./dice.ts";
 import { Die } from "./Die";
 import { MapBoard } from "./Map";
@@ -121,6 +122,8 @@ function App() {
   const dialog = useRef<HTMLDialogElement>(null);
   const { settings, session: s, paused } = table;
   const [voiceStatus, setVoiceStatus] = useState("");
+  const [connectionError,setConnectionError]=useState("");
+  const [commandBusy,setCommandBusy]=useState(false);
   const changeSettings = (settings: CampaignSettings) => save(t => ({ ...t, settings }));
   function speakOpening() {
     if (!table.opening || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) { setVoiceStatus("Lettura vocale non disponibile."); return; }
@@ -143,12 +146,36 @@ function App() {
   useEffect(() => {
     if (panel) dialog.current?.showModal();
   }, [panel]);
-  function act(a: Action) {
-    save((t) =>
-      t.session && !t.session.ended && !t.paused
-        ? { ...t, session: apply(t.session, a) }
-        : t,
-    );
+  useEffect(()=>{
+    const access=table.party;
+    if(!access){setConnectionError("");return;}
+    let active=true;let timer:ReturnType<typeof setTimeout>;
+    async function poll(){try{const view=await new LocalLobby(localStorage).hostGame(access!);if(active){save(t=>syncParty(t,access!,view));setConnectionError("");}}catch(e){if(active)setConnectionError(e instanceof Error?e.message:String(e));}finally{if(active)timer=setTimeout(poll,700);}}
+    void poll();return()=>{active=false;clearTimeout(timer);};
+  },[table.party]);
+  async function begin(generated:GeneratedCampaign,access?:HostAccess){
+    const t=beginGenerated(generated);
+    if(access){
+      if(access.mode!=="local")throw Error("Il gioco online non è ancora disponibile.");
+      const view=await new LocalLobby(localStorage).startGame(access,t.session!);
+      save({...t,party:access,revision:view.revision,session:view.session,paused:view.paused});
+      try{localStorage.removeItem("dd-lobby-host-v1");}catch{}
+    }else save(t);
+    warn("");window.scrollTo(0,0);
+  }
+  async function act(a:HostCommand){
+    if(commandBusy||connectionError||!s||s.ended)return;
+    warn("");
+    if(table.party){
+      setCommandBusy(true);
+      try{const view=await new LocalLobby(localStorage).sendHost(table.party,table.revision!,a);save(t=>syncParty(t,table.party!,view));}
+      catch(e){warn(e instanceof Error?e.message:String(e));}finally{setCommandBusy(false);}
+    }else{
+      try{
+        if(a.type==="pause"||a.type==="resume")save(t=>({...t,paused:a.type==="pause"}));
+        else if(!paused){const next=apply(s,a);save(t=>({...t,session:next}));}
+      }catch(e){warn(e instanceof Error?e.message:String(e));}
+    }
   }
   return (
     <>
@@ -159,15 +186,17 @@ function App() {
         </div>
         <nav>
           <button onClick={() => open("rules")}>Regole</button>
-          <button onClick={() => open("dice")}>Dadi</button>
+          <button disabled={!!s&&(!!paused||s.ended||commandBusy||!!connectionError)} onClick={() => open("dice")}>Dadi</button>
           {s && !s.ended && <button onClick={() => open("preferences")}>Preferenze</button>}
         </nav>
       </header>
       {warning && <p role="alert">{warning}</p>}
+      {connectionError&&<p role="alert" className="setup-error">{connectionError} · Riconnessione automatica.</p>}
+      {table.party&&<article className="party-strip"><small>PARTITA CONDIVISA · PROVA LOCALE</small><span>Posti: {settings.players.length} · revisione {table.revision}</span><details><summary>Link per rientrare nelle schede</summary><nav>{settings.players.map((name,i)=><a key={i} href={inviteUrl(window.location.href,table.party!,i)} target="_blank" rel="noreferrer">{name} ↗</a>)}</nav></details></article>}
       {!s ? (
-        <Setup settings={settings} change={changeSettings} begin={generated => { save(beginGenerated(generated)); warn(""); window.scrollTo(0,0); }} />
+        <Setup settings={settings} change={changeSettings} begin={begin} />
       ) : paused ? (
-        <article className="setup-hero"><small>SESSIONE IN PAUSA</small><h2>{s.campaign.title}</h2><p>Il gruppo è a {s.campaign.zones[s.current].name}. La sessione è salvata in questo browser.</p><button className="gold" onClick={() => save(t => ({ ...t, paused: false }))}>Riprendi la partita</button></article>
+        <article className="setup-hero"><small>SESSIONE IN PAUSA</small><h2>{s.campaign.title}</h2><p>Il gruppo è a {s.campaign.zones[s.current].name}. La sessione è salvata in questo browser.</p><button className="gold" disabled={commandBusy||!!connectionError} onClick={() => void act({type:"resume"})}>Riprendi la partita</button></article>
       ) : (
         <main>
           <MapBoard s={s} move={(id) => act({ type: "move", id })} />
@@ -184,7 +213,7 @@ function App() {
             {settings.rules==="5e" && <p className="table-tip">Motore 5e non ancora disponibile: le prove usano le regole del prototipo.</p>}
             {!s.ended ? (
               <>
-                <button className="gold" onClick={() => act({ type: "next" })}>
+                <button className="gold" disabled={commandBusy||!!connectionError} onClick={() => void act({ type: "next" })}>
                   Prossimo turno
                 </button>
                 <form
@@ -230,7 +259,7 @@ function App() {
         </main>
       )}
       {s && !s.ended && !paused && (
-        <nav className="session-controls"><button onClick={() => { stopVoice(); save(t => ({ ...t, paused: true })); }}>Metti in pausa</button><button
+        <nav className="session-controls"><button disabled={commandBusy||!!connectionError} onClick={() => { stopVoice(); void act({type:"pause"}); }}>Metti in pausa</button><button
           onClick={() => {
             if (confirm("Concludere e passare al riepilogo?")) { stopVoice(); act({ type: "end" }); }
           }}
