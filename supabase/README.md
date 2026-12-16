@@ -1,15 +1,7 @@
-# Lobby remota (bozza di integrazione)
+# Backend D&D beta
 
-Il frontend statico su Pages non può sincronizzare dispositivi da solo. Il trasporto locale usa localStorage e serve esclusivamente a provare la lobby con più schede dello stesso browser. Il trasporto remoto usa RPC PostgREST e polling ogni 1,8 secondi, senza dipendenze SDK.
+Progetto dedicato Free in Francoforte. Il file lobby.sql è la vecchia bozza, **non applicarlo**. Schema attivo: lobby-server.sql e shared-game-server.sql. Le RPC sono security invoker e accessibili soltanto al service_role, tabelle private con RLS senza policy pubbliche. L'Edge Function dd-table usa le credenziali server preconfigurate da Supabase, con gateway JWT legacy e token individuali. Il frontend contiene soltanto URL e anon key pubblica. Il codice funzione è in functions/dd-table/index.ts; per deploy includere come file adiacenti game.ts, dice.ts, lobby.ts e party.ts presi da src/ della stessa revisione. Non pubblicare service_role o chiavi AI.
 
-## Prima di attivare
+Test SQL effettuati con rollback: isolamento token, hash, versione CAS, blocco modifica schede, scadenza, permessi. Advisor INFO per RLS senza policy intenzionale. Smoke HTTP: node supabase/smoke.mjs (Node 24, crea una stanza di test che scade dopo 24 ore). CI lo esegue prima della build. Verificare sempre due telefoni e tablet reali.
 
-1. Creare un progetto Supabase separato, verificando condizioni e limiti del piano gratuito. Non attivare fatturazione.
-2. Revisionare e applicare lobby.sql nel SQL editor. Le tabelle hanno RLS, nessuna policy di accesso diretto e permessi revocati; le RPC controllano segreti host e token per posto. Gli inviti scadono dopo 24 ore. Non sono ancora implementati rate limiting, cancellazione programmata delle righe scadute, rotazione/revoca degli inviti e monitoraggio abusi: completare prima dell'esposizione pubblica.
-3. Eseguire i test di isolamento su un progetto di prova: token A non legge/scrive B, token giocatore non legge snapshot host, accesso diretto alle tabelle negato, inviti scaduti rifiutati, due salvataggi su posti diversi non si sovrascrivono.
-4. Solo dopo le verifiche, configurare le variabili repository Actions VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY (legacy anon JWT pubblico, **mai service_role**). Avviare il workflow Test and build docs. Per sviluppo locale usare .env.local con le stesse variabili. La build rende pubblici entrambi i valori: non inserire credenziali private.
-5. Provare tablet e due telefoni: scansione QR diversi, modifica schede, stato pronto, ricaricamento e riconnessione. Verificare che un invito non permetta accesso ad altri posti. Il polling è solo per la lobby, non per il gioco.
-
-## Limiti
-
-Nessun progetto Supabase è stato creato o collegato. SQL non eseguito su un DB reale. Il token è una credenziale al portatore: chiunque abbia il link può modificare quella scheda. Il QR è generato localmente senza servizi esterni. Non usare dati personali reali nella prova. Il trasporto locale non è un confine di sicurezza: chi accede allo storage del browser può leggere i dati. Il server non gestisce ancora stato di gioco, azioni, dadi, combattimento o memoria AI. La lobby non è ancora una sessione multiplayer completa.
+Limiti beta: polling 3 secondi, stop su tab nascosta e fine partita, scadenza 24h, pulizia scaduti alla creazione, cap 20 nuove stanze/ora, 100 attive, 120 scritture/minuto per stanza. Nessuna rotazione inviti, rate limit globale letture o protezione antiabuso completa. Chi possiede il link può agire come quel posto. Non usare dati personali. Prima di un rilascio pubblico stabile aggiungere protezioni e persistenza multi-sessione, monitoraggio quote, auth e revoca. La generazione AI automatica non è attiva.
