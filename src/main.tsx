@@ -215,7 +215,8 @@ function App() {
             {table.opening && <details open={s.turn===0}><summary>Prologo del Dungeon Master</summary><p>{table.opening}</p>{settings.narration==="voice" && <><nav><button onClick={speakOpening}>Ascolta</button><button onClick={stopVoice}>Ferma</button></nav><p role="status">{voiceStatus}</p></>}</details>}
             {settings.assistance !== "free" && !s.ended && <p className="table-tip">{settings.assistance==="tutorial"?"Per iniziare, leggi il prologo e scegli una zona collegata. Usa Regole per capire i tiri.":"Esplora una zona collegata o discuti la prossima azione con il gruppo."}</p>}
             {settings.rules==="5e" && <p className="table-tip">Motore 5e non ancora disponibile: le prove usano le regole del prototipo.</p>}
-            {!s.ended && <DMPanel session={s} settings={settings} revision={table.revision} disabled={commandBusy||!!connectionError} record={text=>act({type:"note",text})}/>}
+            {!s.ended && <DMPanel session={s} settings={settings} revision={table.revision} disabled={commandBusy||!!connectionError||!!table.pendingCheck} record={text=>act({type:"note",text})} requestCheck={table.party?reply=>reply.check?act({type:'check',...reply.check,narration:reply.narration}):Promise.resolve(false):undefined}/>}
+            {table.pendingCheck&&!s.ended&&<article><b>Prova in attesa · CD {table.pendingCheck.dc}</b><p>{table.pendingCheck.reason}</p><button disabled={commandBusy} onClick={()=>void act({type:'cancelCheck'})}>Annulla prova</button></article>}
             {!s.ended ? (
               <>
                 <button className="gold" disabled={commandBusy||!!connectionError} onClick={() => void act({ type: "next" })}>
