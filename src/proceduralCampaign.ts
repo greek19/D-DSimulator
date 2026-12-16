@@ -10,7 +10,8 @@ const adventures = [
 ] as const;
 
 export class ProceduralCampaignGenerator implements CampaignGenerator {
-  constructor(private readonly random:()=>number=Math.random){}
+  private readonly random:()=>number;
+  constructor(random:()=>number=Math.random){this.random=random;}
   async generate(input:CampaignSettings,signal?:AbortSignal){
     signal?.throwIfAborted();
     const s=validateSettings(input), theme=s.theme.toLowerCase();
