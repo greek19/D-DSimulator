@@ -1,174 +1,22 @@
 import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  apply,
-  start,
-  type Campaign,
-  type Session,
-  type Action,
-} from "./game.ts";
+import { apply, type Action } from "./game.ts";
+import { Setup } from "./Setup";
+import { beginGenerated, defaultSettings, restoreTable, type Table } from "./sessionSetup.ts";
+import type { CampaignSettings } from "./campaignGenerator.ts";
 import { roll } from "./dice.ts";
 import { Die } from "./Die";
 import { MapBoard } from "./Map";
 import "./style.css";
 
-const key = "table-v1";
-const empty = (): Campaign => ({
-  title: "",
-  goal: "",
-  players: [],
-  zones: [{ name: "", description: "", parent: -1 }],
-});
-type Table = { draft: Campaign; session?: Session };
+const key = "table-v2";
 function load(): Table {
-  try {
-    return (
-      JSON.parse(localStorage.getItem(key) ?? "null") ?? { draft: empty() }
-    );
-  } catch {
-    return { draft: empty() };
-  }
-}
-function Editor({
-  c,
-  change,
-  begin,
-}: {
-  c: Campaign;
-  change: (c: Campaign) => void;
-  begin: () => void;
-}) {
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        begin();
-      }}
-    >
-      <main>
-        <section>
-          <article>
-            <small>01　/　CAMPAGNA</small>
-            <label>
-              Nome della campagna
-              <input
-                required
-                value={c.title}
-                onChange={(e) => change({ ...c, title: e.target.value })}
-              />
-            </label>
-            <label>
-              Obiettivo
-              <input
-                required
-                value={c.goal}
-                onChange={(e) => change({ ...c, goal: e.target.value })}
-              />
-            </label>
-            <label>
-              Giocatori · separati da virgole
-              <input
-                required
-                value={c.players.join(",")}
-                onChange={(e) =>
-                  change({ ...c, players: e.target.value.split(",") })
-                }
-              />
-            </label>
-          </article>
-          {c.zones.map((z, i) => {
-            const patch = (p: Partial<typeof z>) =>
-              change({
-                ...c,
-                zones: c.zones.map((v, j) => (j === i ? { ...z, ...p } : v)),
-              });
-            return (
-              <article key={i}>
-                <small>
-                  {i ? "ZONA " + (i + 1) : "02　/　LUOGO DI PARTENZA"}
-                </small>
-                <label>
-                  Nome del luogo
-                  <input
-                    required
-                    maxLength={40}
-                    value={z.name}
-                    onChange={(e) => patch({ name: e.target.value })}
-                  />
-                </label>
-                {i > 0 && (
-                  <label>
-                    Collegato a
-                    <select
-                      value={z.parent}
-                      onChange={(e) => patch({ parent: +e.target.value })}
-                    >
-                      {c.zones.slice(0, i).map((v, j) => (
-                        <option value={j} key={j}>
-                          {v.name || "Zona " + (j + 1)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <label>
-                  Descrizione della zona
-                  <textarea
-                    value={z.description}
-                    onChange={(e) => patch({ description: e.target.value })}
-                  />
-                </label>
-                {i > 0 && i === c.zones.length - 1 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      change({ ...c, zones: c.zones.slice(0, -1) })
-                    }
-                  >
-                    Rimuovi ultima zona
-                  </button>
-                )}
-              </article>
-            );
-          })}
-          <nav>
-            <button
-              type="button"
-              onClick={() =>
-                change({
-                  ...c,
-                  zones: [
-                    ...c.zones,
-                    { name: "", description: "", parent: c.zones.length - 1 },
-                  ],
-                })
-              }
-            >
-              + Aggiungi zona
-            </button>
-            <button className="gold">Avvia sessione →</button>
-          </nav>
-        </section>
-        <aside>
-          <small>ANTEPRIMA · {c.zones.length} ZONE</small>
-          <h2>{c.title || "Nuova campagna"}</h2>
-          <p>{c.goal}</p>
-          {c.zones.map((z, i) => (
-            <p key={i}>
-              {i ? (c.zones[z.parent].name || "…") + " → " : "◆ "}
-              {z.name || "…"}
-            </p>
-          ))}
-          <hr />
-          Definisci un luogo iniziale e aggiungi i collegamenti. La mappa si
-          crea all’avvio. Dati salvati in questo browser.
-        </aside>
-      </main>
-    </form>
-  );
+  try { return restoreTable(localStorage.getItem(key) ?? localStorage.getItem("table-v1")); }
+  catch { return { settings: defaultSettings() }; }
 }
 type Throw = Extract<Action, { type: "roll" }>;
-function Roller({ record }: { record: (a: Throw) => void }) {
+function Roller({ record, preference }: { record: (a: Throw) => void; preference: CampaignSettings["dice"] }) {
+  const [mode, setMode] = useState(preference);
   const [physical, mark] = useState(false);
   const [sides, set] = useState(20),
     [a, save] = useState<Throw>(),
@@ -181,7 +29,7 @@ function Roller({ record }: { record: (a: Throw) => void }) {
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget),
-            manual = f.get("manual");
+            manual = mode === "physical" ? f.get("manual") : null;
           const action: Throw = {
             type: "roll",
             sides,
@@ -197,6 +45,7 @@ function Roller({ record }: { record: (a: Throw) => void }) {
         }}
       >
         <fieldset disabled={busy}>
+          <label>Modalità<select value={mode} onChange={e => setMode(e.target.value as CampaignSettings["dice"])}><option value="digital">Digitale animato</option><option value="physical">Fisico</option></select></label>
           <nav>
             {[4, 6, 8, 10, 12, 20].map((n) => (
               <button
@@ -227,17 +76,10 @@ function Roller({ record }: { record: (a: Throw) => void }) {
               CD <input name="dc" type="number" min="1" max="99" />
             </label>
           </nav>
-          <label>
-            Tiro fisico facoltativo{" "}
-            <input
-              key={sides}
-              name="manual"
-              type="number"
-              min="1"
-              max={sides}
-            />
-          </label>
-          <button className="gold">Tira o registra</button>
+          {mode === "physical" && <label>Risultato del dado fisico
+            <input key={sides} name="manual" type="number" min="1" max={sides} required />
+          </label>}
+          <button className="gold">{mode === "physical" ? "Registra risultato" : "Lancia il dado"}</button>
         </fieldset>
       </form>
       {a && (
@@ -275,7 +117,20 @@ function App() {
     [warning, warn] = useState(""),
     [panel, open] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
-  const { draft, session: s } = table;
+  const { settings, session: s, paused } = table;
+  const [voiceStatus, setVoiceStatus] = useState("");
+  const changeSettings = (settings: CampaignSettings) => save(t => ({ ...t, settings }));
+  function speakOpening() {
+    if (!table.opening || !("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) { setVoiceStatus("Lettura vocale non disponibile."); return; }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(table.opening);
+    utterance.lang = "it-IT";
+    utterance.onerror = () => setVoiceStatus("Lettura non riuscita; il testo resta disponibile.");
+    utterance.onend = () => setVoiceStatus("");
+    setVoiceStatus("Lettura in corso…");
+    window.speechSynthesis.speak(utterance);
+  }
+  function stopVoice() { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); setVoiceStatus(""); }
   useEffect(() => {
     try {
       localStorage.setItem(key, JSON.stringify(table));
@@ -288,7 +143,7 @@ function App() {
   }, [panel]);
   function act(a: Action) {
     save((t) =>
-      t.session && !t.session.ended
+      t.session && !t.session.ended && !t.paused
         ? { ...t, session: apply(t.session, a) }
         : t,
     );
@@ -298,34 +153,19 @@ function App() {
       <header>
         <div>
           <small>✧　TAVOLO DEL MASTER</small>
-          <h1>{s ? s.campaign.title : "Crea campagna"}</h1>
+          <h1>{s ? s.campaign.title : "Nuova partita"}</h1>
         </div>
         <nav>
           <button onClick={() => open("rules")}>Regole</button>
           <button onClick={() => open("dice")}>Dadi</button>
+          {s && !s.ended && <button onClick={() => open("preferences")}>Preferenze</button>}
         </nav>
       </header>
       {warning && <p role="alert">{warning}</p>}
       {!s ? (
-        <Editor
-          c={draft}
-          change={(draft) => save({ draft })}
-          begin={() => {
-            try {
-              save({
-                draft,
-                session: start({
-                  ...draft,
-                  players: draft.players.map((n) => n.trim()),
-                }),
-              });
-              warn("");
-              window.scrollTo(0, 0);
-            } catch (e) {
-              alert(String(e));
-            }
-          }}
-        />
+        <Setup settings={settings} change={changeSettings} begin={generated => { save(beginGenerated(generated)); warn(""); window.scrollTo(0,0); }} />
+      ) : paused ? (
+        <article className="setup-hero"><small>SESSIONE IN PAUSA</small><h2>{s.campaign.title}</h2><p>Il gruppo è a {s.campaign.zones[s.current].name}. La sessione è salvata in questo browser.</p><button className="gold" onClick={() => save(t => ({ ...t, paused: false }))}>Riprendi la partita</button></article>
       ) : (
         <main>
           <MapBoard s={s} move={(id) => act({ type: "move", id })} />
@@ -337,6 +177,9 @@ function App() {
                 : s.campaign.players[s.turn % s.campaign.players.length]}
             </h2>
             <p>{s.campaign.goal}</p>
+            {table.opening && <details open={s.turn===0}><summary>Prologo del Dungeon Master</summary><p>{table.opening}</p>{settings.narration==="voice" && <><nav><button onClick={speakOpening}>Ascolta</button><button onClick={stopVoice}>Ferma</button></nav><p role="status">{voiceStatus}</p></>}</details>}
+            {settings.assistance !== "free" && !s.ended && <p className="table-tip">{settings.assistance==="tutorial"?"Per iniziare, leggi il prologo e scegli una zona collegata. Usa Regole per capire i tiri.":"Esplora una zona collegata o discuti la prossima azione con il gruppo."}</p>}
+            {settings.rules==="5e" && <p className="table-tip">Motore 5e non ancora disponibile: le prove usano le regole del prototipo.</p>}
             {!s.ended ? (
               <>
                 <button className="gold" onClick={() => act({ type: "next" })}>
@@ -363,13 +206,13 @@ function App() {
               </>
             ) : (
               <nav>
-                <button onClick={() => save({ draft })}>
+                <button onClick={() => save({ settings })}>
                   Riapri configurazione
                 </button>
                 <button
                   onClick={() => {
                     if (confirm("Sostituire la campagna salvata?"))
-                      save({ draft: empty() });
+                      save({ settings: defaultSettings() });
                   }}
                 >
                   Nuova campagna
@@ -384,19 +227,20 @@ function App() {
           </aside>
         </main>
       )}
-      {s && !s.ended && (
-        <button
+      {s && !s.ended && !paused && (
+        <nav className="session-controls"><button onClick={() => { stopVoice(); save(t => ({ ...t, paused: true })); }}>Metti in pausa</button><button
           onClick={() => {
-            if (confirm("Concludere e passare al riepilogo?"))
-              act({ type: "end" });
+            if (confirm("Concludere e passare al riepilogo?")) { stopVoice(); act({ type: "end" }); }
           }}
         >
           Concludi sessione
-        </button>
+        </button></nav>
       )}
       <dialog ref={dialog} onClose={() => open("")}>
         {panel === "dice" ? (
-          <Roller record={act} />
+          <Roller record={act} preference={settings.dice} />
+        ) : panel === "preferences" ? (
+          <><h2>Preferenze di gioco</h2><label>Assistenza<select value={settings.assistance} onChange={e=>changeSettings({...settings,assistance:e.target.value as CampaignSettings["assistance"]})}><option value="tutorial">Tutorial</option><option value="guided">Guidata</option><option value="free">Libera</option></select></label><label>Dadi<select value={settings.dice} onChange={e=>changeSettings({...settings,dice:e.target.value as CampaignSettings["dice"]})}><option value="digital">Digitali</option><option value="physical">Fisici</option></select></label><label>Narrazione<select value={settings.narration} onChange={e=>{stopVoice();changeSettings({...settings,narration:e.target.value as CampaignSettings["narration"]});}}><option value="text">Testo</option><option value="voice">Voce e testo</option></select></label><p>Regolamento e durata restano quelli scelti all’avvio.</p></>
         ) : (
           <>
             <h2>Guida al tavolo</h2>
