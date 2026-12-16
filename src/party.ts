@@ -1,0 +1,54 @@
+import { apply, adjacent, start, type Action, type Session } from './game.ts';
+import { roll } from './dice.ts';
+import type { Sheet } from './lobby.ts';
+
+export type RollResult = { seat:number; sides:number; value:number; bonus:number; total:number; mode:'digital'|'physical'; ability:number|null };
+export type PartyState = { session:Session; sheets:Sheet[]; paused:boolean; revision:number; lastRoll?:RollResult };
+export type HostView = Omit<PartyState,'sheets'>;
+export type PlayerView = { revision:number; title:string; goal:string; zone:string; description:string; active:string; turn:number; myTurn:boolean; paused:boolean; ended:boolean; sheet:Sheet; log:string[]; lastRoll?:RollResult };
+export type HostCommand = Action | {type:'pause'} | {type:'resume'};
+export type PlayerCommand = {type:'intent';text:string} | {type:'roll';sides:number;ability:number|null;physical?:number};
+
+export function createParty(session:Session,sheets:Sheet[]):PartyState {
+  start(session.campaign);
+  if(session.ended||session.turn!==0||session.current!==0||sheets.length!==session.campaign.players.length||!sheets.every((s,i)=>s.ready&&s.characterName===session.campaign.players[i]))throw Error('I personaggi pronti non corrispondono alla campagna');
+  return {session:structuredClone(session),sheets:structuredClone(sheets),paused:false,revision:0};
+}
+export function hostView(p:PartyState):HostView {
+  const {sheets:_,...view}=p;return structuredClone(view);
+}
+export function playerView(p:PartyState,seat:number):PlayerView {
+  if(!p.sheets[seat])throw Error('Posto non valido');
+  const s=p.session,z=s.campaign.zones[s.current],activeSeat=s.turn%p.sheets.length;
+  return structuredClone({revision:p.revision,title:s.campaign.title,goal:s.campaign.goal,zone:z.name,description:z.description,active:s.campaign.players[activeSeat],turn:s.turn,myTurn:seat===activeSeat,paused:p.paused,ended:s.ended,sheet:p.sheets[seat],log:s.log.slice(0,20),lastRoll:p.lastRoll});
+}
+function checkRevision(p:PartyState,expected:number){if(expected!==p.revision)throw Error('Il tavolo è cambiato. Attendi l’aggiornamento e riprova.');}
+function active(p:PartyState){if(p.session.ended)throw Error('Sessione conclusa');if(p.paused)throw Error('Sessione in pausa');}
+function update(p:PartyState,patch:Partial<PartyState>):PartyState{return {...p,...patch,revision:p.revision+1};}
+export function hostCommand(p:PartyState,expected:number,a:HostCommand):PartyState {
+  checkRevision(p,expected);
+  if(p.session.ended)throw Error('Sessione conclusa');
+  if(a.type==='pause'){if(p.paused)throw Error('Sessione già in pausa');return update(p,{paused:true});}
+  if(a.type==='resume'){if(!p.paused)throw Error('Sessione non in pausa');return update(p,{paused:false});}
+  active(p);
+  if(a.type==='note'&&(typeof a.text!=='string'||a.text.length>1000))throw Error('Nota troppo lunga');
+  if(a.type==='move'&&!adjacent(p.session,a.id))throw Error('Luogo non adiacente');
+  if(!['move','next','end','note','roll'].includes(a.type))throw Error('Comando host non valido');
+  return update(p,{session:apply(p.session,a)});
+}
+export function playerCommand(p:PartyState,seat:number,expected:number,a:PlayerCommand,random=Math.random):PartyState {
+  checkRevision(p,expected);active(p);
+  const sheet=p.sheets[seat];if(!sheet||seat!==p.session.turn%p.sheets.length)throw Error('Non è il tuo turno');
+  if(a.type==='intent'){
+    if(typeof a.text!=='string'||!a.text.trim()||a.text.length>500)throw Error('Descrivi un’azione da 1 a 500 caratteri');
+    return update(p,{session:apply(p.session,{type:'note',text:sheet.characterName+' vuole: '+a.text.trim()})});
+  }
+  if(a.type!=='roll'||![4,6,8,10,12,20].includes(a.sides)||!(a.ability===null||(Number.isInteger(a.ability)&&a.ability>=0&&a.ability<6)))throw Error('Tiro non valido');
+  const mode=sheet.dice;
+  if(mode==='digital'&&a.physical!==undefined)throw Error('Il dado digitale viene estratto dal motore');
+  if(mode==='physical'&&(!Number.isInteger(a.physical)||a.physical!<1||a.physical!>a.sides))throw Error('Risultato fisico non valido');
+  const value=mode==='digital'?roll(1,a.sides,0,random).total:a.physical!;
+  const bonus=a.ability===null?0:Math.floor((sheet.scores[a.ability]-10)/2);
+  const lastRoll:RollResult={seat,sides:a.sides,value,bonus,total:value+bonus,mode,ability:a.ability};
+  return update(p,{session:apply(p.session,{type:'roll',sides:a.sides,n:value,bonus,dc:null}),lastRoll});
+}
