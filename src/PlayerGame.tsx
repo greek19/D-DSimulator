@@ -1,3 +1,5 @@
+import { Track, Improve } from "./Progress";
+import { levelOf } from "./progression.ts";
 import { useState } from "react";
 import { abilities, modifier, type PlayerAccess } from "./lobby.ts";
 import { Die } from "./Die";
@@ -52,14 +54,16 @@ export function PlayerGame({
   }>();
   const [target, select] = useState(""),
     [attack, setAttack] = useState("");
+  const [pickedRank, pickRank] = useState(0);
   const s = v.sheet,
-    stats = profile(s, v.five),
+    level = levelOf(v.xp),
+    stats = profile(s, v.five, level),
     manual = s.dice === "physical",
     pending = v.pendingCheck;
   const dieSides = pending ? 20 : sides,
     dieAbility = pending ? pending.ability : ability;
   const bonus =
-    dieAbility === null ? 0 : checkBonus(s, v.five, dieAbility, pending);
+    dieAbility === null ? 0 : checkBonus(s, v.five, dieAbility, pending, level);
   const combat = v.combat,
     actor = combat?.fighters[combat.index],
     turn = actor ? actor.seat === access.seat : v.myTurn;
@@ -74,9 +78,17 @@ export function PlayerGame({
     Number(attack) > 1 &&
     (Number(attack) === 20 || Number(attack) + actor.attack >= enemy.ac);
   const healing = stats.spell === "Cura ferite";
-  const spellTargets = healing
-    ? combat?.fighters.filter((f) => f.seat !== null && f.hp < f.maxHp)
-    : enemies;
+  const ward = stats.spell === "Armatura di Agathys";
+  const ranks = v.ranks ?? [v.slots];
+  const rank = ranks[pickedRank - 1]
+    ? pickedRank
+    : Math.max(1, ranks.findIndex((n) => n > 0) + 1);
+  const spellTargets =
+    ward && actor
+      ? [actor]
+      : healing
+        ? combat?.fighters.filter((f) => f.seat !== null && f.hp < f.maxHp)
+        : enemies;
   const twice = pending?.mode && pending.mode !== "normale";
   async function send(command: PlayerCommand) {
     if (!available || (!canAct && command.type !== "equipment")) return;
@@ -117,14 +129,15 @@ export function PlayerGame({
                   ? " · Successo"
                   : " · Fallimento"),
           });
-        else if (c)
+        else if (c && c.values.length)
           setResult({
             sides: c.sides[0],
             value: c.values[0],
             label: next.combat!.log[0],
             revision: next.revision,
           });
-        animate(!manual);
+        else setResult(undefined);
+        animate(!manual && (command.type === "roll" || !!c?.values.length));
       }
       return true;
     } catch (e) {
@@ -140,7 +153,7 @@ export function PlayerGame({
         <div>
           <small>
             PERSONAGGIO · {s.className} ·{" "}
-            {v.five ? "5E · LIV. 1" : "SEMPLIFICATO"}
+            {v.five ? "5E · LIV. " + level : "SEMPLIFICATO"}
           </small>
           <h1>{s.characterName}</h1>
         </div>
@@ -177,6 +190,15 @@ export function PlayerGame({
           {error}
         </p>
       )}
+      {v.five && !combat && !v.ended && (
+        <Improve
+          key={s.boosts?.length ?? 0}
+          scores={stats.scores}
+          count={stats.improvements}
+          disabled={!available || !!pending || !!v.dmWork}
+          send={send}
+        />
+      )}
       {combat && (
         <article>
           <h2>Combattimento · round {combat.round}</h2>
@@ -193,6 +215,7 @@ export function PlayerGame({
               {f.initiative}
             </p>
           ))}
+          {turn && !!combat.extra && <p>Attacchi rimanenti · {combat.extra}</p>}
           {turn && combat.status === "active" && (
             <>
               <form
@@ -244,13 +267,14 @@ export function PlayerGame({
                   <button className="gold">Attacca</button>
                 </fieldset>
               </form>
-              {stats.spell && !!spellTargets?.length && (
+              {!combat.extra && stats.spell && !!spellTargets?.length && (
                 <form
                   key={"spell" + v.revision}
                   onSubmit={(e) => {
                     e.preventDefault();
                     void send({
                       type: "cast",
+                      rank,
                       target: String(
                         new FormData(e.currentTarget).get("target"),
                       ),
@@ -259,6 +283,21 @@ export function PlayerGame({
                   }}
                 >
                   <fieldset disabled={!canAct || animating || !v.slots}>
+                    <label>
+                      Livello slot
+                      <select
+                        value={rank}
+                        onChange={(e) => pickRank(Number(e.target.value))}
+                      >
+                        {ranks.map((n, i) =>
+                          stats.ranks[i] ? (
+                            <option key={i} value={i + 1} disabled={!n}>
+                              {i + 1}° · {n} disponibili
+                            </option>
+                          ) : null,
+                        )}
+                      </select>
+                    </label>
                     <label>
                       {stats.spell} · {v.slots} slot
                       <select name="target">
@@ -269,7 +308,14 @@ export function PlayerGame({
                         ))}
                       </select>
                     </label>
-                    {manual && <Physical sides={healing ? [8] : [4, 4, 4]} />}
+                    {manual && !ward && (
+                      <Physical
+                        key={rank}
+                        sides={Array(healing ? rank : 2 + rank).fill(
+                          healing ? 8 : 4,
+                        )}
+                      />
+                    )}
                     <button>Lancia incantesimo</button>
                   </fieldset>
                 </form>
@@ -435,6 +481,11 @@ export function PlayerGame({
         </div>
         {v.five && (
           <>
+            <Track xp={v.xp} />
+            <p>
+              CA {stats.ac} · Dadi vita {v.diceLeft ?? level}/{level} d
+              {stats.hd} · Attacchi {stats.attacks}
+            </p>
             <p>Competenze · {stats.trained.join(", ")}</p>
             <p>
               Tiri salvezza · {stats.saves.map((i) => abilities[i]).join(", ")}
@@ -444,9 +495,18 @@ export function PlayerGame({
         {stats.spell && (
           <p>
             {stats.spell} · {v.slots}/{stats.slots} slot ·{" "}
-            {healing
-              ? "1d8 più modificatore, scegli un alleato ferito"
-              : "3 dardi, 1d4 + 1 ciascuno sullo stesso avversario"}
+            {ward
+              ? "5 PF temporanei e 5 danni da gelo per livello dello slot, fino a fine incontro"
+              : healing
+                ? "1d8 per livello dello slot più modificatore su un alleato ferito"
+                : "2 dardi più uno per livello dello slot, 1d4 + 1 ciascuno sullo stesso avversario"}
+            <br />
+            {ranks
+              .map((n, i) =>
+                stats.ranks[i] ? i + 1 + "° · " + n + "/" + stats.ranks[i] : "",
+              )
+              .filter(Boolean)
+              .join(" / ")}
           </p>
         )}
         <form

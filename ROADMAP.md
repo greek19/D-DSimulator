@@ -1,10 +1,10 @@
-# D&D Simulator · 16 dicembre 2026
+# D&D Simulator · 17 dicembre 2026
 
-## Stato operativo · 16 dicembre 2026
+## Stato operativo · 17 dicembre 2026
 
 [Apri il tavolo](https://greek19.github.io/D-DSimulator/) · [Uso e prove](README.md) · [Gestione del servizio](supabase/README.md)
 
-La versione applicativa [633e2b8](https://github.com/greek19/D-DSimulator/commit/633e2b8d5dfdfc25ae57e2a59c98c29cfa6cbd7c) è pubblicata su main/docs. Questa tabella sostituisce le indicazioni di stato dei prototipi riportate più avanti. Gli accordi, le proposte e le motivazioni precedenti restano nel registro storico. Fonti dei requisiti R1–R13 nelle rispettive sezioni del registro e R14–R25 nella roadmap consolidata. Indicazioni aggiuntive del 16 dicembre da parte dell’utente per sviluppo autonomo, costo aggiuntivo zero e salvataggi frequenti su GitHub.
+Ultimo rilascio verificato prima della progressione, versione [633e2b8](https://github.com/greek19/D-DSimulator/commit/633e2b8d5dfdfc25ae57e2a59c98c29cfa6cbd7c) su main/docs. Questa tabella sostituisce le indicazioni di stato dei prototipi riportate più avanti. Gli accordi, le proposte e le motivazioni precedenti restano nel registro storico. Fonti dei requisiti R1–R13 nelle rispettive sezioni del registro e R14–R25 nella roadmap consolidata. Indicazioni aggiuntive del 16 dicembre da parte dell’utente per sviluppo autonomo, costo aggiuntivo zero e salvataggi frequenti su GitHub.
 
 | Requisiti e fase | Risultato, dipendenze e criterio | Evidenza e stato |
 |---|---|---|
@@ -15,7 +15,7 @@ La versione applicativa [633e2b8](https://github.com/greek19/D-DSimulator/commit
 | R11–R12, R18 · 3 | Partita indipendente dall’avventura. Grafo estendibile con passaggi alternativi, paesaggi SVG per ambiente, zoom, griglia locale 9×7, nebbia persistente e pedine. Il gruppo condivide la macrozona. | game.ts, atlas.ts, Relief.tsx e Map.tsx. game.test.ts e continuity.test.ts per collegamenti, percorsi e coordinate. L’host vede la mappa, il telefono solo la sua zona e posizione. |
 | R13, R21 · 3 | Dadi animati d4–d20, movimento ridotto, preferenza individuale, modificatori e log. Valori fisici verificati anche per prove doppie, attacchi, danni e magie. | Die.tsx, dice.ts, poly.ts, rules.ts e combat.ts. Test del motore e prova browser. Iniziativa, avversari e recupero sono automatici. |
 | R14 · 3 | AI opzionale su server, personaggi non giocanti, azioni libere, note cifrate, memoria cumulativa, conseguenze strutturate e approvazione manuale oppure automatica. Dipende da dd-campaign, dm.ts, DMPanel.tsx, effects.ts e party.ts. | Generazione e narrazione Groq reali verificate sul server con dati sintetici. Test automaticCampaign, dm, party e continuity per validazione, memoria, esito e scarto delle risposte obsolete. Test browser separato con risposte simulate. Il tablet deve restare aperto per l’automazione. |
-| R16 · 3 | Modalità semplificata oppure profili 5e SRD 5.1 di livello 1. Tutorial interattivo, suggerimenti, modalità libera e guida. Il motore risolve prove, competenze, vantaggio, salvezze e combattimento rapido. | rules.ts, combat.ts, Controls.tsx e test continuity e combat. Copertura parziale del regolamento 5e. Perimetro e decisioni da arbitrare nel README. |
+| R16 · 3 | Modalità semplificata oppure 12 profili 5e SRD 5.1 con livelli 1–20. Tutorial interattivo, suggerimenti, modalità libera e guida. Il motore risolve prove, competenze, vantaggio, salvezze e combattimento rapido. | progression.ts, rules.ts, combat.ts, Progress.tsx, Controls.tsx e test progression, continuity e combat. Copertura parziale del regolamento 5e. Perimetro e decisioni da arbitrare nel README. |
 | R17 · 3 | Pausa, incontri, tempo previsto, ripresa dopo ricarica e su un altro tablet tramite credenziale host. Stato condiviso con PF, slot, inventario, posizioni, diario recente, combattimento e missioni. | timing.ts, sessionSetup.ts, party.ts, main.tsx e continuity.sql. Verifica transazionale oltre 24 ore, salvataggio e ripresa del combattimento da un altro profilo Chromium su Pages. Scadenza mobile di 90 giorni per le campagne. |
 | R19–R20 · 3 | Scheda privata e inventario modificabile. Il server valida i comandi e rifiuta i conflitti. L’host sospende, annulla prove, rettifica PF e rinnova gli inviti. | lobbyTransport.ts, invitation.ts, dd-table, continuity.sql, verify-continuity.sql, smoke.mjs e tests/table.cjs. Verifiche HTTP e browser con identità distinte. Una risposta persa durante il salvataggio produce un solo avanzamento. Resta la prova con fotocamera e due telefoni reali. |
 | R22 · 3 | Voce facoltativa con testo, velocità, pausa, ripresa e ripetizione. | Narrator.tsx e tests/table.cjs. Comandi controllati con sintesi simulata in Chromium e WebKit. Audio su Safari iPad ancora da ascoltare. |
@@ -23,7 +23,7 @@ La versione applicativa [633e2b8](https://github.com/greek19/D-DSimulator/commit
 
 ### Perimetro della verifica
 
-La cronologia conserva anche le caselle aperte e i passi successivi dei prototipi. Per riprendere il lavoro usare la tabella qui sopra. Il profilo 5e applica le regole del sottoinsieme documentato, con sei classi e due magie. Le altre opzioni del regolamento richiedono l’arbitraggio del master. I limiti di conservazione e di utilizzo dei servizi gratuiti sono scelte tecniche modificabili.
+La cronologia conserva anche le caselle aperte e i passi successivi dei prototipi. Per riprendere il lavoro usare la tabella qui sopra. Il profilo 5e applica le regole del sottoinsieme documentato, con dodici classi singole e tre magie. Le altre opzioni del regolamento richiedono l’arbitraggio del master. I limiti di conservazione e di utilizzo dei servizi gratuiti sono scelte tecniche modificabili.
 
 R2 resta limitato alle fonti disponibili. L’audio integrale iniziale non è stato recuperato. Nuove decisioni ricavate da quella fonte andranno confrontate con le conferme successive prima di modificare il gioco.
 
@@ -258,3 +258,9 @@ Nel collaudo di 6e6e01e con il backend reale, WebKit ha segnalato una seconda le
 ## 17 dicembre 2026 · R16, R17, R19–R21 · progressione 5e
 
 Ripresa da 24afd78 su richiesta dell’utente. Scelte tecniche per il tavolo 5e basate sullo SRD 5.1. Il master assegna la stessa esperienza a ogni partecipante o passa alla soglia successiva. Il livello da 1 a 20 determina PF a incremento fisso, competenza, aumenti di caratteristica, dadi vita, attacchi extra e slot per rango. Le campagne precedenti senza PE conservano il primo livello e gli slot residui. In src/progression.ts, rules.ts, party.ts, combat.ts, lobby.ts e game.ts sono implementati 12 profili monoclasse. supabase/classes.sql estende il controllo delle classi e stage.mjs prepara il pacchetto aggiornato. 82 test Node superati, inclusi ripresa, vecchi dati, limiti e risorse. Build TypeScript/Vite e controllo Deno superati. Salvataggio intermedio su ramo di sviluppo. Mancano ancora interfaccia, distribuzione e verifica online. Nessuna attivazione a pagamento.
+
+### R16, R17, R19, R20, R24 · esperienze condivise e schede individuali
+
+Salvataggio del motore su GitHub in 4f5b40d. In src/Progress.tsx, Controls.tsx, PlayerGame.tsx, Setup.tsx e DMPanel.tsx il master assegna i PE, ogni personaggio sceglie gli aumenti disponibili e il livello entra nel contesto della narrazione. I salvataggi non validi vengono scartati da sessionSetup.ts. Il collaudo ha rilevato che il master locale poteva rimanere indietro di una revisione dopo una modifica in scheda. Lobby.tsx e main.tsx ora riallineano la plancia alla conferma.
+
+Aggiornati i README e l’attribuzione SRD. Migrazione classes.sql applicata al progetto dedicato dopo aver confrontato la funzione precedente. verify-classes.sql ha controllato le dodici classi, i privilegi, il rifiuto della classe inesistente e il filtro dei dati privati con rollback. dd-table v11 attiva con controllo JWT. 82 test Node, build e flusso locale in Chromium e WebKit superati, inclusi avanzamento a livello 5, aumento COS e ripresa in combattimento. Prossime verifiche sul sito pubblico e sulle regole a zero PF.

@@ -650,3 +650,13 @@ aside {
 .session-controls {
   margin-bottom: calc(10px + env(safe-area-inset-bottom));
 }
+.xp-track {
+  margin: 14px 0;
+  padding: 14px;
+  background: #10272d;
+  border: 1px solid #446268;
+  border-radius: 12px;
+}
+.xp-track header { margin: 0; }
+.xp-track progress { width: 100%; accent-color: #efc685; height: 12px; }
+.xp-track div { font-size: .88em; color: #d3e2d9; }

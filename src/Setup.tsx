@@ -170,7 +170,7 @@ export function Setup({ settings: s, change, begin }: Props) {
                     value: "5e",
                     title: "D&D 5e",
                     description:
-                      "SRD 5.1 · Profili di livello 1, competenze, salvezze e incontri rapidi.",
+                      "SRD 5.1 · 12 classi, livelli 1–20, competenze, salvezze e incontri rapidi.",
                   },
                 ]}
               />

@@ -351,7 +351,13 @@ export function LobbyStep({
     </main>
   );
 }
-export function PlayerPage({ access }: { access: PlayerAccess }) {
+export function PlayerPage({
+  access,
+  onSaved,
+}: {
+  access: PlayerAccess;
+  onSaved?: () => void;
+}) {
   const [sheet, setSheet] = useState<Sheet>();
   const [game, setGame] = useState<PlayerView>();
   const [connectionError, setConnectionError] = useState("");
@@ -446,7 +452,10 @@ export function PlayerPage({ access }: { access: PlayerAccess }) {
       <PlayerGame
         access={access}
         view={game}
-        update={updateGame}
+        update={(view) => {
+          updateGame(view);
+          onSaved?.();
+        }}
         connectionError={connectionError}
       />
     );

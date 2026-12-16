@@ -1,3 +1,4 @@
+import { levelOf } from "./progression.ts";
 import { useState, useEffect, useRef } from "react";
 import { backendUrl, backendAnonKey } from "./backendConfig.ts";
 import { parseDM, type DMReply } from "./dm.ts";
@@ -108,6 +109,7 @@ export function DMPanel({
               : "porta la storia verso la conclusione"
             : "sviluppa la scena",
         rules: settings.rules,
+        level: s.rules === "5e" ? levelOf(s.xp) : undefined,
         duration: settings.duration,
         hours: settings.hours,
         chapter: s.chapter,

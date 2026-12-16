@@ -33,9 +33,14 @@ function game(name: Sheet["className"] = "Guerriero", five = true) {
       description: "Via",
     })),
   });
-  return createParty({ ...session, duration: "multi-session", rules: five ? "5e" : "simplified" }, [
-    sheet,
-  ]);
+  return createParty(
+    {
+      ...session,
+      duration: "multi-session",
+      rules: five ? "5e" : "simplified",
+    },
+    [sheet],
+  );
 }
 const host = (p: PartyState, a: HostCommand) =>
   hostCommand(p, p.revision, a, () => 0.5);

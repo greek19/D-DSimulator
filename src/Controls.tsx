@@ -1,3 +1,4 @@
+import { Advance } from "./Progress";
 import { useState } from "react";
 import {
   abilities,
@@ -129,6 +130,9 @@ export function Tools({ t, act, busy }: Props) {
       </details>
       {t.party && (
         <>
+          {s.rules === "5e" && (
+            <Advance xp={s.xp} disabled={blocked || !!t.dmWork} act={act} />
+          )}
           <details>
             <summary>Richiedi una prova</summary>
             <form
@@ -301,7 +305,9 @@ export function Tools({ t, act, busy }: Props) {
                 </form>
                 <nav>
                   <button
-                    disabled={blocked || !!t.rested || !!t.dmWork}
+                    disabled={
+                      blocked || (s.rules !== "5e" && !!t.rested) || !!t.dmWork
+                    }
                     onClick={() => void act({ type: "rest", kind: "short" })}
                   >
                     Riposo breve
@@ -410,18 +416,24 @@ export function Rules() {
         riposo breve recupera metà dei PF massimi.
       </p>
       <p>
-        5e · SRD 5.1, livello 1. I profili includono aumenti di specie,
-        competenze di classe e background, salvezze e bonus +2 se competente. Il
-        ladro ha maestria in Furtività e Rapidità di mano. Il riposo breve usa
-        il dado vita più il modificatore COS. Il master verifica i tempi e gli
-        altri requisiti di riposo.
+        5e · SRD 5.1. In Progressione del gruppo assegna PE o un traguardo. Le
+        dodici classi partono dal livello 1 e progrediscono fino al 20. La
+        competenza sale da +2 a +6. Il ladro raddoppia il bonus per Furtività e
+        Rapidità di mano. Quando appare Migliora la scheda, scegli due punti,
+        anche sulla stessa caratteristica. I PF crescono con il valore fisso di
+        classe e la Costituzione.
+      </p>
+      <p>
+        Ogni riposo breve spende un dado vita per personaggio ferito se
+        disponibile e recupera gli slot del Warlock. Un riposo lungo ripristina
+        PF, slot e metà dei dadi vita totali arrotondata per difetto, minimo
+        uno. Il master verifica i tempi.
       </p>
       <p>
         Incontro rapido. Iniziativa automatica, d20 contro la classe armatura, 1
         manca e 20 raddoppia i dadi danno. A zero PF il personaggio salta il
-        turno. Il riposo lungo ripristina PF e slot. Per distanze,
-        equipaggiamento, capacità non elencate, morte, avanzamento e magie
-        aggiuntive decide il master con il regolamento.
+        turno. Per distanze, equipaggiamento, capacità non elencate, morte e
+        magie aggiuntive decide il master.
       </p>
       <a href="./SRD.txt" target="_blank" rel="noreferrer">
         Attribuzione SRD 5.1 · CC BY 4.0

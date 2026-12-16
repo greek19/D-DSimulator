@@ -122,7 +122,7 @@ async function run() {
         if (!i) {
           await phone.getByLabel("Preferenza dadi").selectOption("physical");
           await phone.getByLabel("Classe").selectOption("Mago");
-        }
+        } else await phone.getByLabel("Classe").selectOption("Druido");
         await phone.getByLabel("Inventario / appunti").fill("Appunti " + i);
         await button(phone, "Sono pronto");
         await phone.getByText(/Personaggio pronto!/).waitFor();
@@ -142,6 +142,45 @@ async function run() {
     );
     if (process.env.PREVIEW)
       await p.screenshot({ path: process.env.PREVIEW + "board.png" });
+    await click(p, "Progressione del gruppo · livello 1");
+    await p.getByLabel("Avanzamento", { exact: true }).selectOption("xp");
+    await p.getByLabel("PE per personaggio").fill("6500");
+    await p.getByLabel("Traguardo raggiunto").fill("Ponte ripristinato");
+    await button(p, "Assegna 6500 PE · livello 5");
+    await p
+      .getByText("Progressione del gruppo · livello 5", { exact: true })
+      .waitFor();
+    if (!remote) await button(p, "Scheda di turno");
+    const sheet = remote ? players[0] : p.locator("dialog");
+    await sheet
+      .getByText(/5E · LIV. 5/)
+      .first()
+      .waitFor();
+    await sheet.getByLabel("Punto 1").selectOption("2");
+    await sheet.getByLabel("Punto 2").selectOption("2");
+    await button(sheet, "Conferma aumenti");
+    await sheet.getByText("Migliora la scheda").waitFor({ state: "detached" });
+    await sheet
+      .getByText(/Competenza \+3/)
+      .first()
+      .waitFor();
+    if (remote) {
+      await players[1]
+        .getByText(/Druido · 5E · LIV. 5/)
+        .first()
+        .waitFor();
+      await p
+        .getByText(/Luna migliora le caratteristiche/)
+        .first()
+        .waitFor();
+      await players[0].reload();
+      await players[0]
+        .getByText(/5E · LIV. 5/)
+        .first()
+        .waitFor();
+      assert.equal(await players[0].getByText("Migliora la scheda").count(), 0);
+    } else await button(p, "Torna alla mappa");
+    console.log("PASS level 5 and personal ability increase");
     await p.locator(".land").nth(1).click();
     await button(p, "Sposta il gruppo");
     await p
@@ -219,11 +258,17 @@ async function run() {
         buffer: Buffer.concat(chunks),
       });
       await p.getByText("SESSIONE IN PAUSA").waitFor();
-      await p.getByText(/INCONTRO 2/).first().waitFor();
+      await p
+        .getByText(/INCONTRO 2/)
+        .first()
+        .waitFor();
       console.log("PASS host transfer to a clean profile");
     }
     await button(p, "Riprendi la partita");
     await p.getByText(/Round 1/).waitFor();
+    await p
+      .getByText("Progressione del gruppo · livello 5", { exact: true })
+      .waitFor();
     await button(p, "Termina incontro");
     await button(p, "Metti in pausa");
     await button(p, "Nuova partita");

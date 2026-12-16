@@ -103,6 +103,10 @@ export function restoreTable(raw: string | null): Table {
     if (session) {
       start(session.campaign);
       if (
+        (session.xp !== undefined &&
+          (!Number.isSafeInteger(session.xp) ||
+            session.xp < 0 ||
+            session.xp > 355000)) ||
         !Number.isInteger(session.current) ||
         !session.campaign.zones[session.current] ||
         !Number.isInteger(session.turn) ||

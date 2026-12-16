@@ -26,9 +26,16 @@ Il browser del tablet conserva l’accesso. In pausa puoi iniziare una nuova par
 
 ## Regole automatizzate
 
-La modalità semplificata usa il modificatore della caratteristica. Il profilo **5e** usa un sottoinsieme del [SRD 5.1](https://www.dndbeyond.com/srd) con sei classi di livello 1, punteggi base scambiabili, bonus di specie, competenze preassegnate, salvezze, maestria del ladro e dado vita. Le varianti predefinite sono elfo alto, nano delle colline, halfling piedelesto e gnomo delle rocce. Il master sceglie vantaggio o svantaggio, abilità e CD della prova. L’esito viene calcolato dal motore di gioco.
+La modalità semplificata usa il modificatore della caratteristica. Il profilo **5e** usa un sottoinsieme del [SRD 5.1](https://www.dndbeyond.com/srd) con dodici classi singole, punteggi base scambiabili, bonus di specie, competenze preassegnate e tiri salvezza. Le varianti predefinite sono elfo alto, nano delle colline, halfling piedelesto e gnomo delle rocce. Il master sceglie vantaggio o svantaggio, abilità e CD della prova. L’esito viene calcolato dal motore di gioco.
 
-Gli incontri rapidi usano profili di attacco astratti con danno base d6, CA senza armatura e KO a zero PF. L’iniziativa, gli avversari e i recuperi sono automatici. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Le magie incluse sono Dardo incantato e Cura ferite. Gli oggetti sono annotazioni private, senza effetti meccanici impliciti. Per movimento tattico, equipaggiamento, capacità aggiuntive, morte, avanzamento di livello e requisiti temporali di riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
+### Dal livello 1 al 20
+
+- Sul tablet apri **Progressione del gruppo**. Scegli un traguardo per passare alla prossima soglia oppure assegna punti esperienza per personaggio. Inserisci una motivazione da riportare sul diario. L’assegnazione definitiva è disponibile tra le scene, quando non ci sono prove, proposte o incontri in corso.
+- Il livello è condiviso. Ogni telefono mostra i PE mancanti, le competenze, i PF, i dadi vita e gli slot individuali. Quando compare **Migliora la scheda** distribuisci i due punti. Il calcolo dei PF usa l’incremento fisso di classe e tiene conto di eventuali aumenti della Costituzione anche per i livelli passati. L’avanzamento conserva i danni e gli slot già spesi. Le vecchie campagne iniziano con zero PE.
+- Per ogni riposo breve il motore usa un dado vita per ciascun personaggio ferito che ne dispone. Il Warlock recupera gli slot del patto. Il riposo lungo ripristina i PF e gli slot, oltre a metà dei dadi vita totali arrotondata per difetto, minimo uno.
+- Durante un incontro scegli uno slot disponibile. Dardo incantato e Cura ferite crescono di potenza al salire del rango. Armatura di Agathys concede al Warlock PF temporanei e infligge danni da gelo durante l’incontro. Guerriero, Barbaro, Monaco, Paladino e Ranger ottengono attacchi extra. Le altre capacità di classe richiedono l’arbitraggio del master.
+
+Gli incontri rapidi usano profili di attacco astratti con danno base d6, CA senza armatura e KO a zero PF. L’iniziativa, gli avversari e i recuperi sono automatici. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Gli oggetti sono annotazioni private, senza effetti meccanici impliciti. Per movimento tattico, equipaggiamento, capacità aggiuntive, morte, multiclasse e requisiti temporali di riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
 
 ## Sviluppo e prove
 

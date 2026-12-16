@@ -4,7 +4,7 @@ Il sito usa il progetto dedicato D-DSimulator in Francoforte, il gateway JWT e i
 
 ## Schema e funzioni
 
-Per un ambiente nuovo applica nell’ordine `lobby-server.sql`, `shared-game-server.sql`, `ai-budget.sql` e `continuity.sql`. Questi passaggi sono già stati eseguiti sul progetto attivo. `lobby.sql` è una bozza storica incompatibile. Esegui `verify-continuity.sql` in una singola transazione per verificare scadenza, rotazione, concorrenza, permessi e limite globale con rollback.
+Per un ambiente nuovo applica nell’ordine `lobby-server.sql`, `shared-game-server.sql`, `ai-budget.sql`, `continuity.sql` e `classes.sql`. Questi passaggi sono già stati eseguiti sul progetto attivo. `lobby.sql` è una bozza storica incompatibile. Esegui `verify-continuity.sql` in una singola transazione per verificare scadenza, rotazione, concorrenza, permessi e limite globale con rollback. Ripeti con `verify-classes.sql` per controllare i dodici profili, il rifiuto di una classe inesistente e la rimozione dei bonus dichiarati in fase di creazione.
 
 - Le tabelle in dd_private usano RLS senza policy pubbliche. Solo il ruolo di servizio esegue le RPC. Le credenziali host e posto sono confrontate tramite hash. Il file accesso host e il QR sono credenziali al portatore.
 - dd-table verifica posto, turno, tipo di comando e revisione. Il database confronta la versione sotto blocco della riga. Anche la revoca dell’invito cambia versione. Il giocatore riceve la propria scheda, lo stato pubblico e il diario recente. Il tablet può arbitrare i tiri e vede la mappa completa.

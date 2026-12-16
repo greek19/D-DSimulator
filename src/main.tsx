@@ -737,6 +737,15 @@ function App() {
                 </button>
                 <PlayerPage
                   key={seat}
+                  onSaved={() => {
+                    const a = table.party!;
+                    if (a.mode === "local") {
+                      void transport("local")
+                        .hostGame(a)
+                        .then((view) => save((t) => syncParty(t, a, view)))
+                        .catch((e) => warn(String(e)));
+                    }
+                  }}
                   access={{
                     id: table.party.id,
                     token: table.party.invites[seat],
