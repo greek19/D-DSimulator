@@ -47,3 +47,9 @@ Richiesta vocale, fase 4. Prima ipotesi tecnica superata: pubblicare dalla radic
 
 R7 aggiornato il 16 dicembre per conferma dell’utente. La sorgente già configurata è main, cartella /docs. Sostituisce l’ipotesi della radice. Spostati index.html, scene.mjs, dice.mjs e .nojekyll in docs. Aggiornati entrambi i test e README.md. Verificare che il sito serva la scena e i due moduli relativi dal percorso /D-DSimulator/.
 Verifica locale: 8 test superati e risposte HTTP 200 per pagina e moduli sotto /D-DSimulator/.
+
+## R8 · Flusso dal tablet · 16 dicembre 2026
+
+Fonte: conferma vocale dell’utente. R7 verificato per la demo pubblicata con e9707ea, apertura e funzionamento confermati dall’utente nel browser.
+
+Priorità per le fasi 1 e 3, prima dell’incontro col custode: il flusso di gioco parte dall’interfaccia del tablet. Criterio di accettazione: un gruppo può avviare la sessione dal tablet prima di usare i telefoni per le schede personali (R6). Da verificare con prova su tablet. La demo attuale apre direttamente la cripta. Prossimo passo: ricostruire la prima schermata e i suoi comandi. Disposizione dei pannelli e modalità di collegamento dei telefoni ancora da confermare.
