@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { abilities, backgrounds, classes, species, standardArray, modifier, swapScore, createAccess, inviteUrl, readyNames, validateSheet, type HostAccess, type LobbySnapshot, type Mode, type PlayerAccess, type Sheet } from './lobby.ts';
-import { remoteAvailable, transport } from './lobbyTransport.ts';
-import { LocalLobby } from './lobby.ts';
+import { remoteAvailable, transport, pollDelay } from './lobbyTransport.ts';
 import type { PlayerView } from './party.ts';
 import { PlayerGame } from './PlayerGame';
 
@@ -26,7 +25,7 @@ export function LobbyStep({names,back,next,skip}:{names:string[];back:()=>void;n
   useEffect(()=>{
     if(!host)return;
     let active=true;let timer:ReturnType<typeof setTimeout>;
-    async function poll(){try{const result=await transport(host!.mode).host(host!);if(active){setSnapshot(result);setError('');}}catch(e){if(active){setError(errorText(e));setSnapshot(undefined);}}finally{if(active)timer=setTimeout(poll,1800);}}
+    async function poll(){let failed=false;try{if(document.hidden)return;const result=await transport(host!.mode).host(host!);if(active){setSnapshot(result);setError('');}}catch(e){failed=true;if(active){setError(errorText(e));setSnapshot(undefined);}}finally{if(active)timer=setTimeout(poll,host!.mode==='remote'?pollDelay('remote',failed):1800);}}
     void poll();return()=>{active=false;clearTimeout(timer);};
   },[host]);
   async function create(mode:Mode){
@@ -48,11 +47,12 @@ export function LobbyStep({names,back,next,skip}:{names:string[];back:()=>void;n
       <div className="invite-panel"><QR url={link}/><div><h2>Invito · posto {seat+1}</h2><p>{host.mode==='remote'?'Scansiona il QR con il telefono assegnato.':'Apri il link in una nuova scheda dello stesso browser. Un altro dispositivo non può accedere alla lobby locale.'}</p><p>Non condividere questo invito con altri giocatori: consente di modificare questa scheda.</p>
       <nav><a href={link} target="_blank" rel="noreferrer">Apri scheda ↗</a><button onClick={async()=>{try{await navigator.clipboard.writeText(link);setNotice('Invito copiato.');}catch{setNotice('Copia il link dal campo sottostante.');}}}>Copia link</button></nav><input readOnly aria-label="Link di invito" value={link} onFocus={e=>e.currentTarget.select()}/></div></div>
       <p role="status">{notice}</p>
-      <button className="gold" disabled={!snapshot||ready!==names.length||host.mode==='remote'} onClick={()=>{try{next(readyNames(snapshot!),host);}catch(e){setError(errorText(e));}}}>Tutti pronti · prepara campagna →</button>{host.mode==='remote'&&<p>La lobby online non può ancora avviare una partita condivisa.</p>}
+      <button className="gold" disabled={!snapshot||ready!==names.length} onClick={()=>{try{next(readyNames(snapshot!),host);}catch(e){setError(errorText(e));}}}>Tutti pronti · prepara campagna →</button>
     </article>}
     {error&&<p role="alert" className="setup-error">{error}</p>}
+    {host?.mode==='remote'&&<p>Prototipo online: inviti e partita scadono dopo 24 ore.</p>}
     <nav><button onClick={back}>← Impostazioni</button><button onClick={skip}>Continua senza lobby (prova locale)</button></nav>
-  </section><aside><small>COME FUNZIONA</small><h2>Il tablet è il tavolo</h2><p>Le schede si compilano separatamente. Il tablet mostra i posti e lo stato di preparazione, non l'inventario privato.</p><p>Nella prova locale, dopo l’avvio, le schede diventano schermate di gioco con azioni e dadi sincronizzati. Il gioco tra dispositivi e il combattimento sono ancora da collegare.</p></aside></main>;
+  </section><aside><small>COME FUNZIONA</small><h2>Il tablet è il tavolo</h2><p>Le schede si compilano separatamente. Il tablet mostra i posti e lo stato di preparazione, non l'inventario privato.</p><p>Dopo l’avvio le schede diventano schermate di gioco con azioni e dadi sincronizzati. La lobby online usa il server; la prova locale usa lo stesso browser. Il combattimento è ancora da collegare.</p></aside></main>;
 }
 export function PlayerPage({access}:{access:PlayerAccess}){
   const [sheet,setSheet]=useState<Sheet>();
@@ -65,9 +65,8 @@ export function PlayerPage({access}:{access:PlayerAccess}){
   const [retry,setRetry]=useState(0);
   useEffect(()=>{let active=true;setError('');(async()=>{try{const s=await transport(access.mode).player(access);if(active)setSheet(s);}catch(e){if(active)setError(errorText(e));}})();return()=>{active=false;};},[access,retry]);
   useEffect(()=>{
-    if(access.mode!=='local')return;
     let active=true;let timer:ReturnType<typeof setTimeout>;
-    async function poll(){try{const v=await new LocalLobby(localStorage).playerGame(access);if(active){if(v)updateGame(v);setConnectionError('');}}catch(e){if(active)setConnectionError(errorText(e));}finally{if(active)timer=setTimeout(poll,700);}}
+    async function poll(){let failed=false;try{if(document.hidden)return;const v=await transport(access.mode).playerGame(access);if(active){if(v)updateGame(v);setConnectionError('');}if(v?.ended)active=false;}catch(e){failed=true;if(active)setConnectionError(errorText(e));}finally{if(active)timer=setTimeout(poll,pollDelay(access.mode,failed));}}
     void poll();return()=>{active=false;clearTimeout(timer);};
   },[access]);
   const patch=(p:Partial<Sheet>)=>{setSheet(s=>s?{...s,...p,ready:false}:s);setStatus('Modifiche non ancora salvate.');};
