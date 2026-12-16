@@ -232,3 +232,11 @@ summary { cursor:pointer; color:#efc685; }
 .ability-grid label { background:#183338;border-radius:10px;padding:10px;text-align:center; }
 .ability-grid small { display:block;margin-top:8px;letter-spacing:0; }
 @media(max-width:520px){.invite-panel{grid-template-columns:1fr}.invite-qr{margin:auto}.player-page nav{justify-content:stretch}.player-page nav button{flex:1}}
+
+.party-strip { display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;margin:12px 0; }
+.party-strip details { flex-basis:100%; }
+.party-strip nav { margin-top:10px;justify-content:flex-start; }
+.player-page .ability-grid>div { background:#183338;border-radius:10px;padding:12px;text-align:center; }
+.player-page .ability-grid strong { display:block;font-size:26px;margin-top:5px; }
+.player-page .ability-grid p { margin:4px 0; }
+.player-page output { display:block;margin-top:12px; }
