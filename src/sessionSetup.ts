@@ -19,6 +19,7 @@ export const defaultSettings = (): CampaignSettings => ({
   theme: "",
 });
 export type Table = {
+  clock?: import("./timing.ts").Clock;
   settings: CampaignSettings;
   session?: Session;
   paused?: boolean;
@@ -120,6 +121,7 @@ export function restoreTable(raw: string | null): Table {
         };
     return {
       settings,
+      ...(session && data.clock ? { clock: data.clock } : {}),
       session,
       paused: !!data.paused && !!session && !session.ended,
       opening: typeof data.opening === "string" ? data.opening : undefined,

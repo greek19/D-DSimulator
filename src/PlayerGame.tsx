@@ -1,98 +1,505 @@
-import {useState} from 'react';
-import {abilities,modifier,type PlayerAccess} from './lobby.ts';
-import {Die} from './Die';
-import {transport} from './lobbyTransport.ts';
-import {profile,checkBonus} from './rules.ts';
-import {cols,near} from './atlas.ts';
-import type {PlayerView,PlayerCommand} from './party.ts';
+import { useState } from "react";
+import { abilities, modifier, type PlayerAccess } from "./lobby.ts";
+import { Die } from "./Die";
+import { transport } from "./lobbyTransport.ts";
+import { profile, checkBonus } from "./rules.ts";
+import { cols, near } from "./atlas.ts";
+import type { PlayerView, PlayerCommand } from "./party.ts";
 
-function Physical({sides}:{sides:number[]}){
- return <>{sides.map((n,i)=><label key={i}>Dado {i+1} · d{n}<input inputMode="numeric" name="face" type="number" required min={1} max={n}/></label>)}</>;
+function Physical({ sides }: { sides: number[] }) {
+  return (
+    <>
+      {sides.map((n, i) => (
+        <label key={i}>
+          Dado {i + 1} · d{n}
+          <input
+            inputMode="numeric"
+            name="face"
+            type="number"
+            required
+            min={1}
+            max={n}
+          />
+        </label>
+      ))}
+    </>
+  );
 }
-const values=(form:HTMLFormElement)=>new FormData(form).getAll('face').map(Number);
-export function PlayerGame({access,view:v,update,connectionError}:{access:PlayerAccess;view:PlayerView;update:(v:PlayerView)=>void;connectionError:string}){
- const [intent,setIntent]=useState(''),[sides,setSides]=useState(20),[ability,setAbility]=useState<number|null>(null);
- const [busy,setBusy]=useState(false),[error,setError]=useState(''),[animating,animate]=useState(false);
- const [result,setResult]=useState<{sides:number;value:number;label:string;revision:number}>();
- const [target,select]=useState(''),[attack,setAttack]=useState('');
- const s=v.sheet,stats=profile(s,v.five),manual=s.dice==='physical',pending=v.pendingCheck;
- const dieSides=pending?20:sides,dieAbility=pending?pending.ability:ability;
- const bonus=dieAbility===null?0:checkBonus(s,v.five,dieAbility,pending);
- const combat=v.combat,actor=combat?.fighters[combat.index],turn=actor?actor.seat===access.seat:v.myTurn;
- const available=!v.paused&&!v.ended&&!connectionError&&!busy;
- const canAct=available&&turn&&(!combat||combat.status==='active');
- const enemies=combat?.fighters.filter(f=>f.seat===null&&f.hp>0)??[],enemy=enemies.find(f=>f.id===target)??enemies[0];
- const hit=enemy&&actor&&Number(attack)>1&&(Number(attack)===20||Number(attack)+actor.attack>=enemy.ac);
- const healing=stats.spell==='Cura ferite';
- const spellTargets=healing?combat?.fighters.filter(f=>f.seat!==null&&f.hp<f.maxHp):enemies;
- const twice=pending?.mode&&pending.mode!=='normale';
- async function send(command:PlayerCommand){
-   if(!available||(!canAct&&command.type!=='equipment'))return;
-   setBusy(true);setError('');
-   try{
-    const next=await transport(access.mode).sendPlayer(access,v.revision,command);
-    update(next);
-    if(command.type==='intent')setIntent('');
-    if(command.type==='attack'||command.type==='cast'||command.type==='roll'){
-     const rr=next.lastRoll,c=next.combat?.last;
-     setAttack('');select('');
-     if(command.type==='roll'&&rr)setResult({sides:rr.sides,value:rr.value,revision:next.revision,label:'Risultato '+rr.value+' · bonus '+rr.bonus+' · totale '+rr.total+(rr.success===undefined?'':rr.success?' · Successo':' · Fallimento')});
-     else if(c)setResult({sides:c.sides[0],value:c.values[0],label:next.combat!.log[0],revision:next.revision});
-     animate(!manual);
+const values = (form: HTMLFormElement) =>
+  new FormData(form).getAll("face").map(Number);
+export function PlayerGame({
+  access,
+  view: v,
+  update,
+  connectionError,
+}: {
+  access: PlayerAccess;
+  view: PlayerView;
+  update: (v: PlayerView) => void;
+  connectionError: string;
+}) {
+  const [intent, setIntent] = useState(""),
+    [sides, setSides] = useState(20),
+    [ability, setAbility] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [animating, animate] = useState(false);
+  const [result, setResult] = useState<{
+    sides: number;
+    value: number;
+    label: string;
+    revision: number;
+  }>();
+  const [target, select] = useState(""),
+    [attack, setAttack] = useState("");
+  const s = v.sheet,
+    stats = profile(s, v.five),
+    manual = s.dice === "physical",
+    pending = v.pendingCheck;
+  const dieSides = pending ? 20 : sides,
+    dieAbility = pending ? pending.ability : ability;
+  const bonus =
+    dieAbility === null ? 0 : checkBonus(s, v.five, dieAbility, pending);
+  const combat = v.combat,
+    actor = combat?.fighters[combat.index],
+    turn = actor ? actor.seat === access.seat : v.myTurn;
+  const available = !v.paused && !v.ended && !connectionError && !busy;
+  const canAct = available && turn && (!combat || combat.status === "active");
+  const enemies =
+      combat?.fighters.filter((f) => f.seat === null && f.hp > 0) ?? [],
+    enemy = enemies.find((f) => f.id === target) ?? enemies[0];
+  const hit =
+    enemy &&
+    actor &&
+    Number(attack) > 1 &&
+    (Number(attack) === 20 || Number(attack) + actor.attack >= enemy.ac);
+  const healing = stats.spell === "Cura ferite";
+  const spellTargets = healing
+    ? combat?.fighters.filter((f) => f.seat !== null && f.hp < f.maxHp)
+    : enemies;
+  const twice = pending?.mode && pending.mode !== "normale";
+  async function send(command: PlayerCommand) {
+    if (!available || (!canAct && command.type !== "equipment")) return;
+    setBusy(true);
+    setError("");
+    try {
+      const next = await transport(access.mode).sendPlayer(
+        access,
+        v.revision,
+        command,
+      );
+      update(next);
+      if (command.type === "intent") setIntent("");
+      if (
+        command.type === "attack" ||
+        command.type === "cast" ||
+        command.type === "roll"
+      ) {
+        const rr = next.lastRoll,
+          c = next.combat?.last;
+        setAttack("");
+        select("");
+        if (command.type === "roll" && rr)
+          setResult({
+            sides: rr.sides,
+            value: rr.value,
+            revision: next.revision,
+            label:
+              "Risultato " +
+              rr.value +
+              " · bonus " +
+              rr.bonus +
+              " · totale " +
+              rr.total +
+              (rr.success === undefined
+                ? ""
+                : rr.success
+                  ? " · Successo"
+                  : " · Fallimento"),
+          });
+        else if (c)
+          setResult({
+            sides: c.sides[0],
+            value: c.values[0],
+            label: next.combat!.log[0],
+            revision: next.revision,
+          });
+        animate(!manual);
+      }
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return false;
+    } finally {
+      setBusy(false);
     }
-    return true;
-   }catch(e){setError(e instanceof Error?e.message:String(e));return false;}finally{setBusy(false);}
- }
- return <div className="player-page">
-   <header><div><small>PERSONAGGIO · {s.className} · {v.five?'5E · LIV. 1':'SEMPLIFICATO'}</small><h1>{s.characterName}</h1></div><b>PF {v.health?.[access.seat]}/{stats.hp}</b></header>
-   <article><small>{v.ended?'SESSIONE CONCLUSA':v.paused?'IN PAUSA':turn?'È IL TUO TURNO':'TURNO DI '+(actor?.name??v.active)}</small><h2>{v.zone}</h2><p>{v.description}</p><p>{v.goal}</p>{v.log[0]&&<p className="table-tip" aria-live="polite">{v.log[0]}</p>}</article>
-   {connectionError&&<p role="alert" className="setup-error">{connectionError} · Riconnessione automatica.</p>}
-   {error&&<p role="alert" className="setup-error">{error}</p>}
-   {combat&&<article><h2>Combattimento · round {combat.round}</h2>
-    <p>{combat.status==='active'?'Turno di '+actor?.name:combat.status==='victory'?'Vittoria':'Sconfitta'}</p>
-    {combat.fighters.map(f=><p key={f.id}>{f.name} · PF {f.hp}/{f.maxHp} · CA {f.ac} · iniziativa {f.initiative}</p>)}
-    {turn&&combat.status==='active'&&<>
-     <form key={'attack'+v.revision} onSubmit={e=>{e.preventDefault();void send({type:'attack',target:enemy.id,...(manual?{physical:values(e.currentTarget)}:{})})}}>
-      <fieldset disabled={!canAct||animating}>
-       <label>Bersaglio<select value={enemy?.id} onChange={e=>select(e.target.value)}>{enemies.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
-       {manual&&<><label>Attacco · d20<input type="number" name="face" min={1} max={20} required value={attack} onChange={e=>setAttack(e.target.value)}/></label>{hit&&<Physical sides={Number(attack)===20?[6,6]:[6]}/>}</>}
-       <button className="gold">Attacca</button>
-      </fieldset>
-     </form>
-     {stats.spell&&!!spellTargets?.length&&<form key={'spell'+v.revision} onSubmit={e=>{e.preventDefault();void send({type:'cast',target:String(new FormData(e.currentTarget).get('target')),...(manual?{physical:values(e.currentTarget)}:{})})}}>
-       <fieldset disabled={!canAct||animating||!v.slots}><label>{stats.spell} · {v.slots} slot<select name="target">{spellTargets.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
-       {manual&&<Physical sides={healing?[8]:[4,4,4]}/>}<button>Lancia incantesimo</button></fieldset>
-     </form>}
-    </>}
-   </article>}
-   {result&&<article>{!manual&&<Die key={result.revision} sides={result.sides} value={result.value} done={()=>animate(false)}/>}<output aria-live="polite">{animating?'Lancio…':result.label}</output></article>}
-   {!v.ended&&!combat&&<>
-    {!pending&&<article><h2>Cosa vuoi fare?</h2>
-     {v.dmWork?<p>Il master sta valutando l’azione.</p>:<form onSubmit={e=>{e.preventDefault();void send({type:'intent',text:intent})}}><fieldset disabled={!canAct}><textarea aria-label="Azione del personaggio" required rows={3} maxLength={500} placeholder="Descrivi la tua azione…" value={intent} onChange={e=>setIntent(e.target.value)}/><button className="gold">Invia al tavolo</button></fieldset></form>}
-     <details><summary>Movimento · {String.fromCharCode(65+v.cell%cols)}{1+Math.floor(v.cell/cols)}</summary><div className="ability-grid">{[-10,-9,-8,-1,0,1,8,9,10].map((d,i)=><button key={i} disabled={!canAct||!!v.dmWork||!near(v.cell,v.cell+d)} onClick={()=>void send({type:'walk',cell:v.cell+d})}>{['↖','↑','↗','←','◆','→','↙','↓','↘'][i]}</button>)}</div></details>
-    </article>}
-    <article><h2>Dadi · {manual?'fisici':'digitali'}</h2><form key={v.revision+'-'+dieSides} onSubmit={e=>{e.preventDefault();const [physical,second]=values(e.currentTarget);void send({type:'roll',sides:dieSides,ability:dieAbility,physical,second})}}>
-     <fieldset disabled={!canAct||animating}>
-      {pending?<p><b>Prova richiesta · {pending.skill??abilities[pending.ability]} · CD {pending.dc}</b> · {pending.reason} · {pending.mode??'normale'}</p>:<nav>{[4,6,8,10,12,20].map(n=><button type="button" key={n} className={dieSides===n?'gold':''} onClick={()=>setSides(n)}>d{n}</button>)}</nav>}
-      <label>Caratteristica<select disabled={!!pending} value={dieAbility??''} onChange={e=>setAbility(e.target.value===''?null:Number(e.target.value))}><option value="">Tiro libero</option>{abilities.map((a,i)=><option key={a} value={i}>{a}</option>)}</select></label>
-      <p>Modificatore totale {bonus>=0?'+':''}{bonus}{pending?' · serve '+(pending.dc-bonus)+' sul dado':''}</p>
-      {manual&&<Physical sides={twice?[20,20]:[dieSides]}/>}
-      <button className="gold">{manual?'Registra risultato':'Lancia dado'}</button>
-     </fieldset>
-    </form></article>
-   </>}
-   <article><h2>La tua scheda</h2><p>{s.species} · {s.background}</p>
-    <div className="ability-grid">{abilities.map((a,i)=><div key={a}><small>{a}</small><strong>{stats.scores[i]}</strong><p>Mod. {modifier(stats.scores[i])}</p></div>)}</div>
-    {v.five&&<><p>Competenze · {stats.trained.join(', ')}</p><p>Tiri salvezza · {stats.saves.map(i=>abilities[i]).join(', ')}</p></>}
-    {stats.spell&&<p>{stats.spell} · {v.slots}/{stats.slots} slot · {healing?'1d8 più modificatore, scegli un alleato ferito':'3 dardi, 1d4 + 1 ciascuno sullo stesso avversario'}</p>}
-    <form key={s.inventory+'_'+s.dice} onSubmit={async e=>{e.preventDefault();const data=new FormData(e.currentTarget);await send({type:'equipment',inventory:String(data.get('inventory')),dice:data.get('dice') as typeof s.dice})}}>
-     <fieldset disabled={!available||!!combat||!!v.dmWork||!!pending||animating}>
-     <label>Inventario<textarea name="inventory" rows={4} maxLength={1000} defaultValue={s.inventory}/></label>
-     <label>Preferenza dadi<select name="dice" defaultValue={s.dice}><option value="digital">Digitali</option><option value="physical">Fisici</option></select></label>
-     <button>Salva modifiche</button></fieldset>
-    </form>
-   </article>
-   <article><h2>Missioni</h2>{v.quests?.map((q,i)=><p key={i}>{q.done?'✓':'◇'} {q.text}</p>)}</article>
-   <article><h2>Diario del gruppo</h2>{v.log.map((msg,i)=><p key={i}>{msg}</p>)}</article>
- </div>;
+  }
+  return (
+    <div className="player-page">
+      <header>
+        <div>
+          <small>
+            PERSONAGGIO · {s.className} ·{" "}
+            {v.five ? "5E · LIV. 1" : "SEMPLIFICATO"}
+          </small>
+          <h1>{s.characterName}</h1>
+        </div>
+        <b>
+          PF {v.health?.[access.seat]}/{stats.hp}
+        </b>
+      </header>
+      <article>
+        <small>
+          {v.ended
+            ? "SESSIONE CONCLUSA"
+            : v.paused
+              ? "IN PAUSA"
+              : turn
+                ? "È IL TUO TURNO"
+                : "TURNO DI " + (actor?.name ?? v.active)}
+        </small>
+        <h2>{v.zone}</h2>
+        <p>{v.description}</p>
+        <p>{v.goal}</p>
+        {v.log[0] && (
+          <p className="table-tip" aria-live="polite">
+            {v.log[0]}
+          </p>
+        )}
+      </article>
+      {connectionError && (
+        <p role="alert" className="setup-error">
+          {connectionError} · Riconnessione automatica.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="setup-error">
+          {error}
+        </p>
+      )}
+      {combat && (
+        <article>
+          <h2>Combattimento · round {combat.round}</h2>
+          <p>
+            {combat.status === "active"
+              ? "Turno di " + actor?.name
+              : combat.status === "victory"
+                ? "Vittoria"
+                : "Sconfitta"}
+          </p>
+          {combat.fighters.map((f) => (
+            <p key={f.id}>
+              {f.name} · PF {f.hp}/{f.maxHp} · CA {f.ac} · iniziativa{" "}
+              {f.initiative}
+            </p>
+          ))}
+          {turn && combat.status === "active" && (
+            <>
+              <form
+                key={"attack" + v.revision}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void send({
+                    type: "attack",
+                    target: enemy.id,
+                    ...(manual ? { physical: values(e.currentTarget) } : {}),
+                  });
+                }}
+              >
+                <fieldset disabled={!canAct || animating}>
+                  <label>
+                    Bersaglio
+                    <select
+                      value={enemy?.id}
+                      onChange={(e) => select(e.target.value)}
+                    >
+                      {enemies.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {manual && (
+                    <>
+                      <label>
+                        Attacco · d20
+                        <input
+                          type="number"
+                          name="face"
+                          min={1}
+                          max={20}
+                          required
+                          value={attack}
+                          onChange={(e) => setAttack(e.target.value)}
+                        />
+                      </label>
+                      {hit && (
+                        <Physical
+                          sides={Number(attack) === 20 ? [6, 6] : [6]}
+                        />
+                      )}
+                    </>
+                  )}
+                  <button className="gold">Attacca</button>
+                </fieldset>
+              </form>
+              {stats.spell && !!spellTargets?.length && (
+                <form
+                  key={"spell" + v.revision}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void send({
+                      type: "cast",
+                      target: String(
+                        new FormData(e.currentTarget).get("target"),
+                      ),
+                      ...(manual ? { physical: values(e.currentTarget) } : {}),
+                    });
+                  }}
+                >
+                  <fieldset disabled={!canAct || animating || !v.slots}>
+                    <label>
+                      {stats.spell} · {v.slots} slot
+                      <select name="target">
+                        {spellTargets.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {manual && <Physical sides={healing ? [8] : [4, 4, 4]} />}
+                    <button>Lancia incantesimo</button>
+                  </fieldset>
+                </form>
+              )}
+            </>
+          )}
+        </article>
+      )}
+      {result && (
+        <article>
+          {!manual && (
+            <Die
+              key={result.revision}
+              sides={result.sides}
+              value={result.value}
+              done={() => animate(false)}
+            />
+          )}
+          <output aria-live="polite">
+            {animating ? "Lancio…" : result.label}
+          </output>
+        </article>
+      )}
+      {!v.ended && !combat && (
+        <>
+          {!pending && (
+            <article>
+              <h2>Cosa vuoi fare?</h2>
+              {v.dmWork ? (
+                <p>Il master sta valutando l’azione.</p>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void send({ type: "intent", text: intent });
+                  }}
+                >
+                  <fieldset disabled={!canAct}>
+                    <textarea
+                      aria-label="Azione del personaggio"
+                      required
+                      rows={3}
+                      maxLength={500}
+                      placeholder="Descrivi la tua azione…"
+                      value={intent}
+                      onChange={(e) => setIntent(e.target.value)}
+                    />
+                    <button className="gold">Invia al tavolo</button>
+                  </fieldset>
+                </form>
+              )}
+              <details>
+                <summary>
+                  Movimento · {String.fromCharCode(65 + (v.cell % cols))}
+                  {1 + Math.floor(v.cell / cols)}
+                </summary>
+                <div className="ability-grid">
+                  {[-10, -9, -8, -1, 0, 1, 8, 9, 10].map((d, i) => (
+                    <button
+                      key={i}
+                      disabled={
+                        !canAct || !!v.dmWork || !near(v.cell, v.cell + d)
+                      }
+                      onClick={() =>
+                        void send({ type: "walk", cell: v.cell + d })
+                      }
+                    >
+                      {["↖", "↑", "↗", "←", "◆", "→", "↙", "↓", "↘"][i]}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </article>
+          )}
+          <article>
+            <h2>Dadi · {manual ? "fisici" : "digitali"}</h2>
+            <form
+              key={v.revision + "-" + dieSides}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const [physical, second] = values(e.currentTarget);
+                void send({
+                  type: "roll",
+                  sides: dieSides,
+                  ability: dieAbility,
+                  physical,
+                  second,
+                });
+              }}
+            >
+              <fieldset disabled={!canAct || animating}>
+                {pending ? (
+                  <p>
+                    <b>
+                      Prova richiesta ·{" "}
+                      {pending.skill ?? abilities[pending.ability]} · CD{" "}
+                      {pending.dc}
+                    </b>{" "}
+                    · {pending.reason} · {pending.mode ?? "normale"}
+                  </p>
+                ) : (
+                  <nav>
+                    {[4, 6, 8, 10, 12, 20].map((n) => (
+                      <button
+                        type="button"
+                        key={n}
+                        className={dieSides === n ? "gold" : ""}
+                        onClick={() => setSides(n)}
+                      >
+                        d{n}
+                      </button>
+                    ))}
+                  </nav>
+                )}
+                <label>
+                  Caratteristica
+                  <select
+                    disabled={!!pending}
+                    value={dieAbility ?? ""}
+                    onChange={(e) =>
+                      setAbility(
+                        e.target.value === "" ? null : Number(e.target.value),
+                      )
+                    }
+                  >
+                    <option value="">Tiro libero</option>
+                    {abilities.map((a, i) => (
+                      <option key={a} value={i}>
+                        {a}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p>
+                  Modificatore totale {bonus >= 0 ? "+" : ""}
+                  {bonus}
+                  {pending
+                    ? " · serve " + (pending.dc - bonus) + " sul dado"
+                    : ""}
+                </p>
+                {manual && <Physical sides={twice ? [20, 20] : [dieSides]} />}
+                <button className="gold">
+                  {manual ? "Registra risultato" : "Lancia dado"}
+                </button>
+              </fieldset>
+            </form>
+          </article>
+        </>
+      )}
+      <article>
+        <h2>La tua scheda</h2>
+        <p>
+          {s.species} · {s.background}
+        </p>
+        <div className="ability-grid">
+          {abilities.map((a, i) => (
+            <div key={a}>
+              <small>{a}</small>
+              <strong>{stats.scores[i]}</strong>
+              <p>Mod. {modifier(stats.scores[i])}</p>
+            </div>
+          ))}
+        </div>
+        {v.five && (
+          <>
+            <p>Competenze · {stats.trained.join(", ")}</p>
+            <p>
+              Tiri salvezza · {stats.saves.map((i) => abilities[i]).join(", ")}
+            </p>
+          </>
+        )}
+        {stats.spell && (
+          <p>
+            {stats.spell} · {v.slots}/{stats.slots} slot ·{" "}
+            {healing
+              ? "1d8 più modificatore, scegli un alleato ferito"
+              : "3 dardi, 1d4 + 1 ciascuno sullo stesso avversario"}
+          </p>
+        )}
+        <form
+          key={s.inventory + "_" + s.dice}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const data = new FormData(e.currentTarget);
+            await send({
+              type: "equipment",
+              inventory: String(data.get("inventory")),
+              dice: data.get("dice") as typeof s.dice,
+            });
+          }}
+        >
+          <fieldset
+            disabled={
+              !available || !!combat || !!v.dmWork || !!pending || animating
+            }
+          >
+            <label>
+              Inventario
+              <textarea
+                name="inventory"
+                rows={4}
+                maxLength={1000}
+                defaultValue={s.inventory}
+              />
+            </label>
+            <label>
+              Preferenza dadi
+              <select name="dice" defaultValue={s.dice}>
+                <option value="digital">Digitali</option>
+                <option value="physical">Fisici</option>
+              </select>
+            </label>
+            <button>Salva modifiche</button>
+          </fieldset>
+        </form>
+      </article>
+      <article>
+        <h2>Missioni</h2>
+        {v.quests?.map((q, i) => (
+          <p key={i}>
+            {q.done ? "✓" : "◇"} {q.text}
+          </p>
+        ))}
+      </article>
+      <article>
+        <h2>Diario del gruppo</h2>
+        {v.log.map((msg, i) => (
+          <p key={i}>{msg}</p>
+        ))}
+      </article>
+    </div>
+  );
 }

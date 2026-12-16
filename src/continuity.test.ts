@@ -282,3 +282,31 @@ test("rotate one seat, retain other, deny old invite", async () => {
     "B",
   );
 });
+
+import { timing, minutesLeft } from "./timing.ts";
+import { setupLink, prefill } from "./invitation.ts";
+import { parseInvite } from "./lobby.ts";
+test("duration excludes pauses and resets only for a new chapter", () => {
+  let c = timing(undefined, "start", 0);
+  assert.equal(minutesLeft(c, 2, 900000), 105);
+  c = timing(c, "pause", 900000);
+  assert.equal(minutesLeft(c, 2, 1800000), 105);
+  c = timing(c, "resume", 1800000);
+  assert.equal(minutesLeft(c, 2, 2100000), 100);
+  assert.equal(minutesLeft(c, 2, 90_000_000), 0);
+  c = timing(c, "checkpoint", 2100000);
+  assert.equal(minutesLeft(c, 2, 9e6), 120);
+});
+test("lobby defaults are hints and preserve the player’s saved choice", () => {
+  const a = createAccess(2, "remote"),
+    u = new URL(
+      setupLink("https://example.test/", a, 0, {
+        rules: "5e",
+        dice: "physical",
+      }),
+    );
+  assert.equal(parseInvite(u.hash)?.token, a.invites[0]);
+  assert.ok(!u.toString().includes(a.secret));
+  assert.equal(prefill(defaultSheet("Ada"), u.hash).dice, "physical");
+  assert.equal(prefill(sheets[1], u.hash).dice, "digital");
+});

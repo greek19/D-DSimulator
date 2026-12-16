@@ -1,57 +1,195 @@
-import assert from 'node:assert/strict';
-import {backendUrl,backendAnonKey} from '../src/backendConfig.ts';
-import {createAccess,defaultSheet} from '../src/lobby.ts';
-import {start} from '../src/game.ts';
-const endpoint=backendUrl+'/functions/v1/dd-table';
-async function call(op,body,expected=200){
-  const r=await fetch(endpoint,{method:'POST',headers:{apikey:backendAnonKey,Authorization:'Bearer '+backendAnonKey,'Content-Type':'application/json',Origin:'https://greek19.github.io'},body:JSON.stringify({op,...body}),signal:AbortSignal.timeout(20000)});
-  const result=await r.json().catch(()=>null);
-  assert.equal(r.status,expected,op+' '+(result?.error??''));return result;
+import assert from "node:assert/strict";
+import { backendUrl, backendAnonKey } from "../src/backendConfig.ts";
+import { createAccess, defaultSheet } from "../src/lobby.ts";
+import { start } from "../src/game.ts";
+const endpoint = backendUrl + "/functions/v1/dd-table";
+async function call(op, body, expected = 200) {
+  const r = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      apikey: backendAnonKey,
+      Authorization: "Bearer " + backendAnonKey,
+      "Content-Type": "application/json",
+      Origin: "https://greek19.github.io",
+    },
+    body: JSON.stringify({ op, ...body }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const result = await r.json().catch(() => null);
+  assert.equal(r.status, expected, op + " " + (result?.error ?? ""));
+  return result;
 }
-const a=createAccess(2,'remote'),h={id:a.id,secret:a.secret},p={id:a.id,seat:0,token:a.invites[0]},q={id:a.id,seat:1,token:a.invites[1]};
-const names=['Smoke Ada','Smoke Leo'];
-const created=await call('create',{...h,invites:a.invites,names});
-assert.equal(created.seats.length,2);
-await call('player',{...p,seat:1},403);
-await call('host',{id:a.id,secret:p.token},403);
-const s1={...defaultSheet(names[0]),characterName:'Ada',inventory:'private A',ready:true};
-const s2={...defaultSheet(names[1]),characterName:'Leo',inventory:'private B',ready:true,dice:'physical'};
-await Promise.all([call('save',{...p,sheet:s1}),call('save',{...q,sheet:s2})]);
-const snap=await call('host',h);assert.ok(snap.seats.every(s=>s.ready));assert.ok(!JSON.stringify(snap).includes('private'));
-assert.equal(await call('playerGame',p),null);
-const session=start({title:'Smoke',goal:'Test',players:['Ada','Leo'],zones:[{name:'A',description:'First',parent:-1},{name:'B',description:'Second',parent:0},{name:'C',description:'Third',parent:1}]});
-session.duration='multi-session';
-const started=await call('startGame',{...h,session,notes:'Private master test'});assert.match(started.session.memory,/^v1\./);assert.ok(!JSON.stringify(started).includes('Private master test'));assert.equal(started.revision,0);assert.ok(!('sheets' in started));
-const player=await call('playerGame',p);assert.equal(player.myTurn,true);assert.ok(!JSON.stringify(player).includes('private B'));assert.ok(!('campaign' in player));
-await call('save',{...p,sheet:s1},409);
-await call('sendPlayer',{...p,revision:0,command:{type:'roll',sides:20,ability:0,physical:20}},400);
-const rolled=await call('sendPlayer',{...p,revision:0,command:{type:'roll',sides:20,ability:0}});assert.ok(rolled.lastRoll.value>=1&&rolled.lastRoll.value<=20);assert.equal(rolled.lastRoll.total,rolled.lastRoll.value+2);
-await call('sendHost',{...h,revision:0,command:{type:'next'}},409);
-const next=await call('sendHost',{...h,revision:1,command:{type:'next'}});assert.equal(next.revision,2);
-await call('sendPlayer',{...p,revision:2,command:{type:'intent',text:'Wrong turn'}},400);
-const physical=await call('sendPlayer',{...q,revision:2,command:{type:'roll',sides:6,ability:null,physical:4}});assert.equal(physical.lastRoll.total,4);
-const paused=await call('sendHost',{...h,revision:3,command:{type:'pause'}});assert.equal(paused.paused,true);
-await call('sendPlayer',{...q,revision:4,command:{type:'intent',text:'Paused'}},400);
-await call('sendHost',{...h,revision:4,command:{type:'resume'}});
-const replacement=createAccess(1,'remote').invites[0];
-await call('rotate',{...h,seat:0,replacement});
-await call('playerGame',p,403);p.token=replacement;
-const revived=await call('playerGame',p);assert.equal(revived.revision,5);assert.ok(!JSON.stringify(revived).includes(started.session.memory));
-await call('sendPlayer',{...q,revision:5,command:{type:'walk',cell:32}});
-await call('sendHost',{...h,revision:6,command:{type:'check',ability:0,dc:15,reason:'Traccia',narration:'Indizio',mode:'vantaggio'}});
-const trial=await call('sendPlayer',{...q,revision:7,command:{type:'roll',ability:0,sides:20,physical:4,second:13}});
-assert.equal(trial.lastRoll.success,true);
-await call('sendHost',{...h,revision:8,command:{type:'dmResolve',narration:'Premio',effect:{kind:'item',value:'Blu'},check:null}});
-await call('sendHost',{...h,revision:9,command:{type:'checkpoint'}});
-await call('sendHost',{...h,revision:10,command:{type:'resume'}});
-const continued=await call('playerGame',q);assert.equal(continued.cell,32);assert.match(continued.sheet.inventory,/Blu/);
-await call('sendHost',{...h,revision:11,command:{type:'end'}});
-assert.equal((await call('playerGame',q)).ended,true);
-console.log('Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, end.');
+const a = createAccess(2, "remote"),
+  h = { id: a.id, secret: a.secret },
+  p = { id: a.id, seat: 0, token: a.invites[0] },
+  q = { id: a.id, seat: 1, token: a.invites[1] };
+const names = ["Smoke Ada", "Smoke Leo"];
+const created = await call("create", { ...h, invites: a.invites, names });
+assert.equal(created.seats.length, 2);
+await call("player", { ...p, seat: 1 }, 403);
+await call("host", { id: a.id, secret: p.token }, 403);
+const s1 = {
+  ...defaultSheet(names[0]),
+  characterName: "Ada",
+  inventory: "private A",
+  ready: true,
+};
+const s2 = {
+  ...defaultSheet(names[1]),
+  characterName: "Leo",
+  inventory: "private B",
+  ready: true,
+  dice: "physical",
+};
+await Promise.all([
+  call("save", { ...p, sheet: s1 }),
+  call("save", { ...q, sheet: s2 }),
+]);
+const snap = await call("host", h);
+assert.ok(snap.seats.every((s) => s.ready));
+assert.ok(!JSON.stringify(snap).includes("private"));
+assert.equal(await call("playerGame", p), null);
+const session = start({
+  title: "Smoke",
+  goal: "Test",
+  players: ["Ada", "Leo"],
+  zones: [
+    { name: "A", description: "First", parent: -1 },
+    { name: "B", description: "Second", parent: 0 },
+    { name: "C", description: "Third", parent: 1 },
+  ],
+});
+session.duration = "multi-session";
+const started = await call("startGame", {
+  ...h,
+  session,
+  notes: "Private master test",
+});
+assert.match(started.session.memory, /^v1\./);
+assert.ok(!JSON.stringify(started).includes("Private master test"));
+assert.equal(started.revision, 0);
+assert.ok(!("sheets" in started));
+const player = await call("playerGame", p);
+assert.equal(player.myTurn, true);
+assert.ok(!JSON.stringify(player).includes("private B"));
+assert.ok(!("campaign" in player));
+await call("save", { ...p, sheet: s1 }, 409);
+await call(
+  "sendPlayer",
+  {
+    ...p,
+    revision: 0,
+    command: { type: "roll", sides: 20, ability: 0, physical: 20 },
+  },
+  400,
+);
+const rolled = await call("sendPlayer", {
+  ...p,
+  revision: 0,
+  command: { type: "roll", sides: 20, ability: 0 },
+});
+assert.ok(rolled.lastRoll.value >= 1 && rolled.lastRoll.value <= 20);
+assert.equal(rolled.lastRoll.total, rolled.lastRoll.value + 2);
+await call("sendHost", { ...h, revision: 0, command: { type: "next" } }, 409);
+const next = await call("sendHost", {
+  ...h,
+  revision: 1,
+  command: { type: "next" },
+});
+assert.equal(next.revision, 2);
+await call(
+  "sendPlayer",
+  { ...p, revision: 2, command: { type: "intent", text: "Wrong turn" } },
+  400,
+);
+const physical = await call("sendPlayer", {
+  ...q,
+  revision: 2,
+  command: { type: "roll", sides: 6, ability: null, physical: 4 },
+});
+assert.equal(physical.lastRoll.total, 4);
+const paused = await call("sendHost", {
+  ...h,
+  revision: 3,
+  command: { type: "pause" },
+});
+assert.equal(paused.paused, true);
+await call(
+  "sendPlayer",
+  { ...q, revision: 4, command: { type: "intent", text: "Paused" } },
+  400,
+);
+await call("sendHost", { ...h, revision: 4, command: { type: "resume" } });
+const replacement = createAccess(1, "remote").invites[0];
+await call("rotate", { ...h, seat: 0, replacement });
+await call("playerGame", p, 403);
+p.token = replacement;
+const revived = await call("playerGame", p);
+assert.equal(revived.revision, 5);
+assert.ok(!JSON.stringify(revived).includes(started.session.memory));
+await call("sendPlayer", {
+  ...q,
+  revision: 5,
+  command: { type: "walk", cell: 32 },
+});
+await call("sendHost", {
+  ...h,
+  revision: 6,
+  command: {
+    type: "check",
+    ability: 0,
+    dc: 15,
+    reason: "Traccia",
+    narration: "Indizio",
+    mode: "vantaggio",
+  },
+});
+const trial = await call("sendPlayer", {
+  ...q,
+  revision: 7,
+  command: { type: "roll", ability: 0, sides: 20, physical: 4, second: 13 },
+});
+assert.equal(trial.lastRoll.success, true);
+await call("sendHost", {
+  ...h,
+  revision: 8,
+  command: {
+    type: "dmResolve",
+    narration: "Premio",
+    effect: { kind: "item", value: "Blu" },
+    check: null,
+  },
+});
+await call("sendHost", { ...h, revision: 9, command: { type: "checkpoint" } });
+await call("sendHost", { ...h, revision: 10, command: { type: "resume" } });
+const continued = await call("playerGame", q);
+assert.equal(continued.cell, 32);
+assert.match(continued.sheet.inventory, /Blu/);
+await call("sendHost", { ...h, revision: 11, command: { type: "end" } });
+assert.equal((await call("playerGame", q)).ended, true);
+console.log(
+  "Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, end.",
+);
 
-const aiEndpoint=backendUrl+'/functions/v1/dd-campaign';
-const aiHeaders={apikey:backendAnonKey,Authorization:'Bearer '+backendAnonKey,'Content-Type':'application/json',Origin:'https://greek19.github.io'};
-const denied=await fetch(aiEndpoint,{method:'POST',headers:aiHeaders,body:'{}',signal:AbortSignal.timeout(20000)});
-assert.ok([403,503].includes(denied.status),'AI must fail closed without private access code: '+denied.status);
-assert.equal(denied.headers.get('access-control-allow-origin'),'https://greek19.github.io');
-console.log('AI endpoint rejects unconfigured or unauthorized requests.');
+const aiEndpoint = backendUrl + "/functions/v1/dd-campaign";
+const aiHeaders = {
+  apikey: backendAnonKey,
+  Authorization: "Bearer " + backendAnonKey,
+  "Content-Type": "application/json",
+  Origin: "https://greek19.github.io",
+};
+const denied = await fetch(aiEndpoint, {
+  method: "POST",
+  headers: aiHeaders,
+  body: "{}",
+  signal: AbortSignal.timeout(20000),
+});
+assert.ok(
+  [403, 503].includes(denied.status),
+  "AI must fail closed without private access code: " + denied.status,
+);
+assert.equal(
+  denied.headers.get("access-control-allow-origin"),
+  "https://greek19.github.io",
+);
+console.log("AI endpoint rejects unconfigured or unauthorized requests.");
