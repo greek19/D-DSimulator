@@ -112,3 +112,14 @@ Le fasi possono sovrapporsi ma la prima versione utilizzabile dal gruppo richied
 - Commit 3d5de97 e ce8a6f2: contratto di generazione e sette test. Eseguiti localmente con Node 22 e --experimental-strip-types, tutti superati. Vincoli provvisori: 1–12 giocatori, 1–12 ore per sessione, 3–24 zone con grafo ad albero. Non sono limiti finali del gioco.
 - Il checkout diretto dal container non è disponibile (DNS GitHub); accesso tramite connettore funzionante. Nessuna nuova build UI in docs/ in questa consegna, nessuna integrazione automatica AI, nessun servizio esterno attivato.
 - Prossimo passo: configuratore tablet con regole, assistenza, durata, giocatori, dadi e narrazione; collegarlo al contratto AI e alla mappa. Selezionare un provider gratuito con credenziali server-side e testarlo prima di dichiarare la generazione automatica operativa.
+
+
+### Aggiornamento · configuratore tablet e sessione locale
+
+- R14/R15: src/Setup.tsx sostituisce l'editor manuale nel percorso principale. Configurazione con descrizioni, riepilogo, generazione tramite adapter manuale temporaneo e avvio dalla risposta AI validata. Nessun provider automatico ancora. Il flusso non è completo senza lobby, QR e DM interattivo.
+- R16/R21/R22: selezione tutorial/guidata/libera, preferenza dadi e voce, modificabili in sessione. Il tutorial è per ora un suggerimento contestuale, non un corso interattivo. La sintesi vocale legge il prologo su richiesta; Safari non verificato. Il regolamento 5e non è implementato.
+- R17: src/sessionSetup.ts avvia la mappa dai dati generati, salva prologo e preferenze, conserva posizione/turni/diario con pausa e ripresa locale. Migrazione della sessione table-v1; le bozze dell'editor non vengono migrate. Note riservate del master non persistite sul tablet; saranno gestite dal backend. Non è ancora una persistenza multi-dispositivo o della memoria AI.
+- R18: la mappa continua a usare il grafo esistente. Ambienti illustrati, livelli locali, fog of war e token individuali ancora aperti.
+- Verifiche: 14 test dei moduli campaignGenerator e sessionSetup eseguiti con Node 22 e --experimental-strip-types, tutti passati. Non eseguiti i test UI, l'intera suite né la build Vite: container senza DNS verso GitHub/npm e dipendenze assenti. Sorgenti aggiornati in main; docs/ rimane la build precedente finché non viene generata una nuova build verificata.
+- Decisioni provvisorie: quattro giocatori, tutorial, regole semplificate, tre ore, dadi digitali e testo come default; nomi provvisori modificabili. Importazione JSON solo per sviluppo, non per il flusso finale. Nessun servizio a pagamento attivato.
+- Prossimo passo immediato: ripristinare compilazione e rilascio main/docs con CI GitHub, verificare UI e test su iPad. Poi definire lobby e modello di stato condiviso e il provider AI gratuito server-side, senza esporre credenziali.
