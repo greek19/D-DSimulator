@@ -10,11 +10,11 @@ export function DMPanel({session,settings,revision,disabled,record,requestCheck,
  const latest=useRef(stamp);latest.current=stamp;
  const lock=useRef(false);
  useEffect(()=>{setProposal(undefined);},[stamp]);
- const attempted=useRef('');
- useEffect(()=>{if(!automatic||!resolve||!work||disabled||!code||lock.current||attempted.current===stamp)return;attempted.current=stamp;void ask(work.action,true,work.outcome);},[automatic,work,disabled,code,stamp]);
+ const attempted=useRef('');const lastRequest=useRef(0);
+ useEffect(()=>{if(!automatic||!resolve||!work||disabled||!code||busy||lock.current||attempted.current===stamp)return;const timer=setTimeout(()=>{attempted.current=stamp;void ask(work.action,true,work.outcome);},Math.max(0,16000-(Date.now()-lastRequest.current)));return()=>clearTimeout(timer);},[automatic,work,disabled,code,stamp,busy]);
  async function ask(text=action,auto=false,outcome?:boolean){
   if(lock.current||disabled||!code||!text.trim())return;
-  lock.current=true;setBusy(true);setError('');setProposal(undefined);
+  lock.current=true;lastRequest.current=Date.now();setBusy(true);setError('');setProposal(undefined);
   try{
    const z=session.campaign.zones[session.current];
    const r=await fetch(backendUrl+'/functions/v1/dd-campaign',{method:'POST',headers:{apikey:backendAnonKey,Authorization:'Bearer '+backendAnonKey,'Content-Type':'application/json'},body:JSON.stringify({op:'narrate',accessCode:code,context:{title:session.campaign.title,goal:session.campaign.goal,zone:z.name,description:z.description,history:session.log.slice(0,12).map(x=>x.slice(0,1000)).reverse(),action:text.trim().slice(0,500),assistance:settings.assistance,outcome}}),signal:AbortSignal.timeout(35000)});
