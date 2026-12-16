@@ -21,3 +21,7 @@ Il motore condiviso locale usa localStorage e Web Locks (browser compatibile, co
 ## Prova multiplayer online (beta)
 
 Dal tablet configura la partita, scegli **Crea lobby online**, mostra a ciascun giocatore il suo QR, attendi le schede pronte e importa la campagna generata. I telefoni passano alla partita e possono inviare azioni e tiri. Il tablet riceve gli aggiornamenti entro pochi secondi. I dadi digitali dei giocatori sono estratti sul server; il tablet mantiene il proprio strumento di tiro/override. Il progetto Supabase Free è dedicato a D&D. Gli inviti e la sessione online scadono dopo 24 ore: non è ancora il salvataggio multi-sessione definitivo. Non usare dati personali reali. La generazione AI automatica e il combattimento non sono ancora attivi.
+
+## Generazione automatica della campagna
+
+Dopo la lobby, scegli **Avventura pronta** per avviare subito uno dei tre scenari ramificati locali (senza AI, nessun account necessario), **Dungeon Master AI** per generare una storia originale con Groq, oppure **Importa da ChatGPT** per il precedente flusso JSON. La modalità AI richiede l'attivazione descritta in [supabase/README.md](supabase/README.md). Non inviare dati personali nel tema. La narrazione interattiva AI durante il gioco e la memoria privata non sono ancora implementate.
