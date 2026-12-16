@@ -40,3 +40,7 @@ R3 verificato sui quattro file iniziali. Fase 1 parziale. La conferma vocale del
 - Prossimo passo · Verificare su browser mobile e sviluppare l’incontro col custode conservando l’esito dell’ingresso.
 
 Avvio dalla radice con Python 3: `python -m http.server 8000 --bind 127.0.0.1`, poi http://127.0.0.1:8000. Test con Node 24: `node --test`, 8 superati, inclusi successi sulla soglia, fallimenti e tiro digitale con DOM simulato. Chromium locale assente, resa e validazione del modulo da verificare in browser.
+
+## R7 · GitHub Pages · 16 dicembre 2026
+
+Richiesta vocale, fase 4. Mantenere il gioco pubblicabile dalla radice di main senza build. README.md collega il sito, .nojekyll evita elaborazioni Jekyll. Verifica di rilascio: aprire il link, seguire le impronte e completare un tiro. Al primo controllo l’URL rispondeva 404. Confermare il deploy prima di considerare il sito online.
