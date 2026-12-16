@@ -177,7 +177,7 @@ function App() {
     }else{
       try{
         if(a.type==="pause"||a.type==="resume")save(t=>({...t,paused:a.type==="pause"}));
-        else if(a.type==='check'||a.type==='cancelCheck'||a.type==='dmResolve')return false;
+        else if(a.type==='check'||a.type==='cancelCheck'||a.type==='dmResolve'||a.type==='startCombat'||a.type==='enemyAttack'||a.type==='endCombat')return false;
         else if(!paused){const next=apply(s,a);save(t=>({...t,session:next}));}else return false;
         return true;
       }catch(e){warn(e instanceof Error?e.message:String(e));return false;}
@@ -217,7 +217,8 @@ function App() {
             {table.opening && <details open={s.turn===0}><summary>Prologo del Dungeon Master</summary><p>{table.opening}</p>{settings.narration==="voice" && <><nav><button onClick={speakOpening}>Ascolta</button><button onClick={stopVoice}>Ferma</button></nav><p role="status">{voiceStatus}</p></>}</details>}
             {settings.assistance !== "free" && !s.ended && <p className="table-tip">{settings.assistance==="tutorial"?"Per iniziare, leggi il prologo e scegli una zona collegata. Usa Regole per capire i tiri.":"Esplora una zona collegata o discuti la prossima azione con il gruppo."}</p>}
             {settings.rules==="5e" && <p className="table-tip">Motore 5e non ancora disponibile: le prove usano le regole del prototipo.</p>}
-            {!s.ended && <DMPanel session={s} settings={settings} revision={table.revision} automatic={dmAutomatic} setAutomatic={setDMAutomatic} disabled={commandBusy||!!connectionError||!!table.pendingCheck} record={text=>act({type:"note",text})} work={table.dmWork} resolve={table.party?reply=>act({type:'dmResolve',...reply}):undefined} requestCheck={table.party?reply=>reply.check?act({type:'check',...reply.check,narration:reply.narration}):Promise.resolve(false):undefined}/>}
+            {!s.ended && <DMPanel session={s} settings={settings} revision={table.revision} automatic={dmAutomatic} setAutomatic={setDMAutomatic} disabled={commandBusy||!!connectionError||!!table.pendingCheck||!!table.combat} record={text=>act({type:"note",text})} work={table.dmWork} resolve={table.party?reply=>act({type:'dmResolve',...reply}):undefined} requestCheck={table.party?reply=>reply.check?act({type:'check',...reply.check,narration:reply.narration}):Promise.resolve(false):undefined}/>}
+            {table.party&&!s.ended&&<article><h2>Combattimento · beta</h2>{table.combat?<><p>Round {table.combat.round} · {table.combat.status==='active'?'Turno di '+table.combat.fighters[table.combat.index].name:table.combat.status==='victory'?'Vittoria':'Sconfitta'}</p>{table.combat.fighters.map(f=><p key={f.id}>{f.name} · PF {f.hp}/{f.maxHp} · CA {f.ac}</p>)}{table.combat.status==='active'&&table.combat.fighters[table.combat.index].seat===null&&<button disabled={commandBusy} onClick={()=>void act({type:'enemyAttack'})}>Attacco nemico</button>}<button disabled={commandBusy} onClick={()=>void act({type:'endCombat'})}>Termina incontro</button></>:<form onSubmit={e=>{e.preventDefault();void act({type:'startCombat',enemies:Number(new FormData(e.currentTarget).get('enemies'))});}}><label>Predoni<input name="enemies" type="number" min="1" max="6" defaultValue="1" required/></label><button disabled={commandBusy||!!table.pendingCheck||!!table.dmWork}>Avvia incontro</button></form>}</article>}
             {table.pendingCheck&&!s.ended&&<article><b>Prova in attesa · CD {table.pendingCheck.dc}</b><p>{table.pendingCheck.reason}</p><button disabled={commandBusy} onClick={()=>void act({type:'cancelCheck'})}>Annulla prova</button></article>}
             {!s.ended ? (
               <>
