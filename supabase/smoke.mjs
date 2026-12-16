@@ -35,3 +35,10 @@ await call('sendHost',{...h,revision:4,command:{type:'resume'}});
 await call('sendHost',{...h,revision:5,command:{type:'end'}});
 assert.equal((await call('playerGame',q)).ended,true);
 console.log('Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, end.');
+
+const aiEndpoint=backendUrl+'/functions/v1/dd-campaign';
+const aiHeaders={apikey:backendAnonKey,Authorization:'Bearer '+backendAnonKey,'Content-Type':'application/json',Origin:'https://greek19.github.io'};
+const denied=await fetch(aiEndpoint,{method:'POST',headers:aiHeaders,body:'{}',signal:AbortSignal.timeout(20000)});
+assert.ok([403,503].includes(denied.status),'AI must fail closed without private access code: '+denied.status);
+assert.equal(denied.headers.get('access-control-allow-origin'),'https://greek19.github.io');
+console.log('AI endpoint rejects unconfigured or unauthorized requests.');
