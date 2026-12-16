@@ -11,3 +11,9 @@ Seleziona un luogo sulla griglia e sposta il gruppo lungo i collegamenti. Il men
 ## Sviluppo
 
 Node 24. Esegui `npm ci`, `npm run dev`, `npm test` e `npm run build`. Per provare la build usa `npm run preview`. Sorgenti React e TypeScript in src/, build Vite versionata in docs/ per GitHub Pages su main. Se la build non è stata rigenerata, il sito può mostrare una versione precedente: consultare ROADMAP.md per lo stato.
+
+## Prova del gioco condiviso locale
+
+Apri la lobby sul tablet e gli inviti in schede separate dello stesso browser. Compila i personaggi e conferma che siano pronti, quindi genera/importa la campagna. Le pagine dei giocatori passano automaticamente alla schermata di gioco. Il personaggio di turno può descrivere un'azione o lanciare un dado con il modificatore della propria caratteristica; il tablet riceve gli eventi nel diario. Il tablet controlla spostamenti, turni, pausa, ripresa e conclusione. I link per rientrare sono disponibili sul tavolo.
+
+Il motore condiviso locale usa localStorage e Web Locks (browser compatibile, contesto sicuro HTTPS) per serializzare le scritture tra schede, con revisione per rifiutare comandi obsoleti. Non è un server sicuro né multiplayer tra dispositivi. Le schede iniziali sono bloccate all'avvio, l'inventario non è ancora gestibile durante la partita e le azioni libere sono annotate senza risposta AI. Il backend Supabase esistente riguarda solo la lobby: la partita remota resta disabilitata.
