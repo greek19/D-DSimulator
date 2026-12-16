@@ -160,7 +160,22 @@ await call("sendHost", {
     check: null,
   },
 });
-await call("sendHost", { ...h, revision: 9, command: { type: "checkpoint" } });
+const saveRequest = {
+  ...h,
+  revision: 9,
+  requestId: createAccess(1, "remote").secret,
+  command: { type: "checkpoint" },
+};
+const [first, again] = await Promise.all([
+  call("sendHost", saveRequest),
+  call("sendHost", saveRequest),
+]);
+assert.deepEqual(again, first);
+assert.equal(first.revision, 10);
+assert.equal(first.session.chapter, 2);
+assert.ok(!("lastRequest" in first));
+assert.deepEqual(await call("sendHost", saveRequest), first);
+await call("sendHost", { ...saveRequest, command: { type: "end" } }, 409);
 await call("sendHost", { ...h, revision: 10, command: { type: "resume" } });
 const continued = await call("playerGame", q);
 assert.equal(continued.cell, 32);

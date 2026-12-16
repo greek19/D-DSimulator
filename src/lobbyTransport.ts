@@ -30,24 +30,50 @@ export class RemoteLobby {
     this.key = key;
   }
   private async rpc<T>(op: string, body: Record<string, unknown>): Promise<T> {
-    const response = await fetch(this.url + "/functions/v1/dd-table", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: this.key,
-        Authorization: "Bearer " + this.key,
-      },
-      body: JSON.stringify({ op, ...body }),
-      signal: AbortSignal.timeout(12000),
-    });
-    const result = await response.json().catch(() => null);
-    if (!response.ok)
-      throw Error(
-        typeof result?.error === "string"
-          ? result.error
-          : "Backend remoto non disponibile (" + response.status + ").",
-      );
-    return result as T;
+    const versioned = ["startGame", "sendHost", "sendPlayer"].includes(op);
+    const safeToRepeat =
+      versioned || ["host", "hostGame", "player", "playerGame"].includes(op);
+    const requestId = versioned
+      ? crypto.randomUUID().replaceAll("-", "")
+      : undefined;
+    const payload = JSON.stringify({ op, ...body, requestId });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let response: Response, result;
+      try {
+        response = await fetch(this.url + "/functions/v1/dd-table", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: this.key,
+            Authorization: "Bearer " + this.key,
+          },
+          body: payload,
+          signal: AbortSignal.timeout(20000),
+        });
+        if (
+          safeToRepeat &&
+          !attempt &&
+          [502, 503, 504].includes(response.status)
+        ) {
+          await response.body?.cancel();
+          continue;
+        }
+        result = await response.json();
+      } catch {
+        if (!safeToRepeat || attempt) break;
+        continue;
+      }
+      if (!response.ok)
+        throw Error(
+          typeof result?.error === "string"
+            ? result.error
+            : "Backend remoto non disponibile (" + response.status + ").",
+        );
+      return result as T;
+    }
+    throw Error(
+      "Connessione interrotta. Verifica il diario dopo la riconnessione prima di riprovare.",
+    );
   }
   private h(a: HostAccess) {
     return { id: a.id, secret: a.secret };

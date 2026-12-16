@@ -26,3 +26,9 @@ deno check ../dd-stage/dd-table/index.ts ../dd-stage/dd-campaign/index.ts
 Per ciascuna funzione distribuisci i file adiacenti della cartella corrispondente con entrypoint `index.ts` e verifica JWT attiva. Usa il progetto dedicato. Il CORS del sito è limitato a https://greek19.github.io. Non cambiare l’origine di produzione per le prove locali.
 
 Esegui `node supabase/smoke.mjs` con Node 24. Crea una stanza temporanea, verifica due identità, tiri, rotazione, ripresa e rifiuto delle chiamate AI prive di codice. Per verificare l’inferenza reale usa una campagna di prova con dati di fantasia e il codice privato del tavolo. Controlla che l’esito di una prova produca una conseguenza senza una seconda prova. Non pubblicare dati di gioco, codici o file di accesso.
+
+## Connessioni lente
+
+Il client attende fino a 20 secondi per richiesta. Per le letture e le scritture di gioco con revisione effettua un solo nuovo tentativo dopo un’interruzione di rete o un errore temporaneo del gateway. Gli errori di autorizzazione, conflitto e quota non vengono ritentati. Ogni comando di partita ha un identificatore casuale. Il server confronta l’impronta dell’ultima scrittura autenticata prima di restituire la conferma di un duplicato. Se il gioco è già avanzato oltre quella revisione, prevale il controllo delle versioni. Il client richiede di verificare il diario dopo la riconnessione se manca ancora la conferma.
+
+Per simulare la perdita della conferma di salvataggio, con le dipendenze browser del README esegui dalla radice `ONLINE=1 NODE_NETWORK=1 DROP_ACK=1 node tests/table.cjs`. La prova usa una stanza reale con personaggi di test. Interrompe la risposta solo dopo che il server ha accettato il comando.

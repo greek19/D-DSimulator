@@ -22,6 +22,10 @@ async function run() {
     executablePath: browserName === "webkit" ? undefined : process.env.CHROMIUM,
     headless: true,
   });
+  let lostId;
+  const dropAck =
+    remote && process.env.NODE_NETWORK === "1" && process.env.DROP_ACK === "1";
+  const acknowledgements = [];
   const errors = [],
     pages = [];
   async function page(w, h) {
@@ -54,6 +58,19 @@ async function run() {
             headers: { ...req.headers(), origin: new URL(base).origin },
             body: req.postData(),
           });
+          if (
+            dropAck &&
+            req.postDataJSON()?.command?.type === "checkpoint" &&
+            r.ok
+          ) {
+            const requestId = req.postDataJSON().requestId;
+            acknowledgements.push(requestId);
+            if (!lostId) {
+              lostId = requestId;
+              await r.arrayBuffer();
+              return route.abort("connectionreset");
+            }
+          }
           await route.fulfill({
             status: r.status,
             headers: {
@@ -171,7 +188,16 @@ async function run() {
     await button(p, "Avvia incontro");
     await p.getByText(/Round 1/).waitFor();
     await button(p, "Salva e chiudi incontro");
-    await p.getByText("SESSIONE IN PAUSA").waitFor();
+    await p.getByText("SESSIONE IN PAUSA").waitFor({ timeout: 50000 });
+    if (dropAck) {
+      assert.ok(lostId);
+      assert.deepEqual(acknowledgements, [lostId, lostId]);
+      await p
+        .getByText(/INCONTRO 2/)
+        .first()
+        .waitFor();
+      console.log("PASS lost acknowledgement: single checkpoint");
+    }
     await p.reload();
     await button(p, "Riprendi la partita");
     await p.getByText(/Round 1/).waitFor();

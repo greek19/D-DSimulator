@@ -2,7 +2,7 @@ import { connections } from "./atlas.ts";
 import { memoryToken } from "./effects.ts";
 import { seal } from "./memory.ts";
 import { start, type Session } from "./game.ts";
-import { defaultSheet, validateSheet, type Sheet } from "./lobby.ts";
+import { validateSheet, type Sheet } from "./lobby.ts";
 import {
   createParty,
   hostView,
@@ -12,7 +12,31 @@ import {
   type PartyState,
 } from "./party.ts";
 
-type Room = { version: number; party: PartyState | null; sheets: Sheet[] };
+type StoredParty = PartyState & { lastRequest?: string };
+type Room = { version: number; party: StoredParty | null; sheets: Sheet[] };
+// An ambiguous network failure may cause the client to repeat the identical mutation.
+// Match only the last committed request, after authentication. Older writes still fail CAS.
+async function fingerprint(
+  id: unknown,
+  seat: number,
+  operation: string,
+  payload: unknown,
+  revision: unknown,
+) {
+  if (id === undefined) return undefined;
+  if (typeof id !== "string" || !/^[a-f0-9]{32}$/.test(id))
+    throw new ApiError("Identificatore non valido");
+  const bytes = new TextEncoder().encode(
+    JSON.stringify([id, seat, operation, revision, payload]),
+  );
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hash), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+}
+function viewOf({ lastRequest: _, ...state }: StoredParty, index: number) {
+  return index === -1 ? hostView(state) : playerView(state, index);
+}
 const origin = "https://greek19.github.io";
 const cors = {
   "Access-Control-Allow-Origin": origin,
@@ -209,8 +233,17 @@ async function handle(req: Request) {
       return reply(room.party ? playerView(room.party, index) : null);
     if (b.op === "hostGame") {
       if (!room.party) throw new ApiError("Partita non avviata", 409);
-      return reply(hostView(room.party));
+      return reply(viewOf(room.party, index));
     }
+    const signature = await fingerprint(
+      b.requestId,
+      index,
+      b.op,
+      b.op === "startGame" ? [b.session, b.notes] : b.command,
+      b.revision,
+    );
+    if (signature && room.party?.lastRequest === signature)
+      return reply(viewOf(room.party, index));
     let next: PartyState;
     if (b.op === "startGame") {
       if (room.party) throw new ApiError("Partita già avviata", 409);
@@ -247,12 +280,23 @@ async function handle(req: Request) {
       !(await rpc<boolean>("dd_room_commit", {
         ...auth,
         p_version: room.version,
-        p_party: next,
+        p_party: { ...next, lastRequest: signature },
       }))
-    )
+    ) {
+      if (signature) {
+        const latest = await rpc<Room>("dd_room_read", auth);
+        if (latest.party?.lastRequest === signature)
+          return reply(viewOf(latest.party, index));
+      }
       throw new ApiError("Tavolo aggiornato. Riprova.", 409);
-    return reply(isHost ? hostView(next) : playerView(next, index));
+    }
+    return reply(viewOf(next, index));
   } catch (e) {
+    if (
+      e instanceof DOMException &&
+      ["TimeoutError", "AbortError"].includes(e.name)
+    )
+      return reply({ error: "Il servizio non ha risposto in tempo." }, 504);
     return reply(
       {
         error:
