@@ -41,6 +41,10 @@ La modalità semplificata usa il modificatore della caratteristica. Il profilo *
 - Per ogni riposo breve il motore usa un dado vita per ciascun personaggio ferito che ne dispone. Il Warlock recupera gli slot del patto. Il riposo lungo ripristina i PF e gli slot, oltre a metà dei dadi vita totali arrotondata per difetto, minimo uno.
 - Durante un incontro scegli uno slot disponibile. Dardo incantato e Cura ferite crescono di potenza al salire del rango. Armatura di Agathys concede al Warlock PF temporanei e infligge danni da gelo durante l’incontro. Guerriero, Barbaro, Monaco, Paladino e Ranger ottengono attacchi extra. Le altre capacità di classe richiedono l’arbitraggio del master.
 
+### Trucchetti
+
+Una volta finiti gli slot, restano disponibili i trucchetti. Mago e Stregone hanno Dardo di fuoco, il Druido Produrre fiamma e il Warlock Tocco gelido. Questi attacchi verificano la CA. Con Fiamma sacra del Chierico il bersaglio tira su Destrezza. Con Beffa crudele del Bardo tira su Saggezza e, in caso di fallimento, ha svantaggio sul prossimo attacco. I dadi di danno aumentano ai livelli 5, 11 e 17. Con dadi fisici inserisci i danni prima del tiro salvezza automatico del bersaglio. Il motore ignora i danni quando la salvezza riesce.
+
 Gli incontri rapidi usano profili di attacco astratti con danno base d6, CA senza armatura e iniziativa automatica. I tiri degli avversari e i recuperi sono automatici. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Gli oggetti sono annotazioni private, senza effetti meccanici impliciti. Per movimento tattico, equipaggiamento, capacità aggiuntive, ritorno in vita, multiclasse e requisiti temporali di riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
 
 ### A zero punti ferita

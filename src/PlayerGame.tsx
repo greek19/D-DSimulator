@@ -1,4 +1,4 @@
-import { condition } from "./combat.ts";
+import { condition, trickDice } from "./combat.ts";
 import { Track, Improve } from "./Progress";
 import { levelOf } from "./progression.ts";
 import { useState } from "react";
@@ -54,7 +54,8 @@ export function PlayerGame({
     revision: number;
   }>();
   const [target, select] = useState(""),
-    [attack, setAttack] = useState("");
+    [attack, setAttack] = useState(""),
+    [trick, setTrick] = useState("");
   const [pickedRank, pickRank] = useState(0);
   const s = v.sheet,
     level = levelOf(v.xp),
@@ -108,6 +109,7 @@ export function PlayerGame({
       if (command.type === "intent") setIntent("");
       if (
         command.type === "attack" ||
+        command.type === "cantrip" ||
         command.type === "cast" ||
         command.type === "deathSave" ||
         command.type === "stabilize" ||
@@ -116,6 +118,7 @@ export function PlayerGame({
         const rr = next.lastRoll,
           c = next.combat?.last;
         setAttack("");
+        setTrick("");
         select("");
         if (command.type === "roll" && rr)
           setResult({
@@ -329,6 +332,61 @@ export function PlayerGame({
                     </label>
                     {manual && <Physical sides={[20]} />}
                     <button>Stabilizza · Medicina CD 10</button>
+                  </fieldset>
+                </form>
+              )}
+              {!combat.extra && stats.cantrip && enemy && (
+                <form
+                  key={"trick" + v.revision}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void send({
+                      type: "cantrip",
+                      target: enemy.id,
+                      ...(manual ? { physical: values(e.currentTarget) } : {}),
+                    });
+                  }}
+                >
+                  <fieldset disabled={!canAct || animating}>
+                    <p>
+                      <b>{stats.cantrip.name}</b> · {enemy.name} · senza slot
+                    </p>
+                    <p>
+                      {stats.cantrip.save
+                        ? "Salvezza automatica " +
+                          stats.cantrip.save +
+                          " contro CD " +
+                          (8 + stats.spellAttack)
+                        : "Tiro per colpire +" + stats.spellAttack}{" "}
+                      · {stats.cantripDice}d{stats.cantrip.sides}
+                    </p>
+                    {manual && (
+                      <>
+                        {stats.cantrip.save ? (
+                          <p>
+                            Inserisci i danni prima della salvezza del
+                            bersaglio.
+                          </p>
+                        ) : (
+                          <label>
+                            Trucchetto · d20
+                            <input
+                              type="number"
+                              name="face"
+                              min={1}
+                              max={20}
+                              required
+                              value={trick}
+                              onChange={(e) => setTrick(e.target.value)}
+                            />
+                          </label>
+                        )}
+                        <Physical
+                          sides={trickDice(stats, Number(trick), enemy.ac)}
+                        />
+                      </>
+                    )}
+                    <button>Lancia trucchetto</button>
                   </fieldset>
                 </form>
               )}
@@ -556,6 +614,12 @@ export function PlayerGame({
               Tiri salvezza · {stats.saves.map((i) => abilities[i]).join(", ")}
             </p>
           </>
+        )}
+        {stats.cantrip && (
+          <p>
+            Trucchetto · {stats.cantrip.name} · {stats.cantripDice}d
+            {stats.cantrip.sides} · senza slot
+          </p>
         )}
         {stats.spell && (
           <p>

@@ -75,6 +75,15 @@ const bonuses = {
   Dragonide: [2, 0, 0, 0, 0, 1],
 };
 export const mod = (n: number) => Math.floor((n - 10) / 2);
+type Trick = { name: string; sides: number; save?: "DES" | "SAG" };
+const tricks: Partial<Record<Sheet["className"], Trick>> = {
+  Mago: { name: "Dardo di fuoco", sides: 10 },
+  Stregone: { name: "Dardo di fuoco", sides: 10 },
+  Chierico: { name: "Fiamma sacra", sides: 8, save: "DES" },
+  Bardo: { name: "Beffa crudele", sides: 4, save: "SAG" },
+  Druido: { name: "Produrre fiamma", sides: 8 },
+  Warlock: { name: "Tocco gelido", sides: 8 },
+};
 export function profile(s: Sheet, five: boolean, level = 1) {
   if (!five) level = 1;
   const prof = proficiency(level);
@@ -132,6 +141,10 @@ export function profile(s: Sheet, five: boolean, level = 1) {
     saves: c.saves,
     trained: [...trained],
     spell,
+    cantrip: five ? tricks[name] : undefined,
+    cantripDice:
+      1 + Number(level >= 5) + Number(level >= 11) + Number(level >= 17),
+    spellAttack: prof + mod(scores[stat]),
     spellMod: mod(scores[stat]),
     slots: ranks.reduce((a, b) => a + b, 0),
   };

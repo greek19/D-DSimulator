@@ -31,12 +31,15 @@ await call("host", { id: a.id, secret: p.token }, 403);
 const s1 = {
   ...defaultSheet(names[0]),
   characterName: "Ada",
+  className: "Warlock",
+  species: "Elfo",
   inventory: "private A",
   ready: true,
 };
 const s2 = {
   ...defaultSheet(names[1]),
   characterName: "Leo",
+  className: "Druido",
   inventory: "private B",
   ready: true,
   dice: "physical",
@@ -60,6 +63,7 @@ const session = start({
   ],
 });
 session.duration = "multi-session";
+session.rules = "5e";
 const started = await call("startGame", {
   ...h,
   session,
@@ -180,7 +184,21 @@ await call("sendHost", { ...h, revision: 10, command: { type: "resume" } });
 const continued = await call("playerGame", q);
 assert.equal(continued.cell, 32);
 assert.match(continued.sheet.inventory, /Blu/);
-await call("sendHost", { ...h, revision: 11, command: { type: "end" } });
+const command = { type: "award", amount: 6500, reason: "Il ponte" };
+await call("sendPlayer", { ...p, revision: 11, command }, 400);
+const advanced = await call("sendHost", { ...h, revision: 11, command });
+assert.equal(advanced.session.xp, 6500);
+assert.ok(!("pools" in advanced));
+assert.deepEqual((await call("playerGame", p)).ranks, [0, 0, 2]);
+const improved = await call("sendPlayer", {
+  ...q,
+  revision: 12,
+  command: { type: "improve", pair: [2, 2] },
+});
+assert.deepEqual(improved.ranks, [4, 3, 2]);
+assert.deepEqual(improved.sheet.boosts, [2, 2]);
+assert.ok(!JSON.stringify(await call("hostGame", h)).includes("boosts"));
+await call("sendHost", { ...h, revision: 13, command: { type: "end" } });
 assert.equal((await call("playerGame", q)).ended, true);
 console.log(
   "Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, end.",

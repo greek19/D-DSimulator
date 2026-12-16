@@ -237,3 +237,44 @@ test("massive damage bypasses saves, simplified mode still uses KO", () => {
     assert.equal(p.dead?.[0], !simple);
   }
 });
+test("5e cantrips scale, crit only on attack rolls and never spend a slot", () => {
+  for (const [xp, scale] of [
+    [1, 1],
+    [6500, 2],
+    [85000, 3],
+    [225000, 4],
+  ]) {
+    const p = fight(award(game("Mago"), xp));
+    const cmd = {
+      type: "cantrip" as const,
+      target: "e0",
+      physical: [20, ...Array(scale * 2).fill(1)],
+    };
+    const q = play(p, cmd);
+    assert.deepEqual(q.pools, p.pools);
+    assert.equal(q.combat?.last?.sides.length, 1 + 2 * scale);
+    assert.throws(() => play(p, { ...cmd, physical: [20, 1] }));
+    assert.equal(play(p, { ...cmd, physical: [1] }).combat!.fighters[1].hp, 7);
+  }
+});
+test("spell saves use server randomness and bard disadvantage applies once", () => {
+  const p = fight(game("Bardo"));
+  const action = { type: "cantrip" as const, target: "e0", physical: [2] };
+  const q = playerCommand(p, 0, p.revision, action, () => 0);
+  assert.equal(q.combat!.fighters[1].hp, 5);
+  assert.equal(q.combat!.fighters[1].distracted, true);
+  const enemy = host(q, { type: "enemyAttack" });
+  assert.deepEqual(enemy.combat?.last?.sides.slice(0, 2), [20, 20]);
+  assert.equal(enemy.combat!.fighters[1].distracted, false);
+  const resisted = playerCommand(p, 0, p.revision, action, () => 0.99);
+  assert.equal(resisted.combat!.fighters[1].hp, 7);
+  assert.throws(() => play(p, { ...action, physical: [1, 1] }));
+});
+test("cantrips cannot bypass rules, class or initiative checks", () => {
+  const cmd = { type: "cantrip" as const, target: "e0", physical: [1] };
+  assert.throws(() => play(fight(game("Guerriero")), cmd));
+  assert.throws(() => play(fight(game("Mago", false)), cmd));
+  assert.throws(() => play(fight(game("Mago")), { ...cmd, target: "p0" }));
+  const p = play(fight(game("Mago")), cmd);
+  assert.throws(() => play(p, cmd));
+});

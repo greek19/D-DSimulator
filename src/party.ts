@@ -4,6 +4,7 @@ import {
   aidCombat,
   attackCombat,
   castCombat,
+  castTrick,
   enemyAttack,
   type Combat,
 } from "./combat.ts";
@@ -112,6 +113,7 @@ export type PlayerCommand =
       physical?: number[];
       rank?: number;
     }
+  | { type: "cantrip"; target: string; physical?: number[] }
   | { type: "deathSave"; physical?: number[] }
   | { type: "stabilize"; target: string; physical?: number[] }
   | { type: "improve"; pair: [number, number] }
@@ -621,6 +623,11 @@ export function playerCommand(
           sheet.dice === "physical",
           a.physical,
         ),
+      );
+    if (a.type === "cantrip" && five(p))
+      return resolveCombat(
+        p,
+        castTrick(p.combat, sheet, level(p), a.target, a.physical, random),
       );
     if (a.type === "cast") {
       const ranks = pools(p),
