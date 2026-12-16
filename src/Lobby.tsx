@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import qrcode from 'qrcode-generator';
-import { abilities, backgrounds, classes, species, standardArray, modifier, swapScore, createAccess, inviteUrl, readyNames, validateSheet, type HostAccess, type LobbySnapshot, type Mode, type PlayerAccess, type Sheet } from './lobby.ts';
+import { abilities, backgrounds, classes, species, standardArray, modifier, swapScore, replaceInvite, createAccess, inviteUrl, readyNames, validateSheet, type HostAccess, type LobbySnapshot, type Mode, type PlayerAccess, type Sheet } from './lobby.ts';
 import { remoteAvailable, transport, pollDelay } from './lobbyTransport.ts';
 import type { PlayerView } from './party.ts';
 import { PlayerGame } from './PlayerGame';
 
 const errorText=(e:unknown)=>e instanceof Error?e.message:String(e);
-function QR({url}:{url:string}){
+export function QR({url}:{url:string}){
   const matrix=useMemo(()=>{const q=qrcode(0,'M');q.addData(url);q.make();return Array.from({length:q.getModuleCount()},(_,y)=>Array.from({length:q.getModuleCount()},(_,x)=>q.isDark(y,x)));},[url]);
   const size=matrix.length+8;
   return <svg className="invite-qr" viewBox={'0 0 '+size+' '+size} role="img" aria-label="QR di invito personale" shapeRendering="crispEdges"><rect width={size} height={size} fill="white"/><path fill="black" d={matrix.flatMap((row,y)=>row.map((dark,x)=>dark?'M'+(x+4)+' '+(y+4)+'h1v1h-1z':'')).join('')}/></svg>;
@@ -45,14 +45,16 @@ export function LobbyStep({names,back,next,skip}:{names:string[];back:()=>void;n
       <h2>{ready} / {names.length} pronti</h2><p>Codice tavolo: <strong>{host.id.toUpperCase()}</strong></p>
       <div className="lobby-roster">{names.map((name,i)=>{const s=snapshot?.seats.find(s=>s.seat===i);return <button key={i} aria-pressed={seat===i} onClick={()=>setSeat(i)}><strong>{s?.playerName||name}</strong><span>{s?.ready?'Pronto · '+s.characterName:s?.characterName?'In preparazione':'In attesa'}</span></button>;})}</div>
       <div className="invite-panel"><QR url={link}/><div><h2>Invito · posto {seat+1}</h2><p>{host.mode==='remote'?'Scansiona il QR con il telefono assegnato.':'Apri il link in una nuova scheda dello stesso browser. Un altro dispositivo non può accedere alla lobby locale.'}</p><p>Non condividere questo invito con altri giocatori: consente di modificare questa scheda.</p>
-      <nav><a href={link} target="_blank" rel="noreferrer">Apri scheda ↗</a><button onClick={async()=>{try{await navigator.clipboard.writeText(link);setNotice('Invito copiato.');}catch{setNotice('Copia il link dal campo sottostante.');}}}>Copia link</button></nav><input readOnly aria-label="Link di invito" value={link} onFocus={e=>e.currentTarget.select()}/></div></div>
+      <nav><a href={link} target="_blank" rel="noreferrer">Apri scheda ↗</a><button onClick={async()=>{try{await navigator.clipboard.writeText(link);setNotice('Invito copiato.');}catch{setNotice('Copia il link dal campo sottostante.');}}}>Copia link</button><button disabled={busy} onClick={async()=>{if(!confirm('Revocare il link e generare un nuovo invito per questo posto?'))return;
+ const next=replaceInvite(host,seat);setBusy(true);try{await transport(host.mode).rotate(host,seat,next.invites[seat]);setHost(next);localStorage.setItem(hostKey,JSON.stringify({names,access:next}));setNotice('Vecchio invito revocato.');}catch(e){setError(errorText(e))}finally{setBusy(false)}
+}}>Revoca e rinnova</button></nav><input readOnly aria-label="Link di invito" value={link} onFocus={e=>e.currentTarget.select()}/></div></div>
       <p role="status">{notice}</p>
       <button className="gold" disabled={!snapshot||ready!==names.length} onClick={()=>{try{next(readyNames(snapshot!),host);}catch(e){setError(errorText(e));}}}>Tutti pronti · prepara campagna →</button>
     </article>}
     {error&&<p role="alert" className="setup-error">{error}</p>}
-    {host?.mode==='remote'&&<p>Prototipo online: inviti e partita scadono dopo 24 ore.</p>}
+    {host?.mode==='remote'&&<p>Lobby e one-shot · 24 ore. Campagne avviate · 90 giorni dall’ultima modifica.</p>}
     <nav><button onClick={back}>← Impostazioni</button><button onClick={skip}>Continua senza lobby (prova locale)</button></nav>
-  </section><aside><small>COME FUNZIONA</small><h2>Il tablet è il tavolo</h2><p>Le schede si compilano separatamente. Il tablet mostra i posti e lo stato di preparazione, non l'inventario privato.</p><p>Dopo l’avvio le schede diventano schermate di gioco con azioni e dadi sincronizzati. La lobby online usa il server; la prova locale usa lo stesso browser. Il combattimento è ancora da collegare.</p></aside></main>;
+  </section><aside><small>COME FUNZIONA</small><h2>Il tablet è il tavolo</h2><p>Le schede si compilano separatamente. Il tablet mostra i posti e lo stato di preparazione, non l'inventario privato.</p><p>Dopo l’avvio le schede diventano schermate di gioco con azioni e dadi sincronizzati. La lobby online usa il server; la prova locale usa lo stesso browser. Usa gli inviti personali anche per rientrare dopo una disconnessione.</p></aside></main>;
 }
 export function PlayerPage({access}:{access:PlayerAccess}){
   const [sheet,setSheet]=useState<Sheet>();
@@ -66,9 +68,9 @@ export function PlayerPage({access}:{access:PlayerAccess}){
   useEffect(()=>{let active=true;setError('');(async()=>{try{const s=await transport(access.mode).player(access);if(active)setSheet(s);}catch(e){if(active)setError(errorText(e));}})();return()=>{active=false;};},[access,retry]);
   useEffect(()=>{
     let active=true;let timer:ReturnType<typeof setTimeout>;
-    async function poll(){let failed=false;try{if(document.hidden)return;const v=await transport(access.mode).playerGame(access);if(active){if(v)updateGame(v);setConnectionError('');}if(v?.ended)active=false;}catch(e){failed=true;if(active)setConnectionError(errorText(e));}finally{if(active)timer=setTimeout(poll,pollDelay(access.mode,failed));}}
+    async function poll(){let failed=false;try{if(document.hidden)return;const v=await transport(access.mode).playerGame(access);if(active){if(v)updateGame(v);setConnectionError('');}if(v?.ended)active=false;}catch(e){failed=true;if(active)setConnectionError(errorText(e));}finally{if(active)timer=setTimeout(poll,game?.paused&&access.mode==='remote'?20000:pollDelay(access.mode,failed));}}
     void poll();return()=>{active=false;clearTimeout(timer);};
-  },[access]);
+  },[access,game?.paused]);
   const patch=(p:Partial<Sheet>)=>{setSheet(s=>s?{...s,...p,ready:false}:s);setStatus('Modifiche non ancora salvate.');};
   async function save(ready:boolean){
     if(!sheet)return;setBusy(true);setError('');
@@ -83,7 +85,7 @@ export function PlayerPage({access}:{access:PlayerAccess}){
       <label>Classe<select value={sheet.className} onChange={e=>patch({className:e.target.value as Sheet['className']})}>{classes.map(c=><option key={c}>{c}</option>)}</select></label>
       <label>Specie<select value={sheet.species} onChange={e=>patch({species:e.target.value as Sheet['species']})}>{species.map(c=><option key={c}>{c}</option>)}</select></label>
       <label>Background<select value={sheet.background} onChange={e=>patch({background:e.target.value as Sheet['background']})}>{backgrounds.map(c=><option key={c}>{c}</option>)}</select></label></article>
-      <article><small>02 · CARATTERISTICHE</small><p>Assegna i sei valori disponibili. Cambiare un valore lo scambia con quello già assegnato.</p><div className="ability-grid">{abilities.map((a,i)=><label key={a}>{a}<select aria-label={a} value={sheet.scores[i]} onChange={e=>patch({scores:swapScore(sheet.scores,i,Number(e.target.value))})}>{standardArray.map(n=><option key={n}>{n}</option>)}</select><small>Mod. {modifier(sheet.scores[i])>=0?'+':''}{modifier(sheet.scores[i])}</small></label>)}</div><p>Array standard e modificatori di base; bonus di specie, competenze, incantesimi e regole complete non ancora applicati.</p></article>
+      <article><small>02 · CARATTERISTICHE</small><p>Assegna i sei valori disponibili. Cambiare un valore lo scambia con quello già assegnato.</p><div className="ability-grid">{abilities.map((a,i)=><label key={a}>{a}<select aria-label={a} value={sheet.scores[i]} onChange={e=>patch({scores:swapScore(sheet.scores,i,Number(e.target.value))})}>{standardArray.map(n=><option key={n}>{n}</option>)}</select><small>Mod. {modifier(sheet.scores[i])>=0?'+':''}{modifier(sheet.scores[i])}</small></label>)}</div><p>Valori base. I bonus 5e e le competenze del profilo si applicano quando il master avvia la campagna.</p></article>
       <article><small>03 · EQUIPAGGIAMENTO E DADI</small><label>Inventario / appunti<textarea rows={4} maxLength={1000} value={sheet.inventory} onChange={e=>patch({inventory:e.target.value})}/></label><label>Preferenza dadi<select value={sheet.dice} onChange={e=>patch({dice:e.target.value as Sheet['dice']})}><option value="digital">Digitali</option><option value="physical">Fisici</option></select></label></article>
       <nav><button type="button" disabled={busy} onClick={()=>void save(false)}>Salva scheda</button><button className="gold" disabled={busy}>{sheet.ready?'Conferma pronto':'Sono pronto'}</button></nav>
       <p role="status">{status|| (sheet.ready?'Personaggio pronto.':'')}</p>{error&&<p role="alert" className="setup-error">{error}</p>}

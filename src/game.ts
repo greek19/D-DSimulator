@@ -1,4 +1,18 @@
-export type Zone = { name: string; parent: number; description: string };
+import {
+  connections,
+  edge,
+  footprint,
+  near,
+  position,
+  revealed,
+  spawn,
+} from "./atlas.ts";
+export type Zone = {
+  name: string;
+  parent: number;
+  description: string;
+  links?: number[];
+};
 export type Campaign = {
   title: string;
   goal: string;
@@ -11,6 +25,13 @@ export type Session = {
   turn: number;
   log: string[];
   ended: boolean;
+  rules?: "simplified" | "5e";
+  duration?: "multi-session" | "one-shot";
+  visited?: number[];
+  local?: Record<number, { tokens: number[]; seen: number[] }>;
+  quests?: { text: string; done: boolean }[];
+  chapter?: number;
+  memory?: string; // Opaque authenticated ciphertext. Never sent to player views.
 };
 export function generateMap(zones: Zone[]) {
   const rows: number[] = [],
@@ -21,6 +42,7 @@ export function generateMap(zones: Zone[]) {
       (i === 0 ? parent !== -1 : parent < 0 || parent >= i)
     )
       throw Error("Collegamento non valido");
+    connections(zones[i].links, i, parent);
     const x = i === 0 ? 0 : depth[parent] + 1;
     depth.push(x);
     const y = rows[x] ?? 0;
@@ -40,6 +62,9 @@ export function start(c: Campaign): Session {
   return {
     campaign: structuredClone(c),
     current: 0,
+    visited: [0],
+    quests: [{ text: c.goal, done: false }],
+    chapter: 1,
     turn: 0,
     log: ["Partenza · " + c.zones[0].name],
     ended: false,
@@ -48,6 +73,11 @@ export function start(c: Campaign): Session {
 export type Action =
   | { type: "move"; id: number }
   | { type: "next" }
+  | { type: "step"; seat: number; cell: number }
+  | { type: "quest"; text: string }
+  | { type: "toggle"; index: number }
+  | { type: "checkpoint" }
+  | { type: "link"; id: number }
   | { type: "end" }
   | { type: "note"; text: string }
   | {
@@ -59,7 +89,7 @@ export type Action =
     };
 export function adjacent(s: Session, id: number) {
   const z = s.campaign.zones;
-  return !!z[id] && (z[id].parent === s.current || z[s.current].parent === id);
+  return edge(z, s.current, id);
 }
 export function apply(s: Session, a: Action): Session {
   if (s.ended) throw Error("Sessione conclusa");
@@ -70,8 +100,83 @@ export function apply(s: Session, a: Action): Session {
   switch (a.type) {
     case "move":
       if (!adjacent(s, a.id)) throw Error("Luogo non adiacente");
+      next.visited = [...new Set([...(s.visited ?? [s.current]), a.id])];
       next.current = a.id;
       msg = "Gruppo → " + zones[a.id].name;
+      break;
+    case "link": {
+      if (
+        !Number.isInteger(a.id) ||
+        !zones[a.id] ||
+        a.id === s.current ||
+        adjacent(s, a.id)
+      )
+        throw Error("Collegamento non valido");
+      const i = Math.max(a.id, s.current),
+        links = [...(zones[i].links ?? []), Math.min(a.id, s.current)];
+      connections(links, i, zones[i].parent);
+      next.campaign = {
+        ...s.campaign,
+        zones: zones.map((z, j) => (i === j ? { ...z, links } : z)),
+      };
+      msg =
+        "Nuovo passaggio da " +
+        zones[s.current].name +
+        " a " +
+        zones[a.id].name;
+      break;
+    }
+    case "step": {
+      if (
+        !Number.isInteger(a.seat) ||
+        !players[a.seat] ||
+        !near(position(s, a.seat), a.cell)
+      )
+        throw Error("Scegli una casella vicina");
+      const tokens = players.map((_, i) =>
+        i === a.seat ? a.cell : (position(s, i) ?? spawn),
+      );
+      next.local = {
+        ...s.local,
+        [s.current]: {
+          tokens,
+          seen: [...new Set([...revealed(s), ...footprint(a.cell)])],
+        },
+      };
+      msg =
+        players[a.seat] +
+        " esplora " +
+        String.fromCharCode(65 + (a.cell % 9)) +
+        (1 + Math.floor(a.cell / 9));
+      break;
+    }
+    case "quest": {
+      if (
+        typeof a.text !== "string" ||
+        !a.text.trim() ||
+        a.text.length > 160 ||
+        (s.quests?.length ?? 0) >= 32
+      )
+        throw Error("Missione non valida o limite raggiunto");
+      next.quests = [...(s.quests ?? []), { text: a.text.trim(), done: false }];
+      msg = "Nuova missione · " + a.text.trim();
+      break;
+    }
+    case "toggle": {
+      if (!Number.isInteger(a.index) || !s.quests?.[a.index])
+        throw Error("Missione assente");
+      next.quests = s.quests.map((q, i) =>
+        i === a.index ? { ...q, done: !q.done } : q,
+      );
+      msg =
+        (next.quests[a.index].done ? "Completata · " : "Riaperta · ") +
+        next.quests[a.index].text;
+      break;
+    }
+    case "checkpoint":
+      if (s.duration !== "multi-session") throw Error("Solo per campagne");
+      msg = "Fine incontro " + (s.chapter ?? 1) + " · " + zones[s.current].name;
+      next.chapter = (s.chapter ?? 1) + 1;
       break;
     case "next":
       next.turn++;
@@ -82,7 +187,8 @@ export function apply(s: Session, a: Action): Session {
       msg = "Sessione conclusa";
       break;
     case "note":
-      if (!a.text.trim()) throw Error("Nota vuota");
+      if (typeof a.text !== "string" || a.text.length > 1000 || !a.text.trim())
+        throw Error("Nota vuota");
       msg = a.text.trim();
       break;
     case "roll": {
@@ -112,5 +218,5 @@ export function apply(s: Session, a: Action): Session {
       break;
     }
   }
-  return { ...next, log: [msg, ...s.log] };
+  return { ...next, log: [msg, ...s.log].slice(0, 300) };
 }

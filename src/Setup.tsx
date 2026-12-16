@@ -6,7 +6,7 @@ import { resizePlayers } from './sessionSetup.ts';
 import { LobbyStep } from './Lobby';
 import type { HostAccess } from './lobby.ts';
 
-type Props = { settings: CampaignSettings; change: (settings: CampaignSettings) => void; begin: (generated: GeneratedCampaign,host?:HostAccess) => Promise<void> };
+type Props = { settings: CampaignSettings; change: (settings: CampaignSettings) => void; begin: (generated: GeneratedCampaign,host?:HostAccess,code?:string) => Promise<void> };
 function Choice<T extends string>({ title, value, options, change }: { title: string; value: T; options: { value: T; title: string; description: string }[]; change: (value: T) => void }) {
   return <fieldset className="choice-group"><legend>{title}</legend><div className="choice-grid">
     {options.map(o => <label key={o.value} className={'choice' + (o.value === value ? ' selected' : '')}>
@@ -34,8 +34,7 @@ export function Setup({ settings: s, change, begin }: Props) {
     try{
       const generator=generationMode==='ai'?new RemoteCampaignGenerator(aiCode):new ProceduralCampaignGenerator();
       const generated=await generator.generate(generation.settings);
-      setAiCode('');
-      await begin(generated,generation.host);
+      await begin(generated,generation.host,generationMode==='ai'?aiCode:undefined);
     }catch(e){setError(e instanceof Error?e.message:String(e));setNotice('');}finally{setBusy(false);}
   }
   if(lobby)return <LobbyStep names={s.players} back={()=>setLobby(false)} next={prepare} skip={()=>prepare(s.players)}/>;
@@ -49,7 +48,7 @@ export function Setup({ settings: s, change, begin }: Props) {
         <article>
           <Choice title="Regolamento" value={s.rules} change={rules => patch({rules})} options={[
             {value:'simplified',title:'Semplificato',description:'Poche regole, ideale per iniziare.'},
-            {value:'5e',title:'D&D 5e',description:'Preferenza salvata; motore completo non ancora disponibile.'}
+            {value:'5e',title:'D&D 5e',description:'SRD 5.1 · Profili di livello 1, competenze, salvezze e incontri rapidi.'}
           ]}/>
           <Choice title="Assistenza" value={s.assistance} change={assistance => patch({assistance})} options={[
             {value:'tutorial',title:'Tutorial',description:'Spiegazioni passo per passo.'},
@@ -75,7 +74,7 @@ export function Setup({ settings: s, change, begin }: Props) {
           ]}/>
           <Choice title="Narrazione" value={s.narration} change={narration=>patch({narration})} options={[
             {value:'text',title:'Testo',description:'Leggi la narrazione sul tablet.'},
-            {value:'voice',title:'Voce e testo',description:'Lettura del prologo con la voce del dispositivo, se supportata.'}
+            {value:'voice',title:'Voce e testo',description:'Ascolta prologo ed eventi con la voce del dispositivo.'}
           ]}/>
           <label>Atmosfera desiderata (facoltativa)<textarea rows={3} maxLength={500} placeholder="Lascia vuoto per farti sorprendere dal master" value={s.theme} onChange={e=>patch({theme:e.target.value})}/></label>
         </article>
@@ -90,10 +89,10 @@ export function Setup({ settings: s, change, begin }: Props) {
             {value:'manual',title:'Importa da ChatGPT',description:'Alternativa manuale tramite JSON.'}
           ]}/>
         </fieldset>
-        {generationMode==='ai'&&<><label>Codice privato AI<input type="password" autoComplete="off" maxLength={200} disabled={busy} value={aiCode} onChange={e=>setAiCode(e.target.value)}/></label><p>Il tema e le impostazioni saranno inviati a Groq. Non inserire dati personali nel tema. I nomi dei personaggi non vengono inviati al provider. Le note segrete non sono ancora conservate.</p></>}
+        {generationMode==='ai'&&<><label>Codice privato AI<input type="password" autoComplete="off" maxLength={200} disabled={busy} value={aiCode} onChange={e=>setAiCode(e.target.value)}/></label><p>Il tema e le impostazioni saranno inviati a Groq. Non inserire dati personali nel tema. I nomi dei personaggi non vengono inviati al provider. Le note e la memoria del master sono cifrate dal server.</p></>}
         {generationMode==='procedural'&&<p>Tre scenari iniziali con percorsi ramificati e durata adattata. Il tema seleziona uno scenario compatibile quando riconosciuto; non è una storia generata da AI.</p>}
         {generationMode!=='manual'?<><p role="status">{notice}</p><nav><button disabled={busy} onClick={back}>← {generation?.host?"Lobby":"Impostazioni"}</button><button className="gold" disabled={busy||(generationMode==='ai'&&!aiCode.trim())} onClick={()=>void generate()}>{busy?'Generazione…':'Genera e avvia la partita'}</button></nav></>:<>
-        <p>La risposta può contenere segreti del master: esegui questa prova senza mostrarla ai giocatori. I segreti non vengono salvati nella sessione locale.</p>
+        <p>La risposta può contenere segreti del master: esegui questa prova senza mostrarla ai giocatori. Online le note sono cifrate dal server. In locale le note importate vengono scartate.</p>
         <label>Prompt per il Dungeon Master<textarea readOnly rows={7} value={prompt} onFocus={e=>e.currentTarget.select()}/></label>
         <nav><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(prompt);setNotice('Prompt copiato.');}catch{setNotice('Seleziona il prompt e copialo manualmente.');}}}>Copia prompt</button><a href="https://chatgpt.com/" target="_blank" rel="noreferrer">Apri ChatGPT ↗</a></nav>
         <p role="status">{notice}</p>
@@ -106,9 +105,9 @@ export function Setup({ settings: s, change, begin }: Props) {
     </section>
     <aside><small>RIEPILOGO TAVOLO</small><h2>{s.duration==='one-shot'?'One-shot':'Campagna'}</h2>
       <p>{s.players.length} giocatori · {Number.isFinite(s.hours)?s.hours:'—'} ore/sessione</p>
-      <p>{s.rules==='5e'?'D&D 5e (preferenza)':'Regole semplificate'} · {s.assistance==='tutorial'?'Tutorial':s.assistance==='guided'?'Guidata':'Libera'}</p>
+      <p>{s.rules==='5e'?'5e · SRD 5.1':'Regole semplificate'} · {s.assistance==='tutorial'?'Tutorial':s.assistance==='guided'?'Guidata':'Libera'}</p>
       <p>Dadi {s.dice==='digital'?'digitali':'fisici'} · {s.narration==='voice'?'Voce e testo':'Testo'}</p>
-      <hr/><small>STATO DEL PROTOTIPO</small><p>Sessione locale su questo dispositivo. Lobby, schede e azioni possono essere sincronizzate online. Generazione locale disponibile; AI utilizzabile dopo configurazione privata.</p>
+      <hr/><small>COME INIZIARE</small><p>Apri la lobby e mostra un QR a ciascun giocatore. Per giocare sul solo tablet scegli Continua senza lobby. Puoi usare un’avventura pronta o il master AI con codice privato.</p>
     </aside>
   </main>;
 }

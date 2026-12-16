@@ -1,45 +1,60 @@
 import {useState,useEffect,useRef} from 'react';
 import {backendUrl,backendAnonKey} from './backendConfig.ts';
 import {parseDM,type DMReply} from './dm.ts';
-import type {Session} from './game.ts';
+import {adjacent,type Session} from './game.ts';
 import type {CampaignSettings} from './campaignGenerator.ts';
-const abilities=['FOR','DES','COS','INT','SAG','CAR'];
-export function DMPanel({session,settings,revision,disabled,record,requestCheck,automatic,setAutomatic,work,resolve}:{session:Session;settings:CampaignSettings;revision?:number;disabled:boolean;record:(text:string)=>Promise<boolean>;requestCheck?:(reply:DMReply)=>Promise<boolean>;automatic:boolean;setAutomatic:(v:boolean)=>void;work?:import('./party.ts').DMWork;resolve?:(reply:DMReply)=>Promise<boolean>}){
- const [code,setCode]=useState(''),[action,setAction]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[proposal,setProposal]=useState<{reply:DMReply;stamp:string}>();
- const stamp=JSON.stringify([revision,session.current,session.turn,session.log[0],session.log.length]);
+import {abilities} from './lobby.ts';
+import type {DMWork} from './party.ts';
+
+export function DMPanel({session:s,settings,revision,disabled,automatic,setAutomatic,work,publish,code,setCode,speak}:{
+ session:Session;settings:CampaignSettings;revision?:number;disabled:boolean;automatic:boolean;setAutomatic:(v:boolean)=>void;work?:DMWork;
+ publish:(reply:DMReply,auto:boolean)=>Promise<boolean>;code:string;setCode:(v:string)=>void;speak:(text:string)=>void
+}){
+ const [action,setAction]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[proposal,setProposal]=useState<{reply:DMReply;stamp:string}>();
+ const stamp=JSON.stringify([revision,s.current,s.turn,s.log[0],s.log.length]);
  const latest=useRef(stamp);latest.current=stamp;
- const lock=useRef(false);
- useEffect(()=>{setProposal(undefined);},[stamp]);
- const attempted=useRef('');const lastRequest=useRef(0);
- useEffect(()=>{if(!automatic||!resolve||!work||disabled||!code||busy||lock.current||attempted.current===stamp)return;const timer=setTimeout(()=>{attempted.current=stamp;void ask(work.action,true,work.outcome);},Math.max(0,16000-(Date.now()-lastRequest.current)));return()=>clearTimeout(timer);},[automatic,work,disabled,code,stamp,busy]);
- async function ask(text=action,auto=false,outcome?:boolean){
-  if(lock.current||disabled||!code||!text.trim())return;
-  lock.current=true;lastRequest.current=Date.now();setBusy(true);setError('');setProposal(undefined);
-  try{
-   const z=session.campaign.zones[session.current];
-   const r=await fetch(backendUrl+'/functions/v1/dd-campaign',{method:'POST',headers:{apikey:backendAnonKey,Authorization:'Bearer '+backendAnonKey,'Content-Type':'application/json'},body:JSON.stringify({op:'narrate',accessCode:code,context:{title:session.campaign.title,goal:session.campaign.goal,zone:z.name,description:z.description,history:session.log.slice(0,12).map(x=>x.slice(0,1000)).reverse(),action:text.trim().slice(0,500),assistance:settings.assistance,outcome}}),signal:AbortSignal.timeout(35000)});
-   const data=await r.json();if(!r.ok)throw Error(data.error||'AI non disponibile');
-   if(latest.current!==stamp)throw Error('La partita è cambiata: ripeti la richiesta.');
-   const reply=parseDM(data);
-   if(auto&&resolve){if(outcome!==undefined&&reply.check)throw Error('Esito AI non valido');if(!await resolve(reply))throw Error('Pubblicazione non riuscita: riprova.');if(settings.narration==='voice'&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance(reply.narration);u.lang='it-IT';window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}}else setProposal({reply,stamp});
-  }catch(e){setError(e instanceof Error?e.message:String(e));}finally{lock.current=false;setBusy(false);}
+ const lock=useRef(false),attempted=useRef(''),lastRequest=useRef(s.memory&&s.turn===0?Date.now():0);
+ useEffect(()=>{setProposal(undefined);setError('');},[stamp]);
+ useEffect(()=>()=>{latest.current='';},[]);
+ useEffect(()=>{
+  if(!automatic||!work||disabled||code.length<24||busy||lock.current||attempted.current===stamp)return;
+  const timer=setTimeout(()=>{attempted.current=stamp;void ask(work.action,true);},Math.max(0,16000-(Date.now()-lastRequest.current)));
+  return()=>clearTimeout(timer);
+ },[automatic,work,disabled,code,stamp,busy]);
+ async function accept(reply:DMReply,auto:boolean){
+   if(!await publish(reply,auto))throw Error('Conseguenza non applicata. Controlla il tavolo o pubblica solo il testo.');
+   setProposal(undefined);setAction('');setError('');
+   if(settings.narration==='voice')speak(reply.narration);
  }
- async function publish(){
-  if(lock.current||disabled||!proposal||proposal.stamp!==stamp)return;
-  lock.current=true;setBusy(true);try{
-   const {narration,check}=proposal.reply;
-   const note='DM · '+narration+(check?' · Prova proposta: '+abilities[check.ability]+' CD '+check.dc+' — '+check.reason:'');
-   if(await (check&&requestCheck?requestCheck(proposal.reply):record(note))){setProposal(undefined);setAction('');if(settings.narration==='voice'&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance(note);u.lang='it-IT';window.speechSynthesis.cancel();window.speechSynthesis.speak(u);}}
-  }finally{lock.current=false;setBusy(false);}
+ async function ask(text=action,auto=false){
+   if(lock.current||disabled||!code||!text.trim())return;
+   lock.current=true;lastRequest.current=Date.now();setBusy(true);setError('');setProposal(undefined);
+   try{
+    const c=s.campaign,z=c.zones[s.current];
+    const state=JSON.stringify({rules:settings.rules,duration:settings.duration,hours:settings.hours,chapter:s.chapter,actor:c.players[s.turn%c.players.length],quests:s.quests?.map((q,i)=>[i,q.text.slice(0,70),q.done]).slice(0,18),exits:c.zones.flatMap((z,i)=>adjacent(s,i)?[[i,z.name]]:[])});
+    const context={title:c.title,goal:c.goal,zone:z.name,description:z.description,history:s.log.slice(0,12).map(x=>x.slice(0,1000)).reverse(),action:text.trim().slice(0,500),assistance:settings.assistance,outcome:work?.outcome,state};
+    const r=await fetch(backendUrl+'/functions/v1/dd-campaign',{method:'POST',headers:{apikey:backendAnonKey,Authorization:'Bearer '+backendAnonKey,'Content-Type':'application/json'},body:JSON.stringify({op:'narrate',accessCode:code,context,memory:s.memory}),signal:AbortSignal.timeout(35000)});
+    const data=await r.json();if(!r.ok)throw Error(data.error||'AI non disponibile');
+    if(latest.current!==stamp)throw Error('La partita è cambiata. Ripeti la richiesta.');
+    const reply=parseDM(data);
+    setProposal({reply,stamp});
+    if(auto)await accept(reply,true);
+   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{lock.current=false;setBusy(false);}
  }
- return <details><summary>Dungeon Master AI · beta</summary><p>Il master propone una narrazione e, se necessario, una prova. In modalità manuale il tavolo conferma; in modalità automatica il DM risponde e passa il turno. Il diario recente viene inviato a Groq: evita dati personali.</p>
- {resolve&&<label><input type="checkbox" checked={automatic} disabled={busy} onChange={e=>{attempted.current='';setAutomatic(e.target.checked);}}/> DM automatico (azioni, prove, esiti e turni)</label>}
- {automatic&&work&&<p>Evento in attesa: {work.action}</p>}
- {automatic&&error&&work&&<button disabled={busy||disabled} onClick={()=>void ask(work.action,true,work.outcome)}>Riprova evento AI</button>}
+ const r=proposal?.stamp===stamp?proposal.reply:undefined;
+ return <details open={automatic||!!work||undefined}><summary>Dungeon Master AI {s.memory?'· memoria attiva':''}</summary>
+ <p>Groq riceve il diario recente, le azioni, lo stato della storia e le note del master. Evita dati personali. Limite condiviso di 30 richieste al giorno, una ogni 15 secondi.</p>
  <label>Codice privato AI<input type="password" autoComplete="off" maxLength={200} value={code} disabled={busy} onChange={e=>setCode(e.target.value)}/></label>
- <label>Azione o domanda<textarea rows={3} maxLength={500} value={action} disabled={busy} onChange={e=>setAction(e.target.value)}/></label>
- <nav><button disabled={busy||disabled||automatic||!code||!action.trim()} onClick={()=>void ask()}>{busy?'Attendi…':'Chiedi al Dungeon Master'}</button><button disabled={busy||disabled||automatic||!session.log[0]} onClick={()=>setAction(session.log[0].slice(0,500))}>Usa ultimo evento</button></nav>
+ <label><input type="checkbox" checked={automatic} disabled={busy||(!automatic&&code.length<24)} onChange={e=>{attempted.current='';setAutomatic(e.target.checked)}}/> DM automatico · azioni, prove, conseguenze e turni</label>
+ {work&&<p>Evento in attesa · {work.action}</p>}
+ {automatic&&error&&work&&<button disabled={busy||disabled} onClick={()=>void ask(work.action,true)}>Riprova evento AI</button>}
+ {!automatic&&<><label>Azione o domanda<textarea rows={3} maxLength={500} value={action} disabled={busy} onChange={e=>setAction(e.target.value)}/></label>
+ <nav><button disabled={busy||disabled||!code||!(action.trim()||work)} onClick={()=>void ask(action||work?.action)}>{busy?'Attendi…':'Chiedi al Dungeon Master'}</button><button disabled={busy||disabled||!s.log[0]} onClick={()=>setAction(s.log[0].slice(0,500))}>Usa ultimo evento</button></nav></>}
  {error&&<p role="alert">{error}</p>}
- {proposal&&proposal.stamp===stamp&&<><p>{proposal.reply.narration}</p>{proposal.reply.check&&<p>Prova suggerita: {abilities[proposal.reply.check.ability]} · CD {proposal.reply.check.dc} · {proposal.reply.check.reason}. {requestCheck?'Il giocatore riceverà la prova sul telefono.':'Usa i dadi del tavolo per risolverla.'}</p>}<nav><button className="gold" disabled={busy||disabled} onClick={()=>void publish()}>Conferma e condividi</button><button disabled={busy} onClick={()=>setProposal(undefined)}>Scarta</button></nav></>}
+ {r&&<><p>{r.narration}</p>{r.check&&<p>{abilities[r.check.ability]} · CD {r.check.dc} · {r.check.reason}</p>}
+ {r.effect&&<p>{{item:'Oggetto',quest:'Missione',complete:'Concludi missione',travel:'Spostamento',encounter:'Avversari'}[r.effect.kind]} · {r.effect.value}</p>}
+ <nav><button className="gold" disabled={busy||disabled} onClick={()=>void accept(r,false).catch(e=>setError(e.message))}>Conferma e condividi</button>
+ {r.effect&&<button disabled={busy||disabled} onClick={()=>void accept({narration:r.narration,check:null},false).catch(e=>setError(e.message))}>Solo testo</button>}
+ <button disabled={busy} onClick={()=>setProposal(undefined)}>Scarta</button></nav></>}
  </details>;
 }

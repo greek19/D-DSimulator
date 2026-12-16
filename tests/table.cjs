@@ -1,0 +1,103 @@
+// Optional acceptance checks. Use disposable profiles only, no real player data.
+const { chromium, webkit } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const base='https://greek19.github.io/D-DSimulator/';
+const live=process.env.PAGES==='1', remote=process.env.ONLINE==='1';
+const browserName=process.env.BROWSER??'chromium';
+const click=(p,t)=>p.getByText(t,{exact:true}).first().click();
+const button=(p,t)=>p.getByRole('button',{name:t,exact:true}).click();
+const width=async p=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),true,'overflow');
+async function run(){
+ const browser=await (browserName==='webkit'?webkit:chromium).launch({executablePath:browserName==='webkit'?undefined:process.env.CHROMIUM,headless:true});
+ const errors=[],pages=[];
+ async function page(w,h){
+   const context=await browser.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+   const p=await context.newPage();pages.push(p);
+   p.setDefaultTimeout(30000);
+   p.on('pageerror',e=>errors.push(e.message));
+   if(!live)await p.route(base+'**',async route=>{
+     const path=new URL(route.request().url()).pathname.slice('/D-DSimulator/'.length)||'index.html';
+     if(!/^(index\.html|assets\/[A-Za-z0-9_\-.]+|SRD\.txt)$/.test(path))return route.abort();
+     return route.fulfill({path:'docs/'+path});
+   });
+   if(process.env.NODE_NETWORK==='1')await p.route('https://**.supabase.co/functions/v1/*',async route=>{
+      const req=route.request();
+      try{
+        const r=await fetch(req.url(),{method:req.method(),headers:{...req.headers(),origin:new URL(base).origin},body:req.postData()});
+        await route.fulfill({status:r.status,headers:{'content-type':'application/json','access-control-allow-origin':new URL(base).origin},body:await r.text()});
+      }catch{await route.abort();}
+   });
+   p.on('dialog',d=>d.accept());return p;
+ }
+ const p=await page(1024,768);
+ try{
+   await p.goto(base);
+   await click(p,'D&D 5e');await click(p,'Campagna');await p.getByLabel('Numero di giocatori').selectOption('2');
+   await p.getByPlaceholder(/Lascia vuoto/).fill('Mare');
+   if(process.env.PREVIEW)await p.screenshot({path:process.env.PREVIEW+'setup.png'});
+   await width(p);await button(p,'Apri lobby →');
+   let players=[];
+   if(remote){
+     const jsQR=require('jsqr'),{PNG}=require('pngjs');
+     await button(p,'Crea lobby online');
+     for(let i=0;i<2;i++){
+      await p.locator('.lobby-roster button').nth(i).click();
+      const svg=p.locator('.invite-qr');
+      const img=PNG.sync.read(await svg.screenshot());
+      const data=jsQR(new Uint8ClampedArray(img.data),img.width,img.height);
+      assert.ok(data&&data.data===await p.getByLabel('Link di invito').inputValue(),'QR');
+      const phone=await page(i?360:390,844);
+      await phone.goto(data.data);
+      await phone.getByLabel('Nome del personaggio').fill(['Luna','Ivo'][i]);
+      if(!i){await phone.getByLabel('Preferenza dadi').selectOption('physical');await phone.getByLabel('Classe').selectOption('Mago');}
+      await phone.getByLabel('Inventario / appunti').fill('Appunti '+i);
+      await button(phone,'Sono pronto');
+      await phone.getByText(/Personaggio pronto!/).waitFor();
+      players.push(phone);await width(phone);
+     }
+     await button(p,'Tutti pronti · prepara campagna →');
+   }else await button(p,'Continua senza lobby (prova locale)');
+   await button(p,'Genera e avvia la partita');
+   await p.locator('.world').waitFor();
+   await width(p);console.log('started',browserName,remote?'online':'local',live?'Pages':'build');
+   if(process.env.PREVIEW)await p.screenshot({path:process.env.PREVIEW+'board.png'});
+   await p.locator('.land').nth(1).click();await button(p,'Sposta il gruppo');
+   await p.locator('.land.here').filter({hasText:'Mercato coperto'}).waitFor();
+   await button(p,'Mappa locale');await p.locator('.tile:enabled').first().click();
+   await p.locator('.tile.occupied').first().waitFor();
+   await button(p,'Regione');
+   await p.getByText('Richiedi una prova',{exact:true}).click();await p.getByLabel('Motivo',{exact:true}).fill('Seguire le tracce');
+   await p.getByLabel('Modalità della prova').selectOption('vantaggio');
+   await button(p,'Invia prova');
+   await p.getByText(/Prova in attesa/).waitFor();
+   if(remote){
+     const [a,b]=players;
+     await a.getByText(/Prova richiesta/).waitFor();
+     assert.ok(!(await a.content()).includes('Appunti 1'));
+     await a.locator('input[name=face]').nth(0).fill('3');await a.locator('input[name=face]').nth(1).fill('19');
+     await button(a,'Registra risultato');await a.locator('output').getByText(/Successo/).waitFor();
+     await b.getByText(/CD 12 superata/).first().waitFor();
+     await a.reload();await a.getByText(/CD 12 superata/).first().waitFor();
+   }else{
+     await button(p,'Scheda di turno');await button(p,'Lancia dado');
+     await p.locator('dialog output').waitFor();await button(p,'Torna alla mappa');
+   }
+   await button(p,'Prossimo turno');
+   await p.getByText('Combattimento e riposo',{exact:true}).click();await button(p,'Avvia incontro');
+   await p.getByText(/Round 1/).waitFor();
+   await button(p,'Salva e chiudi incontro');await p.getByText('SESSIONE IN PAUSA').waitFor();await p.reload();
+   await button(p,'Riprendi la partita');await p.getByText(/Round 1/).waitFor();await button(p,'Termina incontro');
+   await button(p,'Metti in pausa');await button(p,'Nuova partita');await p.getByRole('button',{name:/Il faro delle nebbie/}).click();
+   await button(p,'Riprendi la partita');await p.setViewportSize({width:768,height:1024});await width(p);
+   await p.setViewportSize({width:390,height:844});await width(p);
+   await button(p,'Concludi campagna');await p.getByText('RIEPILOGO',{exact:true}).waitFor();await button(p,'Nuova campagna');
+   await button(p,'Apri lobby →');await width(p);
+   assert.deepEqual(errors,[]);console.log('PASS',browserName);
+ }catch(e){
+   for(const page of pages)console.error((await page.locator('body').innerText()).slice(0,800));
+   console.error(errors);
+   throw e;
+ }finally{await browser.close()}
+}
+run().catch(e=>{console.error(e.message.slice(0,650));process.exitCode=1});
