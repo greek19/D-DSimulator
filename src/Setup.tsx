@@ -85,7 +85,7 @@ export function Setup({ settings: s, change, begin }: Props) {
       <p>{s.players.length} giocatori · {Number.isFinite(s.hours)?s.hours:'—'} ore/sessione</p>
       <p>{s.rules==='5e'?'D&D 5e (preferenza)':'Regole semplificate'} · {s.assistance==='tutorial'?'Tutorial':s.assistance==='guided'?'Guidata':'Libera'}</p>
       <p>Dadi {s.dice==='digital'?'digitali':'fisici'} · {s.narration==='voice'?'Voce e testo':'Testo'}</p>
-      <hr/><small>STATO DEL PROTOTIPO</small><p>Sessione locale su questo dispositivo. Generazione automatica e gioco tra dispositivi non ancora attivi. Lobby, schede e azioni sono sincronizzate nella prova locale.</p>
+      <hr/><small>STATO DEL PROTOTIPO</small><p>Sessione locale su questo dispositivo. Lobby, schede e azioni possono essere sincronizzate online. La generazione automatica AI non è ancora attiva.</p>
     </aside>
   </main>;
 }
