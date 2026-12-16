@@ -18,7 +18,7 @@ function load(): Table {
   catch { return { settings: defaultSettings() }; }
 }
 type Throw = Extract<Action, { type: "roll" }>;
-function Roller({ record, preference }: { record: (a: Throw) => void; preference: CampaignSettings["dice"] }) {
+function Roller({ record, preference }: { record: (a: Throw) => Promise<boolean>; preference: CampaignSettings["dice"] }) {
   const [mode, setMode] = useState(preference);
   const [physical, mark] = useState(false);
   const [sides, set] = useState(20),
@@ -29,8 +29,9 @@ function Roller({ record, preference }: { record: (a: Throw) => void; preference
     <>
       <h2>Lancia un dado</h2>
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          if(busy)return;
           const f = new FormData(e.currentTarget),
             manual = mode === "physical" ? f.get("manual") : null;
           const action: Throw = {
@@ -40,11 +41,12 @@ function Roller({ record, preference }: { record: (a: Throw) => void; preference
             bonus: Number(f.get("bonus")),
             dc: f.get("dc") ? Number(f.get("dc")) : null,
           };
+          lock(true);
+          if(!await record(action)){lock(false);return;}
           mark(!!manual);
           save(action);
           bump(serial + 1);
           lock(!manual);
-          record(action);
         }}
       >
         <fieldset disabled={busy}>
@@ -164,17 +166,18 @@ function App() {
     warn("");window.scrollTo(0,0);
   }
   async function act(a:HostCommand){
-    if(commandBusy||connectionError||!s||s.ended)return;
+    if(commandBusy||connectionError||!s||s.ended)return false;
     warn("");
     if(table.party){
       setCommandBusy(true);
-      try{const view=await new LocalLobby(localStorage).sendHost(table.party,table.revision!,a);save(t=>syncParty(t,table.party!,view));}
-      catch(e){warn(e instanceof Error?e.message:String(e));}finally{setCommandBusy(false);}
+      try{const view=await new LocalLobby(localStorage).sendHost(table.party,table.revision!,a);save(t=>syncParty(t,table.party!,view));return true;}
+      catch(e){warn(e instanceof Error?e.message:String(e));return false;}finally{setCommandBusy(false);}
     }else{
       try{
         if(a.type==="pause"||a.type==="resume")save(t=>({...t,paused:a.type==="pause"}));
-        else if(!paused){const next=apply(s,a);save(t=>({...t,session:next}));}
-      }catch(e){warn(e instanceof Error?e.message:String(e));}
+        else if(!paused){const next=apply(s,a);save(t=>({...t,session:next}));}else return false;
+        return true;
+      }catch(e){warn(e instanceof Error?e.message:String(e));return false;}
     }
   }
   return (
@@ -269,7 +272,7 @@ function App() {
       )}
       <dialog ref={dialog} onClose={() => open("")}>
         {panel === "dice" ? (
-          <Roller record={act} preference={settings.dice} />
+          <Roller record={async a=>s?act(a):true} preference={settings.dice} />
         ) : panel === "preferences" ? (
           <><h2>Preferenze di gioco</h2><label>Assistenza<select value={settings.assistance} onChange={e=>changeSettings({...settings,assistance:e.target.value as CampaignSettings["assistance"]})}><option value="tutorial">Tutorial</option><option value="guided">Guidata</option><option value="free">Libera</option></select></label><label>Dadi<select value={settings.dice} onChange={e=>changeSettings({...settings,dice:e.target.value as CampaignSettings["dice"]})}><option value="digital">Digitali</option><option value="physical">Fisici</option></select></label><label>Narrazione<select value={settings.narration} onChange={e=>{stopVoice();changeSettings({...settings,narration:e.target.value as CampaignSettings["narration"]});}}><option value="text">Testo</option><option value="voice">Voce e testo</option></select></label><p>Regolamento e durata restano quelli scelti all’avvio.</p></>
         ) : (
