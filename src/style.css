@@ -221,3 +221,14 @@ article .choice { display:flex; gap:10px; align-items:flex-start; margin:0; padd
 .table-tip { border-left:3px solid #efc685; padding-left:12px; font-size:15px; }
 summary { cursor:pointer; color:#efc685; }
 @media (max-width:740px) { .setup aside { max-height:none; } }
+
+.lobby-roster { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:16px 0; }
+.lobby-roster button { text-align:left;display:flex;flex-direction:column;gap:4px; }
+.lobby-roster span { font-size:14px;color:#d5e0d9; }
+.invite-panel { display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:20px;align-items:center;margin:20px 0; }
+.invite-qr { width:100%;max-width:220px;border-radius:8px; }
+.player-page { max-width:620px;margin:auto; }
+.ability-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+.ability-grid label { background:#183338;border-radius:10px;padding:10px;text-align:center; }
+.ability-grid small { display:block;margin-top:8px;letter-spacing:0; }
+@media(max-width:520px){.invite-panel{grid-template-columns:1fr}.invite-qr{margin:auto}.player-page nav{justify-content:stretch}.player-page nav button{flex:1}}
