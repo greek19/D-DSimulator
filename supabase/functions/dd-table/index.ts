@@ -65,7 +65,7 @@ async function handle(req:Request){
       if(!room.party)throw new ApiError('Partita non avviata',409);
       if(!Number.isSafeInteger(b.revision)||b.revision!==room.party.revision)throw new ApiError('Tavolo aggiornato. Riprova.',409);
       if(!b.command||typeof b.command!=='object')throw new ApiError('Comando non valido');
-      next=isHost?hostCommand(room.party,b.revision,b.command):playerCommand(room.party,index,b.revision,b.command,secureRandom);
+      next=isHost?hostCommand(room.party,b.revision,b.command,secureRandom):playerCommand(room.party,index,b.revision,b.command,secureRandom);
     }
     next={...next,session:{...next.session,log:next.session.log.slice(0,300)}};
     if(!await rpc<boolean>('dd_room_commit',{...auth,p_version:room.version,p_party:next}))throw new ApiError('Tavolo aggiornato. Riprova.',409);
