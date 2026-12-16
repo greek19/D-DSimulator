@@ -1,11 +1,11 @@
-# Il faro sommerso
+# Tavolo del Master
 
-[Gioca dal tablet](https://greek19.github.io/D-DSimulator/)
+[Apri il tavolo](https://greek19.github.io/D-DSimulator/)
 
-Scegli Esplorazione o Sfida, imposta da uno a quattro giocatori sullo stesso dispositivo e genera la mappa. Tocca le isole dorate. Per una prova puoi tirare il d20 o inserire il risultato fisico. Il menu Dadi è libero. Il tutorial della cripta è accessibile dalla pagina iniziale.
+Crea una campagna indicando obiettivo, giocatori separati da virgole e luogo iniziale. Aggiungi le zone collegandole a quelle esistenti. Seleziona un luogo sulla griglia per leggerne la descrizione e sposta il gruppo lungo i collegamenti. Il master gestisce turni, eventi e conclusione.
+
+Il menu Dadi mostra il tiro digitale animato o registra un valore fisico. Bonus e classe difficoltà sono facoltativi. Durante la sessione il diario registra i risultati. Il browser conserva una sola bozza o sessione locale. Riaprire la configurazione sostituisce il riepilogo.
 
 ## Sviluppo
 
-Con Node 24 esegui `npm ci`, poi `npm run dev`. Usa `npm test` e `npm run build` prima del commit. Verifica con `npm run preview`.
-
-React e TypeScript in src/, ingresso Vite in index.html. Versiona docs/ insieme ai sorgenti dopo ogni build. GitHub Pages pubblica main/docs. La partita è locale e si azzera al ricaricamento.
+Node 24. Esegui `npm ci`, `npm run dev`, `npm test` e `npm run build`. Per provare la build usa `npm run preview`. Sorgenti React e TypeScript in src/, build Vite versionata in docs/ per GitHub Pages su main.

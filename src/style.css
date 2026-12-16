@@ -104,82 +104,102 @@ dialog {
 dialog::backdrop {
   background: #031019bd;
 }
-.map {
-  position: relative;
-  overflow: hidden;
-  border-radius: 18px;
-  border: 1px solid #789591;
-  background: #153b43;
-  margin-bottom: 12px;
-  aspect-ratio: 1.55;
-  min-height: 320px;
+body {
+  background-color: #08171d;
+  background-attachment: fixed;
 }
-svg {
-  position: absolute;
+article {
+  margin: 10px 0;
+  max-width: none;
+}
+article label {
+  padding: 0;
+  background: none;
+}
+input:not([type="number"]),
+textarea,
+select {
+  display: block;
   width: 100%;
-  height: 100%;
+  margin-top: 5px;
 }
-.map button {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  padding: 4px;
-  width: 19%;
-  font-size: clamp(12px, 1.55vw, 19px);
-  border-radius: 15px;
-  box-shadow: 0 6px 12px #071c2288;
+textarea {
+  background: #183338;
+  color: inherit;
+  font: inherit;
+  border: 1px solid #618785;
+  border-radius: 10px;
+  padding: 12px;
 }
-.map .done {
-  background: #93d8bf;
-  color: #071f20;
-  opacity: 1;
+aside {
+  position: sticky;
+  top: 15px;
+  align-self: start;
+  max-height: 85vh;
+  overflow: auto;
 }
-hr {
-  border: 0;
-  border-top: 1px solid #41605e;
+section,
+aside {
+  min-width: 0;
 }
-p {
+body {
+  overflow-wrap: anywhere;
+}
+.viewport {
+  overflow: auto;
+  max-height: 58vh;
+  min-height: 220px;
+  border-radius: 16px;
   margin: 12px 0;
+  background: #0a1c23;
+}
+.world {
+  transform-origin: top left;
+  position: relative;
+  background:
+    linear-gradient(#214048 1px, transparent 1px),
+    linear-gradient(90deg, #214048 1px, transparent 1px);
+  background-size: 45px 28px;
+}
+.world button {
+  position: absolute;
+  width: 140px;
+  height: 72px;
+  overflow: auto;
+  padding: 5px;
+  font-size: 15px;
+}
+[aria-pressed="true"] {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
 }
 output {
   display: block;
-  color: #9be2ca;
-  margin: 12px 0;
+  color: #ffdc95;
+  margin-bottom: 12px;
+}
+dialog button {
+  padding: 9px;
+}
+dialog nav {
+  gap: 4px;
+}
+dialog {
+  max-height: 95dvh;
 }
 @media (max-width: 740px) {
   main {
     grid-template-columns: 1fr;
   }
-  .map {
-    min-height: 270px;
+  aside {
+    position: static;
   }
   body {
     font-size: 16px;
   }
-  .map button {
-    width: 20%;
-    font-size: 11px;
-    padding: 1px;
-  }
 }
-body {
-  background-color: #08171d;
-  background-attachment: fixed;
-}
-.map button {
-  font-weight: 600;
-}
-dialog::backdrop {
-  backdrop-filter: blur(4px);
-}
-aside {
-  max-height: 72vh;
-  overflow: auto;
-}
-article label:has(input:checked) {
-  outline: 1px solid #efc685;
-}
-li {
-  margin: 10px 0;
-}
-section,aside,main{min-width:0}dialog{padding:14px}dialog article{padding:8px;margin:0}dialog button{max-width:100%}
-.map{width:100%}

@@ -1,27 +1,54 @@
-import test from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generate, step, choices, won } from "./game.ts";
-for (const race of [false, true])
-  for (let path = 0; path < 8; path++) {
-    test("Percorso " + path + " sfida " + race, () => {
-      for (const d of [1, 20]) {
-        const s = generate(race, 2);
-        assert.equal(new Set(s.nodes.map((o) => o.name)).size, 7);
-        for (let i = 0; i < 4; i++) step(s, choices(s)[(path >> i) & 1], d);
-        assert.equal(won(s), !race || d === 20);
-        assert.deepEqual(
-          s.history.map((t) => t.player),
-          [1, 2, 1, 2],
-        );
-        assert.deepEqual(choices(s), []);
-        assert.throws(() => step(s, 6, 1));
-      }
-    });
-  }
-test("CD inclusiva e validazione", () => {
-  const s = generate(true, 1);
-  for (const d of [0, 21, 1.5]) assert.throws(() => step(s, 0, d));
-  assert.throws(() => step(s, 6, 20));
-  step(s, 1, 11);
-  assert.equal(s.score, 2);
+import { apply, start, generateMap } from "./game.ts";
+import { faces } from "./poly.ts";
+const c = {
+  title: "Test",
+  goal: "Fine",
+  players: ["A", "B"],
+  zones: [-1, 0, 0, 2].map((parent, i) => ({
+    name: String(i),
+    parent,
+    description: "",
+  })),
+};
+test("mappa, collegamenti e rientro", () => {
+  const s = start(c);
+  assert.deepEqual(
+    generateMap(c.zones).map((n) => [n.x, n.y]),
+    [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [2, 0],
+    ],
+  );
+  assert.throws(() => apply(s, { type: "move", id: 3 }));
+  const next = apply(s, { type: "move", id: 2 });
+  assert.equal(apply(next, { type: "move", id: 0 }).current, 0);
+  assert.equal(next.turn, 0);
+  assert.equal(s.current, 0);
 });
+test("input incompleto e riferimenti ciclici", () => {
+  assert.throws(() => start({ ...c, title: "" }));
+  assert.throws(() => start({ ...c, players: ["A", "a"] }));
+  assert.throws(() => generateMap([{ ...c.zones[0], parent: 0 }]));
+});
+test("turni, modificatori e fine", () => {
+  const s = apply(start(c), { type: "next" });
+  const a = { type: "roll" as const, sides: 20, n: 10, dc: 12, bonus: 2 };
+  assert.match(apply(s, a).log[0], /B .*superata/);
+  assert.match(apply(s, { ...a, n: 9 }).log[0], /fallita/);
+  assert.throws(() => apply(s, { ...a, n: 21 }));
+  assert.throws(() => apply(apply(s, { type: "end" }), a));
+});
+for (const n of [4, 6, 8, 10, 12, 20])
+  test("facce d" + n, () => {
+    const m = faces(n);
+    assert.equal(m.length, n);
+    for (const f of m) {
+      assert.ok(f.normal.clone().applyQuaternion(f.target).z > 0.9999);
+      for (const v of f.vertices)
+        assert.ok(Math.abs(v.clone().sub(f.center).dot(f.normal)) < 0.0001);
+    }
+  });

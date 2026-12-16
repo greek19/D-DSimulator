@@ -1,105 +1,87 @@
-import { choices, type Session } from "./game.ts";
+import { useState } from "react";
+import { generateMap, adjacent, type Session } from "./game.ts";
 export function MapBoard({
   s,
-  preview,
-  select,
+  move,
 }: {
   s: Session;
-  preview: boolean;
-  select: (id: number) => void;
+  move: (id: number) => void;
 }) {
-  const points = [
-    [10, 50],
-    ...s.nodes.map((o, i) => [i === 6 ? 90 : 30 + 20 * Math.floor(i / 2), o.y]),
-  ];
+  const nodes = generateMap(s.campaign.zones);
+  const [zoom, set] = useState(1),
+    [id, pick] = useState(s.current);
+  const w = 180 * (1 + Math.max(...nodes.map((n) => n.x))),
+    h = 112 * (1 + Math.max(...nodes.map((n) => n.y)));
+  const z = s.campaign.zones[id];
   return (
-    <div className="map">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <pattern
-            id="waves"
-            width="7"
-            height="6"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M0 3Q2 1 4 3T8 3"
-              fill="none"
-              stroke="#387078"
-              strokeWidth=".2"
-            />
-          </pattern>
-        </defs>
-        <rect width="100" height="100" fill="url(#waves)" />
-        {points.map(([x, y], i) => (
-          <path
-            key={i}
-            transform={"translate(" + x + " " + y + ")"}
-            d="M-9 4L-7 -6 -2 -12 4 -8 8 -9 9 2 6 9 -3 11Z"
-            fill="#32645c"
-            stroke="#78a084"
-            strokeWidth=".5"
-          />
-        ))}
-        {points.map(([x, y], i) =>
-          (i === 0
-            ? []
-            : i < 3
-              ? [0]
-              : i < 5
-                ? [1, 2]
-                : i < 7
-                  ? [3, 4]
-                  : [5, 6]
-          ).map((j) => {
-            const done = s.history.some(
-              (v, k) =>
-                v.id === i - 1 && (k ? s.history[k - 1].id + 1 : 0) === j,
-            );
-            return (
-              <line
-                key={j}
-                x1={points[j][0]}
-                x2={x}
-                y1={points[j][1]}
-                y2={y}
-                stroke={done ? "#ffcd7c" : "#bad7ca"}
-                strokeWidth={done ? 1 : 0.4}
-                strokeDasharray={done ? "none" : "1 1"}
-              />
-            );
-          }),
-        )}
-      </svg>
-      {points.map(([x, y], i) => {
-        const active = choices(s).includes(i - 1) && !preview,
-          o = s.nodes[i - 1];
-        return (
+    <section>
+      <nav>
+        <small>MAPPA · {nodes.length} ZONE</small>
+        <div>
           <button
-            key={i}
-            style={{ left: x + "%", top: y + "%" }}
-            className={
-              active
-                ? "gold"
-                : !i || s.history.some((t) => t.id === i - 1)
-                  ? "done"
-                  : ""
-            }
-            disabled={!active}
-            onClick={() => select(i - 1)}
+            aria-label="Riduci"
+            onClick={() => set(Math.max(0.6, zoom - 0.2))}
           >
-            {i ? (
-              <>
-                {o.name}
-                <br />
-                CD {o.dc}
-              </>
-            ) : (
-              "Porto"
-            )}
+            −
           </button>
-        );
-      })}
-    </div>
+          <button onClick={() => set(1)}>{Math.round(zoom * 100)}%</button>
+          <button
+            aria-label="Ingrandisci"
+            onClick={() => set(Math.min(2, zoom + 0.2))}
+          >
+            +
+          </button>
+        </div>
+      </nav>
+      <div className="viewport">
+        <div style={{ width: w * zoom, height: h * zoom, overflow: "hidden" }}>
+          <div
+            className="world"
+            style={{ width: w, height: h, transform: "scale(" + zoom + ")" }}
+          >
+            <svg width={w} height={h}>
+              {nodes.slice(1).map((n) => {
+                const p = nodes[n.parent],
+                  x = p.x * 180 + 160,
+                  y = p.y * 112 + 56;
+                return (
+                  <path
+                    key={n.id}
+                    d={"M" + x + " " + y + "h20V" + (n.y * 112 + 56) + "h20"}
+                    stroke="#efc685"
+                    strokeWidth="2"
+                    fill="none"
+                  />
+                );
+              })}
+            </svg>
+            {nodes.map((n) => (
+              <button
+                key={n.id}
+                aria-pressed={id === n.id}
+                className={n.id === s.current ? "gold" : ""}
+                style={{ left: n.x * 180 + 20, top: n.y * 112 + 20 }}
+                onClick={() => pick(n.id)}
+              >
+                {n.id === s.current ? "◆ " : ""}
+                {n.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <article>
+        <small>{id === s.current ? "POSIZIONE DEL GRUPPO" : "MACROZONA"}</small>
+        <h2>{z.name}</h2>
+        <p>{z.description}</p>
+        {!s.ended &&
+          id !== s.current &&
+          (adjacent(s, id) ? (
+            <button onClick={() => move(id)}>Sposta il gruppo</button>
+          ) : (
+            <p>Raggiungi prima una zona collegata.</p>
+          ))}
+      </article>
+    </section>
   );
 }
