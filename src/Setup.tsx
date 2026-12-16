@@ -1,0 +1,84 @@
+import { useState } from 'react';
+import { campaignPrompt, parseCampaign, type CampaignSettings, type GeneratedCampaign } from './campaignGenerator.ts';
+import { resizePlayers } from './sessionSetup.ts';
+
+type Props = { settings: CampaignSettings; change: (settings: CampaignSettings) => void; begin: (generated: GeneratedCampaign) => void };
+function Choice<T extends string>({ title, value, options, change }: { title: string; value: T; options: { value: T; title: string; description: string }[]; change: (value: T) => void }) {
+  return <fieldset className="choice-group"><legend>{title}</legend><div className="choice-grid">
+    {options.map(o => <label key={o.value} className={'choice' + (o.value === value ? ' selected' : '')}>
+      <input type="radio" name={title} checked={o.value === value} onChange={() => change(o.value)} />
+      <span><strong>{o.title}</strong><small>{o.description}</small></span>
+    </label>)}
+  </div></fieldset>;
+}
+export function Setup({ settings: s, change, begin }: Props) {
+  const [prompt, setPrompt] = useState('');
+  const [raw, setRaw] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const patch = (p: Partial<CampaignSettings>) => change({ ...s, ...p });
+  const back = () => { setPrompt(''); setRaw(''); setError(''); setNotice(''); };
+  return <main className="setup">
+    <section>
+      <article className="setup-hero"><small>NUOVA PARTITA · {prompt ? '02 / 02' : '01 / 02'}</small>
+        <h2>{prompt ? 'Il mondo prende forma' : 'Prepara il tuo tavolo'}</h2>
+        <p>{prompt ? 'La storia e la mappa saranno ricavate dalla risposta del Dungeon Master.' : 'Scegli come giocare. Non devi scrivere una storia né disegnare una mappa.'}</p>
+      </article>
+      {!prompt ? <form onSubmit={e => { e.preventDefault(); try { setPrompt(campaignPrompt(s)); setError(''); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } }}>
+        <article>
+          <Choice title="Regolamento" value={s.rules} change={rules => patch({rules})} options={[
+            {value:'simplified',title:'Semplificato',description:'Poche regole, ideale per iniziare.'},
+            {value:'5e',title:'D&D 5e',description:'Preferenza salvata; motore completo non ancora disponibile.'}
+          ]}/>
+          <Choice title="Assistenza" value={s.assistance} change={assistance => patch({assistance})} options={[
+            {value:'tutorial',title:'Tutorial',description:'Spiegazioni passo per passo.'},
+            {value:'guided',title:'Guidata',description:'Suggerimenti quando devi decidere.'},
+            {value:'free',title:'Libera',description:'Meno indicazioni, più autonomia.'}
+          ]}/>
+          <Choice title="Durata" value={s.duration} change={duration => patch({duration})} options={[
+            {value:'one-shot',title:'One-shot',description:'Una storia in una sola sessione.'},
+            {value:'multi-session',title:'Campagna',description:'Una storia distribuita su più incontri.'}
+          ]}/>
+          <label>Ore previste per sessione <input type="number" min="1" max="12" step="0.5" required value={Number.isFinite(s.hours) ? s.hours : ''} onChange={e => patch({hours:e.target.valueAsNumber})}/></label>
+        </article>
+        <article>
+          <small>IL GRUPPO</small>
+          <label>Numero di giocatori <select value={s.players.length} onChange={e => change(resizePlayers(s, Number(e.target.value)))}>{Array.from({length:12},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label>
+          <p>Puoi lasciare i nomi provvisori. Le schede personali e l'accesso via QR saranno integrati in una fase successiva.</p>
+          <div className="player-grid">{s.players.map((name,i)=><label key={i}>Giocatore {i+1}<input required maxLength={40} value={name} onChange={e=>patch({players:s.players.map((n,j)=>j===i?e.target.value:n)})}/></label>)}</div>
+        </article>
+        <article>
+          <Choice title="Dadi" value={s.dice} change={dice=>patch({dice})} options={[
+            {value:'digital',title:'Digitali',description:'Lancio animato sullo schermo.'},
+            {value:'physical',title:'Fisici',description:'Lancia i tuoi dadi e inserisci il risultato.'}
+          ]}/>
+          <Choice title="Narrazione" value={s.narration} change={narration=>patch({narration})} options={[
+            {value:'text',title:'Testo',description:'Leggi la narrazione sul tablet.'},
+            {value:'voice',title:'Voce e testo',description:'Lettura del prologo con la voce del dispositivo, se supportata.'}
+          ]}/>
+          <label>Atmosfera desiderata (facoltativa)<textarea rows={3} maxLength={500} placeholder="Lascia vuoto per farti sorprendere dal master" value={s.theme} onChange={e=>patch({theme:e.target.value})}/></label>
+        </article>
+        <button className="gold setup-next">Prepara generazione AI →</button>
+      </form> : <article>
+        <small>ADAPTER DI SVILUPPO · TEMPORANEO</small>
+        <h2>Generazione assistita</h2>
+        <p>Il servizio AI automatico non è ancora collegato. Per provare il motore senza costi, puoi far generare il JSON a ChatGPT e importarlo qui. Non è necessario inventare la campagna a mano.</p>
+        <p>La risposta può contenere segreti del master: esegui questa prova senza mostrarla ai giocatori. I segreti non vengono salvati nella sessione locale.</p>
+        <label>Prompt per il Dungeon Master<textarea readOnly rows={7} value={prompt} onFocus={e=>e.currentTarget.select()}/></label>
+        <nav><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(prompt);setNotice('Prompt copiato.');}catch{setNotice('Seleziona il prompt e copialo manualmente.');}}}>Copia prompt</button><a href="https://chatgpt.com/" target="_blank" rel="noreferrer">Apri ChatGPT ↗</a></nav>
+        <p role="status">{notice}</p>
+        <form onSubmit={e=>{e.preventDefault();try{begin(parseCampaign(raw,s));}catch(e){setError(e instanceof Error?e.message:String(e));}}}>
+          <label>Risposta JSON generata<textarea required rows={8} maxLength={100000} value={raw} onChange={e=>setRaw(e.target.value)} placeholder="Incolla la risposta del Dungeon Master"/></label>
+          <nav><button type="button" onClick={back}>← Impostazioni</button><button className="gold">Avvia la partita</button></nav>
+        </form>
+      </article>}
+      {error && <p className="setup-error" role="alert">{error}</p>}
+    </section>
+    <aside><small>RIEPILOGO TAVOLO</small><h2>{s.duration==='one-shot'?'One-shot':'Campagna'}</h2>
+      <p>{s.players.length} giocatori · {Number.isFinite(s.hours)?s.hours:'—'} ore/sessione</p>
+      <p>{s.rules==='5e'?'D&D 5e (preferenza)':'Regole semplificate'} · {s.assistance==='tutorial'?'Tutorial':s.assistance==='guided'?'Guidata':'Libera'}</p>
+      <p>Dadi {s.dice==='digital'?'digitali':'fisici'} · {s.narration==='voice'?'Voce e testo':'Testo'}</p>
+      <hr/><small>STATO DEL PROTOTIPO</small><p>Sessione locale su questo dispositivo. Generazione automatica, QR, multiplayer e regole complete non ancora attivi.</p>
+    </aside>
+  </main>;
+}
