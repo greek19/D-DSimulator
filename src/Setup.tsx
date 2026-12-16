@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { campaignPrompt, parseCampaign, type CampaignSettings, type GeneratedCampaign } from './campaignGenerator.ts';
+import { ProceduralCampaignGenerator } from './proceduralCampaign.ts';
+import { RemoteCampaignGenerator } from './remoteCampaign.ts';
 import { resizePlayers } from './sessionSetup.ts';
 import { LobbyStep } from './Lobby';
 import type { HostAccess } from './lobby.ts';
@@ -18,18 +20,30 @@ export function Setup({ settings: s, change, begin }: Props) {
   const [lobby, setLobby] = useState(false);
   const [generation,setGeneration]=useState<{settings:CampaignSettings;host?:HostAccess}>();
   const [busy,setBusy]=useState(false);
+  const [aiCode,setAiCode]=useState('');
+  const [generationMode,setGenerationMode]=useState<'procedural'|'ai'|'manual'>('procedural');
   const [raw, setRaw] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const patch = (p: Partial<CampaignSettings>) => change({ ...s, ...p });
-  const back = () => { setPrompt(''); setRaw(''); setError(''); setNotice(''); setLobby(!!generation?.host);setGeneration(undefined); };
+  const back = () => { setPrompt(''); setRaw(''); setError(''); setNotice(''); setAiCode(''); setLobby(!!generation?.host);setGeneration(undefined); };
   function prepare(names:string[],host?:HostAccess){try{const next={...s,players:names};const p=campaignPrompt(next);setGeneration({settings:next,host});setPrompt(p);setLobby(false);setError('');}catch(e){setError(e instanceof Error?e.message:String(e));}}
+  async function generate(){
+    if(busy||!generation)return;
+    setBusy(true);setError('');setNotice(generationMode==='ai'?'Il Dungeon Master sta creando la campagna…':'Preparazione dell’avventura…');
+    try{
+      const generator=generationMode==='ai'?new RemoteCampaignGenerator(aiCode):new ProceduralCampaignGenerator();
+      const generated=await generator.generate(generation.settings);
+      setAiCode('');
+      await begin(generated,generation.host);
+    }catch(e){setError(e instanceof Error?e.message:String(e));setNotice('');}finally{setBusy(false);}
+  }
   if(lobby)return <LobbyStep names={s.players} back={()=>setLobby(false)} next={prepare} skip={()=>prepare(s.players)}/>;
   return <main className="setup">
     <section>
       <article className="setup-hero"><small>NUOVA PARTITA · {prompt ? '03 / 03' : '01 / 03'}</small>
         <h2>{prompt ? 'Il mondo prende forma' : 'Prepara il tuo tavolo'}</h2>
-        <p>{prompt ? 'La storia e la mappa saranno ricavate dalla risposta del Dungeon Master.' : 'Scegli come giocare. Non devi scrivere una storia né disegnare una mappa.'}</p>
+        <p>{prompt ? 'Scegli come generare la storia e la mappa. I personaggi pronti saranno mantenuti.' : 'Scegli come giocare. Non devi scrivere una storia né disegnare una mappa.'}</p>
       </article>
       {!prompt ? <form onSubmit={e => { e.preventDefault(); try { campaignPrompt(s); setLobby(true); setError(''); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } }}>
         <article>
@@ -67,9 +81,18 @@ export function Setup({ settings: s, change, begin }: Props) {
         </article>
         <button className="gold setup-next">Apri lobby →</button>
       </form> : <article>
-        <small>ADAPTER DI SVILUPPO · TEMPORANEO</small>
-        <h2>Generazione assistita</h2>
-        <p>Il servizio AI automatico non è ancora collegato. Per provare il motore senza costi, puoi far generare il JSON a ChatGPT e importarlo qui. Non è necessario inventare la campagna a mano.</p>
+        <small>GENERA LA CAMPAGNA</small>
+        <h2>La tua prossima avventura</h2>
+        <fieldset disabled={busy}>
+          <Choice title="Motore narrativo" value={generationMode} change={setGenerationMode} options={[
+            {value:'procedural',title:'Avventura pronta',description:'Generazione locale da scenari fantasy, senza AI né configurazione.'},
+            {value:'ai',title:'Dungeon Master AI',description:'Storia originale generata da Groq; richiede attivazione e codice privato.'},
+            {value:'manual',title:'Importa da ChatGPT',description:'Alternativa manuale tramite JSON.'}
+          ]}/>
+        </fieldset>
+        {generationMode==='ai'&&<><label>Codice privato AI<input type="password" autoComplete="off" maxLength={200} disabled={busy} value={aiCode} onChange={e=>setAiCode(e.target.value)}/></label><p>Il tema e le impostazioni saranno inviati a Groq. Non inserire dati personali nel tema. I nomi dei personaggi non vengono inviati al provider. Le note segrete non sono ancora conservate.</p></>}
+        {generationMode==='procedural'&&<p>Tre scenari iniziali con percorsi ramificati e durata adattata. Il tema seleziona uno scenario compatibile quando riconosciuto; non è una storia generata da AI.</p>}
+        {generationMode!=='manual'?<><p role="status">{notice}</p><nav><button disabled={busy} onClick={back}>← {generation?.host?"Lobby":"Impostazioni"}</button><button className="gold" disabled={busy||(generationMode==='ai'&&!aiCode.trim())} onClick={()=>void generate()}>{busy?'Generazione…':'Genera e avvia la partita'}</button></nav></>:<>
         <p>La risposta può contenere segreti del master: esegui questa prova senza mostrarla ai giocatori. I segreti non vengono salvati nella sessione locale.</p>
         <label>Prompt per il Dungeon Master<textarea readOnly rows={7} value={prompt} onFocus={e=>e.currentTarget.select()}/></label>
         <nav><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(prompt);setNotice('Prompt copiato.');}catch{setNotice('Seleziona il prompt e copialo manualmente.');}}}>Copia prompt</button><a href="https://chatgpt.com/" target="_blank" rel="noreferrer">Apri ChatGPT ↗</a></nav>
@@ -77,7 +100,7 @@ export function Setup({ settings: s, change, begin }: Props) {
         <form onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);setError('');try{await begin(parseCampaign(raw,generation?.settings??s),generation?.host);}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}}}>
           <label>Risposta JSON generata<textarea required rows={8} maxLength={100000} value={raw} onChange={e=>setRaw(e.target.value)} placeholder="Incolla la risposta del Dungeon Master"/></label>
           <nav><button type="button" disabled={busy} onClick={back}>← {generation?.host?"Lobby":"Impostazioni"}</button><button className="gold" disabled={busy}>{busy?"Avvio…":"Avvia la partita"}</button></nav>
-        </form>
+        </form></>}
       </article>}
       {error && <p className="setup-error" role="alert">{error}</p>}
     </section>
@@ -85,7 +108,7 @@ export function Setup({ settings: s, change, begin }: Props) {
       <p>{s.players.length} giocatori · {Number.isFinite(s.hours)?s.hours:'—'} ore/sessione</p>
       <p>{s.rules==='5e'?'D&D 5e (preferenza)':'Regole semplificate'} · {s.assistance==='tutorial'?'Tutorial':s.assistance==='guided'?'Guidata':'Libera'}</p>
       <p>Dadi {s.dice==='digital'?'digitali':'fisici'} · {s.narration==='voice'?'Voce e testo':'Testo'}</p>
-      <hr/><small>STATO DEL PROTOTIPO</small><p>Sessione locale su questo dispositivo. Lobby, schede e azioni possono essere sincronizzate online. La generazione automatica AI non è ancora attiva.</p>
+      <hr/><small>STATO DEL PROTOTIPO</small><p>Sessione locale su questo dispositivo. Lobby, schede e azioni possono essere sincronizzate online. Generazione locale disponibile; AI utilizzabile dopo configurazione privata.</p>
     </aside>
   </main>;
 }
