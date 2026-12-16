@@ -86,7 +86,7 @@ async function run() {
     p.on("dialog", (d) => d.accept());
     return p;
   }
-  const p = await page(1024, 768);
+  let p = await page(1024, 768);
   try {
     await p.goto(base);
     await click(p, "D&D 5e");
@@ -199,6 +199,29 @@ async function run() {
       console.log("PASS lost acknowledgement: single checkpoint");
     }
     await p.reload();
+    if (remote && process.env.TRANSFER === "1") {
+      await click(p, "Accesso su un altro tablet");
+      const [download] = await Promise.all([
+        p.waitForEvent("download"),
+        button(p, "Scarica accesso master"),
+      ]);
+      const chunks = [];
+      for await (const chunk of await download.createReadStream())
+        chunks.push(chunk);
+      await download.delete();
+      await p.context().close();
+      p = await page(1024, 768);
+      await p.goto(base);
+      await click(p, "Riprendi da un altro tablet");
+      await p.getByLabel("File di accesso del master").setInputFiles({
+        name: "test.json",
+        mimeType: "application/json",
+        buffer: Buffer.concat(chunks),
+      });
+      await p.getByText("SESSIONE IN PAUSA").waitFor();
+      await p.getByText(/INCONTRO 2/).first().waitFor();
+      console.log("PASS host transfer to a clean profile");
+    }
     await button(p, "Riprendi la partita");
     await p.getByText(/Round 1/).waitFor();
     await button(p, "Termina incontro");
