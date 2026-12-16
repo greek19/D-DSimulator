@@ -123,3 +123,10 @@ Le fasi possono sovrapporsi ma la prima versione utilizzabile dal gruppo richied
 - Verifiche: 14 test dei moduli campaignGenerator e sessionSetup eseguiti con Node 22 e --experimental-strip-types, tutti passati. Non eseguiti i test UI, l'intera suite né la build Vite: container senza DNS verso GitHub/npm e dipendenze assenti. Sorgenti aggiornati in main; docs/ rimane la build precedente finché non viene generata una nuova build verificata.
 - Decisioni provvisorie: quattro giocatori, tutorial, regole semplificate, tre ore, dadi digitali e testo come default; nomi provvisori modificabili. Importazione JSON solo per sviluppo, non per il flusso finale. Nessun servizio a pagamento attivato.
 - Prossimo passo immediato: ripristinare compilazione e rilascio main/docs con CI GitHub, verificare UI e test su iPad. Poi definire lobby e modello di stato condiviso e il provider AI gratuito server-side, senza esporre credenziali.
+
+### Verifica build e rilascio · aggiornamento successivo
+
+- Blocco di compilazione superato tramite .github/workflows/build-docs.yml (GitHub Actions su repository pubblico; nessuna modifica alle impostazioni Pages). Il workflow esegue npm ci, npm test e npm run build prima di committare docs/; non forza push e non pubblica una build fallita.
+- Run 49874805960: successo, 26 test superati, 0 falliti, TypeScript e Vite build riusciti. Commit build ca08e38; verificato docs/index.html con riferimenti relativi ai nuovi asset. I test su Safari/iPad reale e il deploy effettivo Pages non sono ancora verificati.
+- Il push del bot Actions può non attivare Pages in modalità main/docs: per il rilascio viene aggiornato separatamente il marker docs/.nojekyll tramite il connettore, senza modificare gli asset compilati.
+- Prossimo sviluppo: lobby tablet, identificatori di sessione e schede individuali; definire e testare trasporto realtime e provider AI automatico gratuito. Mantenere il flusso di importazione come fallback di sviluppo.
