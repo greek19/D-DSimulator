@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { campaignPrompt, parseCampaign, type CampaignSettings, type GeneratedCampaign } from './campaignGenerator.ts';
 import { resizePlayers } from './sessionSetup.ts';
+import { LobbyStep } from './Lobby';
 
 type Props = { settings: CampaignSettings; change: (settings: CampaignSettings) => void; begin: (generated: GeneratedCampaign) => void };
 function Choice<T extends string>({ title, value, options, change }: { title: string; value: T; options: { value: T; title: string; description: string }[]; change: (value: T) => void }) {
@@ -13,18 +14,21 @@ function Choice<T extends string>({ title, value, options, change }: { title: st
 }
 export function Setup({ settings: s, change, begin }: Props) {
   const [prompt, setPrompt] = useState('');
+  const [lobby, setLobby] = useState(false);
   const [raw, setRaw] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const patch = (p: Partial<CampaignSettings>) => change({ ...s, ...p });
   const back = () => { setPrompt(''); setRaw(''); setError(''); setNotice(''); };
+  function prepare(names:string[]){try{const next={...s,players:names};const p=campaignPrompt(next);change(next);setPrompt(p);setLobby(false);setError('');}catch(e){setError(e instanceof Error?e.message:String(e));}}
+  if(lobby)return <LobbyStep names={s.players} back={()=>setLobby(false)} next={prepare} skip={()=>prepare(s.players)}/>;
   return <main className="setup">
     <section>
-      <article className="setup-hero"><small>NUOVA PARTITA · {prompt ? '02 / 02' : '01 / 02'}</small>
+      <article className="setup-hero"><small>NUOVA PARTITA · {prompt ? '03 / 03' : '01 / 03'}</small>
         <h2>{prompt ? 'Il mondo prende forma' : 'Prepara il tuo tavolo'}</h2>
         <p>{prompt ? 'La storia e la mappa saranno ricavate dalla risposta del Dungeon Master.' : 'Scegli come giocare. Non devi scrivere una storia né disegnare una mappa.'}</p>
       </article>
-      {!prompt ? <form onSubmit={e => { e.preventDefault(); try { setPrompt(campaignPrompt(s)); setError(''); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } }}>
+      {!prompt ? <form onSubmit={e => { e.preventDefault(); try { campaignPrompt(s); setLobby(true); setError(''); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } }}>
         <article>
           <Choice title="Regolamento" value={s.rules} change={rules => patch({rules})} options={[
             {value:'simplified',title:'Semplificato',description:'Poche regole, ideale per iniziare.'},
@@ -44,7 +48,7 @@ export function Setup({ settings: s, change, begin }: Props) {
         <article>
           <small>IL GRUPPO</small>
           <label>Numero di giocatori <select value={s.players.length} onChange={e => change(resizePlayers(s, Number(e.target.value)))}>{Array.from({length:12},(_,i)=><option key={i+1}>{i+1}</option>)}</select></label>
-          <p>Puoi lasciare i nomi provvisori. Le schede personali e l'accesso via QR saranno integrati in una fase successiva.</p>
+          <p>Puoi lasciare i nomi provvisori. Nella lobby ogni giocatore potrà preparare il proprio personaggio.</p>
           <div className="player-grid">{s.players.map((name,i)=><label key={i}>Giocatore {i+1}<input required maxLength={40} value={name} onChange={e=>patch({players:s.players.map((n,j)=>j===i?e.target.value:n)})}/></label>)}</div>
         </article>
         <article>
@@ -58,7 +62,7 @@ export function Setup({ settings: s, change, begin }: Props) {
           ]}/>
           <label>Atmosfera desiderata (facoltativa)<textarea rows={3} maxLength={500} placeholder="Lascia vuoto per farti sorprendere dal master" value={s.theme} onChange={e=>patch({theme:e.target.value})}/></label>
         </article>
-        <button className="gold setup-next">Prepara generazione AI →</button>
+        <button className="gold setup-next">Apri lobby →</button>
       </form> : <article>
         <small>ADAPTER DI SVILUPPO · TEMPORANEO</small>
         <h2>Generazione assistita</h2>
@@ -78,7 +82,7 @@ export function Setup({ settings: s, change, begin }: Props) {
       <p>{s.players.length} giocatori · {Number.isFinite(s.hours)?s.hours:'—'} ore/sessione</p>
       <p>{s.rules==='5e'?'D&D 5e (preferenza)':'Regole semplificate'} · {s.assistance==='tutorial'?'Tutorial':s.assistance==='guided'?'Guidata':'Libera'}</p>
       <p>Dadi {s.dice==='digital'?'digitali':'fisici'} · {s.narration==='voice'?'Voce e testo':'Testo'}</p>
-      <hr/><small>STATO DEL PROTOTIPO</small><p>Sessione locale su questo dispositivo. Generazione automatica, QR, multiplayer e regole complete non ancora attivi.</p>
+      <hr/><small>STATO DEL PROTOTIPO</small><p>Sessione locale su questo dispositivo. Generazione automatica e gioco multiplayer non ancora attivi. Lobby e schede disponibili in prova locale; online richiede un backend configurato.</p>
     </aside>
   </main>;
 }
