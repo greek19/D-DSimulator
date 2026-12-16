@@ -35,7 +35,13 @@ La modalità semplificata usa il modificatore della caratteristica. Il profilo *
 - Per ogni riposo breve il motore usa un dado vita per ciascun personaggio ferito che ne dispone. Il Warlock recupera gli slot del patto. Il riposo lungo ripristina i PF e gli slot, oltre a metà dei dadi vita totali arrotondata per difetto, minimo uno.
 - Durante un incontro scegli uno slot disponibile. Dardo incantato e Cura ferite crescono di potenza al salire del rango. Armatura di Agathys concede al Warlock PF temporanei e infligge danni da gelo durante l’incontro. Guerriero, Barbaro, Monaco, Paladino e Ranger ottengono attacchi extra. Le altre capacità di classe richiedono l’arbitraggio del master.
 
-Gli incontri rapidi usano profili di attacco astratti con danno base d6, CA senza armatura e KO a zero PF. L’iniziativa, gli avversari e i recuperi sono automatici. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Gli oggetti sono annotazioni private, senza effetti meccanici impliciti. Per movimento tattico, equipaggiamento, capacità aggiuntive, morte, multiclasse e requisiti temporali di riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
+Gli incontri rapidi usano profili di attacco astratti con danno base d6, CA senza armatura e iniziativa automatica. I tiri degli avversari e i recuperi sono automatici. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Gli oggetti sono annotazioni private, senza effetti meccanici impliciti. Per movimento tattico, equipaggiamento, capacità aggiuntive, ritorno in vita, multiclasse e requisiti temporali di riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
+
+### A zero punti ferita
+
+In modalità semplificata il personaggio salta il turno. Nei nuovi incontri 5e, chi cade tira un d20 a inizio turno. Da 10 in su segna un successo. Tre successi stabilizzano, tre fallimenti causano la morte. Un 1 naturale vale due fallimenti. Un 20 restituisce un PF e consente di agire subito. Se il danno oltre zero raggiunge i PF massimi la morte è immediata.
+
+Un compagno può usare Medicina CD 10 per stabilizzare o una cura disponibile per far riprendere conoscenza. Il motore attende le salvezze ancora aperte prima di chiudere. In questa versione gli avversari scelgono solo bersagli coscienti. Il riposo non riporta in vita un personaggio morto. Il master può rettificare i PF con motivazione a incontro chiuso.
 
 ## Sviluppo e prove
 

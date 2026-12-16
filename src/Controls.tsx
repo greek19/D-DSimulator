@@ -1,3 +1,4 @@
+import { condition } from "./combat.ts";
 import { Advance } from "./Progress";
 import { useState } from "react";
 import {
@@ -244,6 +245,7 @@ export function Tools({ t, act, busy }: Props) {
                   <p key={f.id}>
                     {f.name} · PF {f.hp}/{f.maxHp} · CA {f.ac} · iniziativa{" "}
                     {f.initiative}
+                    {condition(f)}
                   </p>
                 ))}
                 {t.combat.status === "active" &&
@@ -255,8 +257,14 @@ export function Tools({ t, act, busy }: Props) {
                       Attacco nemico
                     </button>
                   )}
+                {t.combat.fighters.some((f) => f.dying) && (
+                  <p>
+                    Completa le salvezze contro morte o soccorri gli alleati
+                    prima di chiudere.
+                  </p>
+                )}
                 <button
-                  disabled={busy}
+                  disabled={busy || t.combat.fighters.some((f) => f.dying)}
                   onClick={() => void act({ type: "endCombat" })}
                 >
                   Termina incontro
@@ -273,7 +281,8 @@ export function Tools({ t, act, busy }: Props) {
                         hp +
                         "/" +
                         t.maxHealth?.[i] +
-                        " PF",
+                        " PF" +
+                        (t.dead?.[i] ? " · morto" : ""),
                     )
                     .join(" / ")}
                 </p>
@@ -431,8 +440,12 @@ export function Rules() {
       </p>
       <p>
         Incontro rapido. Iniziativa automatica, d20 contro la classe armatura, 1
-        manca e 20 raddoppia i dadi danno. A zero PF il personaggio salta il
-        turno. Per distanze, equipaggiamento, capacità non elencate, morte e
+        manca e 20 raddoppia i dadi danno. A zero PF, nella modalità
+        semplificata il personaggio salta il turno. In 5e esegue salvezze contro
+        morte finché torna cosciente, si stabilizza o muore. Un alleato può
+        stabilizzarlo con Medicina CD 10. Se il danno in eccesso raggiunge il
+        massimo dei PF, la morte è immediata. Il master può rettificare i PF
+        dopo lo scontro. Per distanze, equipaggiamento, capacità non elencate e
         magie aggiuntive decide il master.
       </p>
       <a href="./SRD.txt" target="_blank" rel="noreferrer">

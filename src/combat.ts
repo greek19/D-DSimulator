@@ -1,6 +1,6 @@
 import type { Sheet } from "./lobby.ts";
 import { roll } from "./dice.ts";
-import { mod, profile, throwDice } from "./rules.ts";
+import { mod, profile, throwDice, checkBonus } from "./rules.ts";
 export type Fighter = {
   id: string;
   name: string;
@@ -15,9 +15,12 @@ export type Fighter = {
   attacks?: number;
   frost?: number;
   temp?: number;
+  dead?: boolean;
+  dying?: { successes: number; failures: number };
 };
 export type Combat = {
   fighters: Fighter[];
+  saves?: boolean;
   index: number;
   round: number;
   status: "active" | "victory" | "defeat";
@@ -35,6 +38,7 @@ export function startCombat(
   five = false,
   initiative?: number[],
   level = 1,
+  dead?: boolean[],
 ): Combat {
   if (
     !Number.isInteger(enemyCount) ||
@@ -54,6 +58,7 @@ export function startCombat(
       id: "p" + seat,
       name: s.characterName,
       seat,
+      dead: !!dead?.[seat],
       hp: Math.max(0, Math.min(hp, health?.[seat] ?? hp)),
       maxHp: hp,
       ac,
@@ -86,6 +91,7 @@ export function startCombat(
     fighters,
     index: fighters.findIndex((f) => f.hp > 0),
     round: 1,
+    saves: five,
     status: "active",
     log: ["Inizia il combattimento"],
   };
@@ -98,40 +104,66 @@ function finish(
   values: number[],
   sides: number[],
   attack = false,
+  recovered = false,
 ) {
   const actor = c.fighters[c.index];
   const absorbed = delta < 0 ? Math.min(-delta, target.temp ?? 0) : 0;
   const reflect = attack && absorbed ? (target.frost ?? 0) : 0;
   if (absorbed) text += " · assorbiti " + absorbed + " · gelo " + reflect;
   const fighters = c.fighters.map((f) => {
-    if (f.id === target.id)
+    if (f.id === target.id) {
+      const raw = f.hp + delta + absorbed;
+      const hp = Math.min(f.maxHp, Math.max(0, raw));
+      const fallen = c.saves && f.seat !== null && f.hp > 0 && !hp;
+      const instant = !!fallen && -raw >= f.maxHp;
+      if (fallen) text += instant ? " · morte istantanea" : " · a terra";
       return {
         ...f,
-        hp: Math.min(f.maxHp, Math.max(0, f.hp + delta + absorbed)),
+        hp,
         temp: (f.temp ?? 0) - absorbed,
+        dead: instant || f.dead,
+        dying:
+          hp || instant
+            ? undefined
+            : fallen
+              ? { successes: 0, failures: 0 }
+              : f.dying,
       };
+    }
     if (f.id === actor.id && reflect)
       return { ...f, hp: Math.max(0, f.hp - reflect) };
     return f;
   });
-  const status: Combat["status"] = !fighters.some(
-    (f) => f.seat === null && f.hp > 0,
-  )
-    ? "victory"
-    : !fighters.some((f) => f.seat !== null && f.hp > 0)
-      ? "defeat"
-      : "active";
+  const enemies = fighters.some((f) => f.seat === null && f.hp > 0);
+  const conscious = fighters.some((f) => f.seat !== null && f.hp > 0);
+  const saving = fighters.some((f) => !!f.dying);
+  const status: Combat["status"] = saving
+    ? "active"
+    : !enemies
+      ? "victory"
+      : conscious
+        ? "active"
+        : "defeat";
+  const eligible = (f: Fighter) =>
+    !!f.dying || (enemies && conscious && f.hp > 0);
   let index = c.index,
     round = c.round;
   const extra =
-    attack && status === "active" && fighters[index].hp > 0
+    attack &&
+    status === "active" &&
+    eligible(fighters[index]) &&
+    fighters[index].hp > 0
       ? (c.extra ?? actor.attacks ?? 1) - 1
       : 0;
-  if (status === "active" && !extra) {
+  if (
+    status === "active" &&
+    !extra &&
+    !(recovered && eligible(fighters[index]))
+  ) {
     do {
       index = (index + 1) % fighters.length;
       if (index === 0) round++;
-    } while (fighters[index].hp <= 0);
+    } while (!eligible(fighters[index]));
   }
   return {
     fighters,
@@ -139,6 +171,7 @@ function finish(
     round,
     status,
     extra: extra || undefined,
+    saves: c.saves,
     log: [text, ...c.log].slice(0, 100),
     last: { values, sides, seat: c.fighters[c.index].seat },
   };
@@ -233,6 +266,7 @@ export function castCombat(
     !Number.isInteger(rank) ||
     !ranks[rank - 1] ||
     !target ||
+    target.dead ||
     (ward
       ? target.id !== actor.id
       : heal
@@ -290,4 +324,83 @@ export function enemyAttack(c: Combat, r = Math.random): Combat {
     .sort((a, b) => a.hp - b.hp)[0];
   if (!target) throw Error("Nessun bersaglio");
   return attackCombat(c, actor.id, target.id, r);
+}
+
+export function condition(f: Fighter) {
+  if (f.dead) return " · morto";
+  if (f.dying)
+    return (
+      " · salvezze " +
+      f.dying.successes +
+      "/3 · fallimenti " +
+      f.dying.failures +
+      "/3"
+    );
+  if (f.seat !== null && !f.hp) return " · fuori combattimento";
+  return f.temp ? " · " + f.temp + " PF temporanei" : "";
+}
+export function aidCombat(
+  c: Combat,
+  sheet: Sheet,
+  level: number,
+  targetId: string | undefined,
+  physical: number[] | undefined,
+  r = Math.random,
+): Combat {
+  const actor = c.fighters[c.index];
+  if (
+    !c.saves ||
+    c.status !== "active" ||
+    actor.seat === null ||
+    actor.dead ||
+    c.extra
+  )
+    throw Error("Azione non disponibile");
+  const save = targetId === undefined;
+  const target = save ? actor : c.fighters.find((f) => f.id === targetId);
+  if (!target?.dying || (!save && !actor.hp))
+    throw Error("Nessuna salvezza in corso");
+  const [d] = throwDice([20], physical, sheet.dice === "physical", r);
+  const state = { ...target.dying };
+  let text = actor.name;
+  let rescued = false;
+  if (save) {
+    text += " · salvezza contro morte · d20 " + d;
+    if (d === 20) rescued = true;
+    else if (d >= 10) state.successes++;
+    else state.failures += d === 1 ? 2 : 1;
+  } else {
+    const bonus = checkBonus(sheet, true, 4, { skill: "Medicina" }, level);
+    text +=
+      " soccorre " +
+      target.name +
+      " · Medicina " +
+      (d + bonus) +
+      " contro CD 10";
+    if (d + bonus >= 10) state.successes = 3;
+  }
+  const dead = state.failures >= 3,
+    stable = state.successes >= 3;
+  const next = {
+    ...target,
+    dead,
+    dying: dead || stable || rescued ? undefined : state,
+  };
+  text += dead
+    ? " · morto"
+    : stable
+      ? " · stabile"
+      : rescued
+        ? " · riprende conoscenza con 1 PF"
+        : condition(next);
+  return finish(
+    { ...c, fighters: c.fighters.map((f) => (f.id === target.id ? next : f)) },
+    next,
+    rescued ? 1 : 0,
+    text,
+    [d],
+    [20],
+    false,
+    rescued,
+  );
 }

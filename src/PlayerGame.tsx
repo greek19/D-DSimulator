@@ -1,3 +1,4 @@
+import { condition } from "./combat.ts";
 import { Track, Improve } from "./Progress";
 import { levelOf } from "./progression.ts";
 import { useState } from "react";
@@ -67,7 +68,8 @@ export function PlayerGame({
   const combat = v.combat,
     actor = combat?.fighters[combat.index],
     turn = actor ? actor.seat === access.seat : v.myTurn;
-  const available = !v.paused && !v.ended && !connectionError && !busy;
+  const dead = !!v.dead?.[access.seat];
+  const available = !dead && !v.paused && !v.ended && !connectionError && !busy;
   const canAct = available && turn && (!combat || combat.status === "active");
   const enemies =
       combat?.fighters.filter((f) => f.seat === null && f.hp > 0) ?? [],
@@ -87,7 +89,9 @@ export function PlayerGame({
     ward && actor
       ? [actor]
       : healing
-        ? combat?.fighters.filter((f) => f.seat !== null && f.hp < f.maxHp)
+        ? combat?.fighters.filter(
+            (f) => f.seat !== null && !f.dead && f.hp < f.maxHp,
+          )
         : enemies;
   const twice = pending?.mode && pending.mode !== "normale";
   async function send(command: PlayerCommand) {
@@ -105,6 +109,8 @@ export function PlayerGame({
       if (
         command.type === "attack" ||
         command.type === "cast" ||
+        command.type === "deathSave" ||
+        command.type === "stabilize" ||
         command.type === "roll"
       ) {
         const rr = next.lastRoll,
@@ -190,7 +196,13 @@ export function PlayerGame({
           {error}
         </p>
       )}
-      {v.five && !combat && !v.ended && (
+      {dead && (
+        <p role="status">
+          Il tuo personaggio è morto. Il master può rettificare i PF dopo lo
+          scontro.
+        </p>
+      )}
+      {v.five && !combat && !v.ended && !dead && (
         <Improve
           key={s.boosts?.length ?? 0}
           scores={stats.scores}
@@ -213,10 +225,33 @@ export function PlayerGame({
             <p key={f.id}>
               {f.name} · PF {f.hp}/{f.maxHp} · CA {f.ac} · iniziativa{" "}
               {f.initiative}
+              {condition(f)}
             </p>
           ))}
           {turn && !!combat.extra && <p>Attacchi rimanenti · {combat.extra}</p>}
-          {turn && combat.status === "active" && (
+          {turn && actor?.dying && combat.status === "active" && (
+            <form
+              key={"save" + v.revision}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send({
+                  type: "deathSave",
+                  physical: manual ? values(e.currentTarget) : undefined,
+                });
+              }}
+            >
+              <fieldset disabled={!canAct || animating}>
+                <p>
+                  A zero PF tira il d20. Da 10 in su segni un successo. Tre
+                  successi ti stabilizzano, tre fallimenti causano la morte. Con
+                  1 segna due fallimenti. Con 20 recuperi un PF e puoi agire.
+                </p>
+                {manual && <Physical sides={[20]} />}
+                <button className="gold">Salvezza contro morte</button>
+              </fieldset>
+            </form>
+          )}
+          {turn && !!actor?.hp && combat.status === "active" && (
             <>
               <form
                 key={"attack" + v.revision}
@@ -267,6 +302,36 @@ export function PlayerGame({
                   <button className="gold">Attacca</button>
                 </fieldset>
               </form>
+              {!combat.extra && combat.fighters.some((f) => f.dying) && (
+                <form
+                  key={"aid" + v.revision}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void send({
+                      type: "stabilize",
+                      target: String(new FormData(e.currentTarget).get("ally")),
+                      physical: manual ? values(e.currentTarget) : undefined,
+                    });
+                  }}
+                >
+                  <fieldset disabled={!canAct || animating}>
+                    <label>
+                      Soccorri un alleato
+                      <select name="ally">
+                        {combat.fighters
+                          .filter((f) => f.dying)
+                          .map((f) => (
+                            <option key={f.id} value={f.id}>
+                              {f.name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    {manual && <Physical sides={[20]} />}
+                    <button>Stabilizza · Medicina CD 10</button>
+                  </fieldset>
+                </form>
+              )}
               {!combat.extra && stats.spell && !!spellTargets?.length && (
                 <form
                   key={"spell" + v.revision}

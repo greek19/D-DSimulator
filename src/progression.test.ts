@@ -148,3 +148,92 @@ test("fighter extra attacks use a single turn, pact slots refresh on a short res
   w = host(host(w, { type: "endCombat" }), { type: "rest", kind: "short" });
   assert.equal(playerView(w, 0).slots, 1);
 });
+
+function down() {
+  let p = host(game(), { type: "correct", seat: 0, hp: 1, reason: "Prova" });
+  p = play(fight(p), { type: "attack", target: "e0", physical: [1] });
+  return host(p, { type: "enemyAttack" });
+}
+test("a lone fallen character keeps saving, a natural 20 restores the same turn", () => {
+  const p = down();
+  assert.equal(p.health![0], 0);
+  assert.equal(p.combat?.status, "active");
+  assert.throws(() => host(p, { type: "endCombat" }));
+  assert.throws(() => play(p, { type: "attack", target: "e0", physical: [1] }));
+  assert.throws(() => play(p, { type: "deathSave", physical: [0] }));
+  const q = play(p, { type: "deathSave", physical: [20] });
+  assert.equal(q.health![0], 1);
+  assert.equal(q.combat?.index, p.combat?.index);
+  assert.equal(q.combat?.fighters[0].dying, undefined);
+  assert.throws(() => play(q, { type: "deathSave", physical: [10] }));
+});
+test("failed saves survive checkpoint, natural one counts twice and rest cannot resurrect", () => {
+  let p = play(down(), { type: "deathSave", physical: [1] });
+  assert.equal(p.combat?.fighters[0].dying?.failures, 2);
+  p = host(JSON.parse(JSON.stringify(host(p, { type: "checkpoint" }))), {
+    type: "resume",
+  });
+  p = play(p, { type: "deathSave", physical: [9] });
+  assert.equal(p.combat?.status, "defeat");
+  p = host(host(p, { type: "endCombat" }), { type: "rest", kind: "long" });
+  assert.equal(p.health![0], 0);
+  assert.equal(playerView(p, 0).dead?.[0], true);
+  assert.throws(() => play(p, { type: "intent", text: "Ciao" }));
+  p = host(p, { type: "correct", seat: 0, hp: 1, reason: "Ritorno" });
+  assert.equal(p.dead?.[0], false);
+});
+test("three successes stabilize without restoring hit points", () => {
+  let p = down();
+  for (const d of [10, 11, 15])
+    p = play(p, { type: "deathSave", physical: [d] });
+  assert.equal(p.combat?.status, "defeat");
+  assert.equal(p.health![0], 0);
+  assert.equal(p.combat!.fighters[0].dying, undefined);
+  assert.ok(!p.dead?.[0]);
+});
+test("medicine stabilizes an ally, not an enemy, and healing clears death saves", () => {
+  const p = down(),
+    ally = {
+      ...p.sheets[0],
+      characterName: "Ivo",
+      className: "Chierico" as const,
+    };
+  const add = {
+    ...p.combat!.fighters[0],
+    hp: 5,
+    dying: undefined,
+    seat: 1,
+    id: "p1",
+    name: "Ivo",
+  };
+  const party = {
+    ...p,
+    sheets: [...p.sheets, ally],
+    pools: [[], [2]],
+    combat: { ...p.combat!, fighters: [...p.combat!.fighters, add], index: 2 },
+  };
+  const help = (a: PlayerCommand) => playerCommand(party, 1, p.revision, a);
+  assert.throws(() =>
+    help({ type: "stabilize", target: "e0", physical: [20] }),
+  );
+  const q = help({ type: "stabilize", target: "p0", physical: [18] });
+  assert.equal(q.combat?.fighters[0].dying, undefined);
+  assert.equal(q.health![0], 0);
+  const revived = help({ type: "cast", rank: 1, target: "p0", physical: [6] });
+  assert.equal(revived.combat?.fighters[0].dying, undefined);
+  assert.ok(revived.health![0] > 0);
+});
+test("massive damage bypasses saves, simplified mode still uses KO", () => {
+  for (const simple of [true, false]) {
+    let p = host(game("Mago", !simple), {
+      type: "correct",
+      seat: 0,
+      hp: 1,
+      reason: "Prova",
+    });
+    p = play(fight(p), { type: "attack", target: "e0", physical: [1] });
+    p = hostCommand(p, p.revision, { type: "enemyAttack" }, () => 0.99);
+    assert.equal(p.combat?.status, "defeat");
+    assert.equal(p.dead?.[0], !simple);
+  }
+});

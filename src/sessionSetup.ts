@@ -27,6 +27,7 @@ export type Table = {
   party?: HostAccess;
   revision?: number;
   health?: number[];
+  dead?: boolean[];
   maxHealth?: number[];
   rested?: boolean;
   combat?: HostView["combat"];
@@ -75,6 +76,7 @@ export function syncParty(t: Table, access: HostAccess, view: HostView): Table {
     dmWork: view.dmWork,
     combat: view.combat,
     health: view.health,
+    dead: view.dead,
     maxHealth: view.maxHealth,
     rested: view.rested,
   };
@@ -140,6 +142,7 @@ export function restoreTable(raw: string | null): Table {
             dmWork: data.dmWork,
             combat: data.combat,
             health: data.health,
+            dead: data.dead,
             maxHealth: data.maxHealth,
             rested: data.rested,
           }

@@ -264,3 +264,11 @@ Ripresa da 24afd78 su richiesta dell’utente. Scelte tecniche per il tavolo 5e 
 Salvataggio del motore su GitHub in 4f5b40d. In src/Progress.tsx, Controls.tsx, PlayerGame.tsx, Setup.tsx e DMPanel.tsx il master assegna i PE, ogni personaggio sceglie gli aumenti disponibili e il livello entra nel contesto della narrazione. I salvataggi non validi vengono scartati da sessionSetup.ts. Il collaudo ha rilevato che il master locale poteva rimanere indietro di una revisione dopo una modifica in scheda. Lobby.tsx e main.tsx ora riallineano la plancia alla conferma.
 
 Aggiornati i README e l’attribuzione SRD. Migrazione classes.sql applicata al progetto dedicato dopo aver confrontato la funzione precedente. verify-classes.sql ha controllato le dodici classi, i privilegi, il rifiuto della classe inesistente e il filtro dei dati privati con rollback. dd-table v11 attiva con controllo JWT. 82 test Node, build e flusso locale in Chromium e WebKit superati, inclusi avanzamento a livello 5, aumento COS e ripresa in combattimento. Prossime verifiche sul sito pubblico e sulle regole a zero PF.
+
+### R16, R17, R20, R21 · salvezze e soccorso
+
+Il rilascio e866844 ha superato CI 49929154325 e Pages 49929151691. File online identici alla build. La prova Chromium con backend reale ha verificato la scheda Druido, i PE, l’aumento individuale, la perdita di una conferma e il passaggio a un secondo tablet simulato.
+
+Per gli incontri rapidi 5e, src/combat.ts, party.ts, sessionSetup.ts, Controls.tsx e PlayerGame.tsx distinguono svenimento, salvezze, stabilizzazione, cure e morte. Chi è già a zero all’avvio è considerato stabile. I nemici scelgono bersagli coscienti. Se restano solo i tiri salvezza, l’iniziativa scorre tra i personaggi che devono ancora tirare. Le decisioni di ritorno in vita sono del master e richiedono una rettifica motivata. I combattimenti già iniziati con il motore precedente conservano il comportamento originario.
+
+Verificati 87 test Node in totale con casi in src/progression.test.ts, build, controllo Deno e prove di tests/table.cjs in Chromium e WebKit. Il test locale riproduce la caduta del personaggio, la ricarica e il recupero con un 20 fisico. Prossimo passo, preparare il controllo della voce sul dispositivo, poi distribuire il motore e verificare il sito. Il limite di 20 nuove stanze in un’ora resta attivo anche per i test.

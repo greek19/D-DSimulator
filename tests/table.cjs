@@ -285,6 +285,47 @@ async function run() {
     await width(p);
     // Exercise the UI contract, without sending any code to an external provider.
     if (!remote && !live) {
+      const rescue = await page(1024, 768);
+      await rescue.addInitScript(() => {
+        Math.random = () => 0.5;
+      });
+      await rescue.goto(base);
+      await click(rescue, "D&D 5e");
+      await click(rescue, "Fisici");
+      await rescue.getByLabel("Numero di giocatori").selectOption("1");
+      await button(rescue, "Apri lobby →");
+      await button(rescue, "Continua senza lobby (prova locale)");
+      await button(rescue, "Genera e avvia la partita");
+      await click(rescue, "Combattimento e riposo");
+      await rescue.getByLabel("PF attuali").fill("1");
+      await rescue.getByLabel("Motivo rettifica").fill("Prova di recupero");
+      await button(rescue, "Correggi PF");
+      await rescue
+        .getByText(/Rettifica · .* · 1 PF/)
+        .first()
+        .waitFor();
+      await button(rescue, "Avvia incontro");
+      await button(rescue, "Scheda di turno");
+      await rescue.getByLabel("Attacco · d20").fill("1");
+      await button(rescue, "Attacca");
+      await rescue.locator("dialog output").waitFor();
+      await button(rescue, "Torna alla mappa");
+      await button(rescue, "Attacco nemico");
+      await rescue
+        .getByText(/salvezze 0\/3/)
+        .first()
+        .waitFor();
+      await rescue.reload();
+      await button(rescue, "Scheda di turno");
+      await rescue.locator("dialog input[name=face]").fill("20");
+      await button(rescue, "Salvezza contro morte");
+      await rescue
+        .locator("dialog output")
+        .filter({ hasText: "riprende conoscenza" })
+        .waitFor();
+      await rescue.getByLabel("Attacco · d20").waitFor();
+      await rescue.close();
+      console.log("PASS physical death save and resumption");
       const fixture = await page(1024, 768);
       const testCode = "synthetic-form-value-for-the-test-only";
       const calls = [];

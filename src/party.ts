@@ -1,6 +1,7 @@
 import { apply, start, type Action, type Session } from "./game.ts";
 import {
   startCombat,
+  aidCombat,
   attackCombat,
   castCombat,
   enemyAttack,
@@ -48,6 +49,7 @@ export type PartyState = {
   dmWork?: DMWork;
   combat?: Combat;
   health?: number[];
+  dead?: boolean[];
   maxHealth?: number[];
   rested?: boolean;
   slots?: number[];
@@ -73,6 +75,7 @@ export type PlayerView = {
   dmWork?: DMWork;
   combat?: Combat;
   health?: number[];
+  dead?: boolean[];
   maxHealth?: number[];
   rested?: boolean;
   five: boolean;
@@ -109,6 +112,8 @@ export type PlayerCommand =
       physical?: number[];
       rank?: number;
     }
+  | { type: "deathSave"; physical?: number[] }
+  | { type: "stabilize"; target: string; physical?: number[] }
   | { type: "improve"; pair: [number, number] }
   | { type: "intent"; text: string }
   | {
@@ -215,6 +220,7 @@ export function playerView(p: PartyState, seat: number): PlayerView {
     dmWork: p.dmWork,
     combat: p.combat,
     health: p.health ?? limits(p),
+    dead: p.dead,
     maxHealth: p.maxHealth ?? limits(p),
     rested: p.rested,
     five: five(p),
@@ -238,12 +244,17 @@ function resolveCombat(p: PartyState, c: Combat, close = false) {
   const health = limits(p).map(
     (max, i) => c.fighters.find((f) => f.seat === i)?.hp ?? max,
   );
+  if (close && c.fighters.some((f) => f.dying))
+    throw Error(
+      "Risolvi le salvezze contro morte prima di chiudere lo scontro",
+    );
   const msg = close
     ? "Fine incontro · " +
       { active: "ritirata", victory: "vittoria", defeat: "sconfitta" }[c.status]
     : c.log[0];
   return update(p, {
     combat: close ? undefined : c,
+    dead: p.sheets.map((_, i) => !!c.fighters.find((f) => f.seat === i)?.dead),
     health,
     session: note(p.session, msg),
   });
@@ -264,6 +275,7 @@ function story(
       : p.session;
   const e = effect(a.effect);
   if (a.check !== null) {
+    if (p.dead?.[seat]) throw Error("Cambia personaggio prima della prova");
     if (p.dmWork?.outcome !== undefined || e)
       throw Error("Esito già determinato");
     const { ability, dc, reason, mode, skill, save } = a.check;
@@ -338,6 +350,7 @@ function story(
           five(p),
           undefined,
           level(p),
+          p.dead,
         );
         session = note(session, "Inizia il combattimento");
         break;
@@ -401,6 +414,7 @@ export function hostCommand(
     )
       throw Error("Correzione PF non valida. Chiudi prima l’incontro.");
     return update(p, {
+      dead: p.dead?.map((dead, i) => (i === a.seat && a.hp > 0 ? false : dead)),
       health: (p.health ?? max).map((n, i) => (i === a.seat ? a.hp : n)),
       session: note(
         p.session,
@@ -429,6 +443,7 @@ export function hostCommand(
       lvl = level(p);
     const health = max.map((n, i) => {
       const hp = p.health?.[i] ?? n;
+      if (p.dead?.[i]) return 0;
       if (long) {
         used[i] = Math.max(0, used[i] - Math.max(1, Math.floor(lvl / 2)));
         return n;
@@ -477,6 +492,7 @@ export function hostCommand(
         five(p),
         undefined,
         level(p),
+        p.dead,
       ),
       session: note(p.session, "Inizia il combattimento"),
     });
@@ -533,6 +549,8 @@ export function playerCommand(
   if (p.paused) throw Error("Sessione in pausa");
   const sheet = p.sheets[seat];
   if (!Number.isInteger(seat) || !sheet) throw Error("Posto non valido");
+  if (p.dead?.[seat])
+    throw Error("Il personaggio è morto. Serve una decisione del master.");
   if (a.type === "improve") {
     const st = stats(p, sheet);
     if (
@@ -577,6 +595,21 @@ export function playerCommand(
   if (p.combat) {
     const actor = p.combat.fighters[p.combat.index];
     if (actor.seat !== seat) throw Error("Non è il tuo turno di combattimento");
+    if (a.type === "deathSave" || a.type === "stabilize") {
+      if (a.type === "stabilize" && typeof a.target !== "string")
+        throw Error("Bersaglio non valido");
+      return resolveCombat(
+        p,
+        aidCombat(
+          p.combat,
+          sheet,
+          level(p),
+          a.type === "deathSave" ? undefined : a.target,
+          a.physical,
+          random,
+        ),
+      );
+    }
     if (a.type === "attack")
       return resolveCombat(
         p,
