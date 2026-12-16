@@ -1,23 +1,35 @@
-import { LocalLobby, type LobbyTransport, type HostAccess, type PlayerAccess, type LobbySnapshot, type Sheet, validateSheet } from './lobby.ts';
+import { LocalLobby, type HostAccess, type PlayerAccess, type LobbySnapshot, type Sheet, validateSheet } from './lobby.ts';
+import type { Session } from './game.ts';
+import type { HostView, PlayerView, HostCommand, PlayerCommand } from './party.ts';
+import {backendUrl,backendAnonKey} from './backendConfig.ts';
 const env = (import.meta as ImportMeta & {env?:Record<string,string|undefined>}).env;
-const endpoint=env?.VITE_SUPABASE_URL?.replace(/\/$/,'');
-const publicKey=env?.VITE_SUPABASE_ANON_KEY;
-export const remoteAvailable=!!endpoint&&endpoint.startsWith('https://')&&!!publicKey;
-export class RemoteLobby implements LobbyTransport {
+const endpoint=(env?.VITE_SUPABASE_URL||backendUrl).replace(/\/$/,'');
+const publicKey=env?.VITE_SUPABASE_ANON_KEY||backendAnonKey;
+export const remoteAvailable=endpoint.startsWith('https://')&&!!publicKey;
+export const pollDelay=(mode:'local'|'remote',failed=false)=>failed?10000:mode==='remote'?3000:700;
+export class RemoteLobby {
   private readonly url:string;private readonly key:string;
   constructor(url:string,key:string){this.url=url;this.key=key;}
-  private async rpc<T>(name:string,body:Record<string,unknown>):Promise<T>{
-    const response=await fetch(this.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json',apikey:this.key,Authorization:'Bearer '+this.key},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
-    if(!response.ok)throw Error('Lobby remota non disponibile o invito non valido ('+response.status+').');
-    return await response.json() as T;
+  private async rpc<T>(op:string,body:Record<string,unknown>):Promise<T>{
+    const response=await fetch(this.url+'/functions/v1/dd-table',{method:'POST',headers:{'Content-Type':'application/json',apikey:this.key,Authorization:'Bearer '+this.key},body:JSON.stringify({op,...body}),signal:AbortSignal.timeout(12000)});
+    const result=await response.json().catch(()=>null);
+    if(!response.ok)throw Error(typeof result?.error==='string'?result.error:'Backend remoto non disponibile ('+response.status+').');
+    return result as T;
   }
-  create(a:HostAccess,names:string[]){return this.rpc<LobbySnapshot>('dd_lobby_create',{p_id:a.id,p_secret:a.secret,p_invites:a.invites,p_names:names});}
-  host(a:HostAccess){return this.rpc<LobbySnapshot>('dd_lobby_host',{p_id:a.id,p_secret:a.secret});}
-  player(a:PlayerAccess){return this.rpc<Sheet>('dd_lobby_player',{p_id:a.id,p_seat:a.seat,p_token:a.token});}
-  save(a:PlayerAccess,sheet:Sheet){return this.rpc<Sheet>('dd_lobby_save',{p_id:a.id,p_seat:a.seat,p_token:a.token,p_sheet:validateSheet(sheet)});}
+  private h(a:HostAccess){return {id:a.id,secret:a.secret};}
+  private p(a:PlayerAccess){return {id:a.id,seat:a.seat,token:a.token};}
+  create(a:HostAccess,names:string[]){return this.rpc<LobbySnapshot>('create',{...this.h(a),invites:a.invites,names});}
+  host(a:HostAccess){return this.rpc<LobbySnapshot>('host',this.h(a));}
+  player(a:PlayerAccess){return this.rpc<Sheet>('player',this.p(a));}
+  save(a:PlayerAccess,sheet:Sheet){return this.rpc<Sheet>('save',{...this.p(a),sheet:validateSheet(sheet)});}
+  startGame(a:HostAccess,session:Session){return this.rpc<HostView>('startGame',{...this.h(a),session});}
+  hostGame(a:HostAccess){return this.rpc<HostView>('hostGame',this.h(a));}
+  playerGame(a:PlayerAccess){return this.rpc<PlayerView|null>('playerGame',this.p(a));}
+  sendHost(a:HostAccess,revision:number,command:HostCommand){return this.rpc<HostView>('sendHost',{...this.h(a),revision,command});}
+  sendPlayer(a:PlayerAccess,revision:number,command:PlayerCommand){return this.rpc<PlayerView>('sendPlayer',{...this.p(a),revision,command});}
 }
-export function transport(mode:'local'|'remote'):LobbyTransport{
+export function transport(mode:'local'|'remote'):LocalLobby|RemoteLobby{
   if(mode==='local')return new LocalLobby(localStorage);
   if(!remoteAvailable)throw Error('Backend remoto non configurato in questa build.');
-  return new RemoteLobby(endpoint!,publicKey!);
+  return new RemoteLobby(endpoint,publicKey);
 }
