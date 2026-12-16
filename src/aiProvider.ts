@@ -4,7 +4,7 @@ const str={type:'string'};
 const schema={type:'object',additionalProperties:false,required:['title','goal','opening','masterNotes','zones'],properties:{
   title:str,goal:str,opening:str,masterNotes:str,zones:{type:'array',items:{type:'object',additionalProperties:false,required:['name','description','parent'],properties:{name:str,description:str,parent:{type:'integer'}}}}
 }};
-export class ProviderError extends Error {constructor(message:string,public status:number){super(message);}}
+export class ProviderError extends Error {readonly status:number;constructor(message:string,status:number){super(message);this.status=status;}}
 export async function generateWithGroq(input:CampaignSettings,key:string,request:typeof fetch=fetch,signal?:AbortSignal):Promise<GeneratedCampaign>{
   const s=validateSettings(input);
   // Character names are not required for generating the setting; do not send them to the provider.
