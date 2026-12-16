@@ -15,6 +15,7 @@ import {
   type CheckOptions,
 } from "./rules.ts";
 import { effect, memoryToken, type Effect } from "./effects.ts";
+import { levelOf, thresholds, refillOnLevel } from "./progression.ts";
 import { position } from "./atlas.ts";
 import type { Sheet } from "./lobby.ts";
 
@@ -50,8 +51,10 @@ export type PartyState = {
   maxHealth?: number[];
   rested?: boolean;
   slots?: number[];
+  pools?: number[][];
+  spent?: number[];
 };
-export type HostView = Omit<PartyState, "sheets" | "slots">;
+export type HostView = Omit<PartyState, "sheets" | "slots" | "pools" | "spent">;
 export type PlayerView = {
   revision: number;
   title: string;
@@ -74,6 +77,9 @@ export type PlayerView = {
   rested?: boolean;
   five: boolean;
   slots: number;
+  ranks?: number[];
+  xp?: number;
+  diceLeft?: number;
   cell: number;
   quests: Session["quests"];
 };
@@ -85,6 +91,7 @@ export type Story = {
 };
 export type HostCommand =
   | Action
+  | { type: "award"; amount: number; reason: string }
   | { type: "rest"; kind: "short" | "long" }
   | { type: "startCombat"; enemies: number }
   | { type: "enemyAttack" }
@@ -96,7 +103,13 @@ export type HostCommand =
   | { type: "resume" }
   | { type: "correct"; seat: number; hp: number; reason: string };
 export type PlayerCommand =
-  | { type: "attack" | "cast"; target: string; physical?: number[] }
+  | {
+      type: "attack" | "cast";
+      target: string;
+      physical?: number[];
+      rank?: number;
+    }
+  | { type: "improve"; pair: [number, number] }
   | { type: "intent"; text: string }
   | {
       type: "roll";
@@ -108,9 +121,41 @@ export type PlayerCommand =
   | { type: "walk"; cell: number }
   | { type: "equipment"; inventory: string; dice: Sheet["dice"] };
 const five = (p: PartyState) => p.session.rules === "5e";
-const limits = (p: PartyState) => p.sheets.map((s) => profile(s, five(p)).hp);
-const magic = (p: PartyState) =>
-  p.slots ?? p.sheets.map((s) => profile(s, five(p)).slots);
+const level = (p: PartyState) => (five(p) ? levelOf(p.session.xp) : 1);
+const stats = (p: PartyState, s: Sheet) => profile(s, five(p), level(p));
+const limits = (p: PartyState) => p.sheets.map((s) => stats(p, s).hp);
+const spent = (p: PartyState) =>
+  p.spent ?? p.sheets.map(() => Number(!!p.rested));
+function pools(p: PartyState) {
+  // Before ranks existed, all slots had first rank.
+  return (
+    p.pools ??
+    p.sheets.map((s, i) =>
+      p.slots?.[i]
+        ? [p.slots[i]]
+        : p.slots?.[i] === 0
+          ? stats(p, s).ranks.map(() => 0)
+          : stats(p, s).ranks,
+    )
+  );
+}
+const resources = (pools: number[][]) => ({
+  pools,
+  slots: pools.map((xs) => xs.reduce((a, b) => a + b, 0)),
+});
+function grow(p: PartyState, session: Session, sheets = p.sheets) {
+  const next = { ...p, session, sheets };
+  const maxHealth = limits(next),
+    before = p.maxHealth ?? limits(p);
+  const health = maxHealth.map((max, i) => {
+    const hp = p.health?.[i] ?? before[i];
+    return hp === 0 ? 0 : Math.min(max, hp + max - before[i]);
+  });
+  const ranks = pools(p).map((xs, i) =>
+    refillOnLevel(sheets[i].className, xs, level(p), level(next)),
+  );
+  return update(p, { sheets, session, health, maxHealth, ...resources(ranks) });
+}
 const note = (s: Session, text: string) => apply(s, { type: "note", text });
 function checked(v: unknown, max: number) {
   if (typeof v !== "string" || !v.trim() || v.length > max)
@@ -131,14 +176,20 @@ export function createParty(session: Session, sheets: Sheet[]): PartyState {
     throw Error("I personaggi pronti non corrispondono alla campagna");
   const p = {
     session: structuredClone(session),
-    sheets: structuredClone(sheets),
+    sheets: structuredClone(sheets.map(({ boosts: _, ...s }) => s)),
     paused: false,
     revision: 0,
   };
-  return { ...p, health: limits(p), maxHealth: limits(p), slots: magic(p) };
+  delete p.session.xp;
+  return {
+    ...p,
+    health: limits(p),
+    maxHealth: limits(p),
+    ...resources(pools(p)),
+  };
 }
 export function hostView(p: PartyState): HostView {
-  const { sheets: _, slots: __, ...view } = p;
+  const { sheets: _, slots: __, pools: _r, spent: _d, ...view } = p;
   return structuredClone(view);
 }
 export function playerView(p: PartyState, seat: number): PlayerView {
@@ -167,7 +218,10 @@ export function playerView(p: PartyState, seat: number): PlayerView {
     maxHealth: p.maxHealth ?? limits(p),
     rested: p.rested,
     five: five(p),
-    slots: magic(p)[seat],
+    slots: pools(p)[seat].reduce((a, b) => a + b, 0),
+    ranks: pools(p)[seat],
+    xp: p.session.xp ?? 0,
+    diceLeft: level(p) - spent(p)[seat],
     cell: position(s, seat),
     quests: s.quests,
   });
@@ -213,7 +267,13 @@ function story(
     if (p.dmWork?.outcome !== undefined || e)
       throw Error("Esito già determinato");
     const { ability, dc, reason, mode, skill, save } = a.check;
-    checkBonus(p.sheets[seat], five(p), ability, { mode, skill, save });
+    checkBonus(
+      p.sheets[seat],
+      five(p),
+      ability,
+      { mode, skill, save },
+      level(p),
+    );
     if (!Number.isInteger(dc) || dc < 5 || dc > 30)
       throw Error("CD non valida");
     const pendingCheck = {
@@ -276,6 +336,8 @@ function story(
           random,
           p.health,
           five(p),
+          undefined,
+          level(p),
         );
         session = note(session, "Inizia il combattimento");
         break;
@@ -305,6 +367,28 @@ export function hostCommand(
   if (p.paused) throw Error("Sessione in pausa");
   if (a.type === "checkpoint")
     return update(p, { paused: true, session: apply(p.session, a) });
+  if (a.type === "award") {
+    if (
+      !five(p) ||
+      p.combat ||
+      p.pendingCheck ||
+      p.dmWork ||
+      !Number.isSafeInteger(a.amount) ||
+      a.amount <= 0 ||
+      a.amount > thresholds[19]
+    )
+      throw Error("Avanzamento non disponibile");
+    const xp = Math.min(thresholds[19], (p.session.xp ?? 0) + a.amount);
+    if (p.session.xp === xp) throw Error("Livello massimo già raggiunto");
+    const message =
+      "Gruppo · " +
+      xp +
+      " PE · livello " +
+      levelOf(xp) +
+      " · " +
+      checked(a.reason, 120);
+    return grow(p, note({ ...p.session, xp }, message));
+  }
   if (a.type === "correct") {
     const max = limits(p);
     if (
@@ -337,27 +421,42 @@ export function hostCommand(
       !["short", "long"].includes(a.kind)
     )
       throw Error("Riposo non disponibile");
-    if (a.kind === "short" && p.rested)
+    if (!five(p) && a.kind === "short" && p.rested)
       throw Error("Riposo breve già utilizzato");
     const max = limits(p),
-      long = a.kind === "long";
+      long = a.kind === "long",
+      used = spent(p).slice(),
+      lvl = level(p);
     const health = max.map((n, i) => {
-      if (long) return n;
-      const stats = profile(p.sheets[i], five(p)),
-        gain = five(p)
-          ? Math.max(
-              0,
-              throwDice([stats.hd], undefined, false, random)[0] +
-                mod(stats.scores[2]),
-            )
-          : Math.ceil(n / 2);
-      return Math.min(n, (p.health?.[i] ?? n) + gain);
+      const hp = p.health?.[i] ?? n;
+      if (long) {
+        used[i] = Math.max(0, used[i] - Math.max(1, Math.floor(lvl / 2)));
+        return n;
+      }
+      if (!five(p)) return Math.min(n, hp + Math.ceil(n / 2));
+      if (hp === n || used[i] >= lvl) return hp;
+      const st = stats(p, p.sheets[i]);
+      used[i]++;
+      return Math.min(
+        n,
+        hp +
+          Math.max(
+            0,
+            throwDice([st.hd], undefined, false, random)[0] + mod(st.scores[2]),
+          ),
+      );
     });
+    const refill = pools(p).map((xs, i) =>
+      long || p.sheets[i].className === "Warlock"
+        ? stats(p, p.sheets[i]).ranks
+        : xs,
+    );
     return update(p, {
       health,
       maxHealth: max,
-      slots: long ? p.sheets.map((s) => profile(s, five(p)).slots) : magic(p),
-      rested: !long,
+      ...resources(refill),
+      spent: used,
+      rested: !long && !five(p),
       session: note(
         p.session,
         long
@@ -370,7 +469,15 @@ export function hostCommand(
     if (p.combat || p.pendingCheck || p.dmWork)
       throw Error("Risolvi prima gli eventi in corso");
     return update(p, {
-      combat: startCombat(p.sheets, a.enemies, random, p.health, five(p)),
+      combat: startCombat(
+        p.sheets,
+        a.enemies,
+        random,
+        p.health,
+        five(p),
+        undefined,
+        level(p),
+      ),
       session: note(p.session, "Inizia il combattimento"),
     });
   }
@@ -426,6 +533,31 @@ export function playerCommand(
   if (p.paused) throw Error("Sessione in pausa");
   const sheet = p.sheets[seat];
   if (!Number.isInteger(seat) || !sheet) throw Error("Posto non valido");
+  if (a.type === "improve") {
+    const st = stats(p, sheet);
+    if (
+      !five(p) ||
+      st.improvements < 1 ||
+      p.combat ||
+      p.pendingCheck ||
+      p.dmWork ||
+      !Array.isArray(a.pair) ||
+      a.pair.length !== 2
+    )
+      throw Error("Aumento non disponibile");
+    const next = st.scores.slice();
+    for (const i of a.pair)
+      if (!Number.isInteger(i) || i < 0 || i > 5 || ++next[i] > 20)
+        throw Error("Punteggio massimo 20");
+    const sheets = p.sheets.map((s, i) =>
+      i === seat ? { ...s, boosts: [...(s.boosts ?? []), ...a.pair] } : s,
+    );
+    return grow(
+      p,
+      note(p.session, sheet.characterName + " migliora le caratteristiche"),
+      sheets,
+    );
+  }
   if (a.type === "equipment") {
     if (
       p.combat ||
@@ -458,8 +590,18 @@ export function playerCommand(
         ),
       );
     if (a.type === "cast") {
-      const slots = magic(p);
-      if (!slots[seat]) throw Error("Slot esauriti");
+      const ranks = pools(p),
+        rank =
+          a.rank === undefined
+            ? ranks[seat].findIndex((x) => x > 0) + 1
+            : a.rank;
+      if (
+        !Number.isInteger(rank) ||
+        rank < 1 ||
+        rank > 9 ||
+        !ranks[seat][rank - 1]
+      )
+        throw Error("Slot esauriti");
       const c = castCombat(
         p.combat,
         sheet,
@@ -467,10 +609,16 @@ export function playerCommand(
         five(p),
         a.physical,
         random,
+        rank,
+        level(p),
       );
       return {
         ...resolveCombat(p, c),
-        slots: slots.map((n, i) => (i === seat ? n - 1 : n)),
+        ...resources(
+          ranks.map((xs, i) =>
+            i === seat ? xs.map((n, j) => (j === rank - 1 ? n - 1 : n)) : xs,
+          ),
+        ),
       };
     }
     throw Error("Combattimento in corso");
@@ -512,7 +660,9 @@ export function playerCommand(
   );
   const value = keep(values, pending?.mode);
   const bonus =
-    a.ability === null ? 0 : checkBonus(sheet, five(p), a.ability, pending);
+    a.ability === null
+      ? 0
+      : checkBonus(sheet, five(p), a.ability, pending, level(p));
   const lastRoll: RollResult = {
     seat,
     sides: a.sides,

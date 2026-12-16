@@ -20,6 +20,7 @@ for (const [name, deps] of Object.entries({
       "game",
       "effects",
       "rules",
+      "progression",
       "dice",
       "lobby",
       "party",

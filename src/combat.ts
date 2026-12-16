@@ -12,6 +12,9 @@ export type Fighter = {
   damage: number;
   initiative: number;
   damageBonus?: number;
+  attacks?: number;
+  frost?: number;
+  temp?: number;
 };
 export type Combat = {
   fighters: Fighter[];
@@ -19,6 +22,7 @@ export type Combat = {
   round: number;
   status: "active" | "victory" | "defeat";
   log: string[];
+  extra?: number;
   last?: { values: number[]; sides: number[]; seat: number | null };
 };
 const die = (n: number, r: () => number) => roll(1, n, 0, r).total;
@@ -30,6 +34,7 @@ export function startCombat(
   health?: number[],
   five = false,
   initiative?: number[],
+  level = 1,
 ): Combat {
   if (
     !Number.isInteger(enemyCount) ||
@@ -39,7 +44,7 @@ export function startCombat(
   )
     throw Error("Incontro non valido");
   const fighters: Fighter[] = sheets.map((s, seat) => {
-    const { hp, scores } = profile(s, five),
+    const { hp, scores, prof, ac, attacks } = profile(s, five, level),
       dex = mod(scores[1]),
       bonus = Math.max(mod(scores[0]), dex);
     const init = initiative?.[seat] ?? die(20, r);
@@ -51,8 +56,9 @@ export function startCombat(
       seat,
       hp: Math.max(0, Math.min(hp, health?.[seat] ?? hp)),
       maxHp: hp,
-      ac: 10 + dex,
-      attack: 2 + bonus,
+      ac,
+      attacks,
+      attack: prof + bonus,
       damage: 6,
       damageBonus: five ? bonus : 0,
       initiative: init + dex,
@@ -91,12 +97,23 @@ function finish(
   text: string,
   values: number[],
   sides: number[],
+  attack = false,
 ) {
-  const fighters = c.fighters.map((f) =>
-    f.id === target.id
-      ? { ...f, hp: Math.min(f.maxHp, Math.max(0, f.hp + delta)) }
-      : f,
-  );
+  const actor = c.fighters[c.index];
+  const absorbed = delta < 0 ? Math.min(-delta, target.temp ?? 0) : 0;
+  const reflect = attack && absorbed ? (target.frost ?? 0) : 0;
+  if (absorbed) text += " · assorbiti " + absorbed + " · gelo " + reflect;
+  const fighters = c.fighters.map((f) => {
+    if (f.id === target.id)
+      return {
+        ...f,
+        hp: Math.min(f.maxHp, Math.max(0, f.hp + delta + absorbed)),
+        temp: (f.temp ?? 0) - absorbed,
+      };
+    if (f.id === actor.id && reflect)
+      return { ...f, hp: Math.max(0, f.hp - reflect) };
+    return f;
+  });
   const status: Combat["status"] = !fighters.some(
     (f) => f.seat === null && f.hp > 0,
   )
@@ -106,7 +123,11 @@ function finish(
       : "active";
   let index = c.index,
     round = c.round;
-  if (status === "active") {
+  const extra =
+    attack && status === "active" && fighters[index].hp > 0
+      ? (c.extra ?? actor.attacks ?? 1) - 1
+      : 0;
+  if (status === "active" && !extra) {
     do {
       index = (index + 1) % fighters.length;
       if (index === 0) round++;
@@ -117,6 +138,7 @@ function finish(
     index,
     round,
     status,
+    extra: extra || undefined,
     log: [text, ...c.log].slice(0, 100),
     last: { values, sides, seat: c.fighters[c.index].seat },
   };
@@ -184,6 +206,7 @@ export function attackCombat(
         : "mancato"),
     [d, ...rolls],
     [20, ...sides],
+    true,
   );
 }
 export function castCombat(
@@ -193,26 +216,52 @@ export function castCombat(
   five: boolean,
   physical?: number[],
   r = Math.random,
+  rank = 1,
+  level = 1,
 ) {
   const actor = c.fighters[c.index],
     target = c.fighters.find((f) => f.id === targetId);
-  const { spell, spellMod } = profile(sheet, five),
+  const { spell, spellMod, ranks } = profile(sheet, five, level),
+    ward = spell === "Armatura di Agathys",
     heal = spell === "Cura ferite";
   if (
     c.status !== "active" ||
     actor.seat === null ||
     !spell ||
+    !actor.hp ||
+    c.extra ||
+    !Number.isInteger(rank) ||
+    !ranks[rank - 1] ||
     !target ||
-    (heal
-      ? target.seat === null || target.hp === target.maxHp
-      : target.seat !== null || !target.hp)
+    (ward
+      ? target.id !== actor.id
+      : heal
+        ? target.seat === null || target.hp === target.maxHp
+        : target.seat !== null || !target.hp)
   )
     throw Error("Incantesimo o bersaglio non valido");
-  const sides = heal ? [8] : [4, 4, 4],
+  if (ward) {
+    throwDice([], physical, sheet.dice === "physical", r);
+    const protectedActor = { ...actor, temp: 5 * rank, frost: 5 * rank };
+    return finish(
+      {
+        ...c,
+        fighters: c.fighters.map((f) =>
+          f.id === actor.id ? protectedActor : f,
+        ),
+      },
+      protectedActor,
+      0,
+      actor.name + " · " + spell + " · " + 5 * rank + " PF temporanei",
+      [],
+      [],
+    );
+  }
+  const sides = Array<number>(heal ? rank : 2 + rank).fill(heal ? 8 : 4),
     values = throwDice(sides, physical, sheet.dice === "physical", r);
   const total = Math.max(
     0,
-    values.reduce((sum, n) => sum + n, heal ? spellMod : 3),
+    values.reduce((sum, n) => sum + n, heal ? spellMod : 2 + rank),
   );
   return finish(
     c,

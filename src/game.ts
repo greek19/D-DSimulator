@@ -31,6 +31,7 @@ export type Session = {
   local?: Record<number, { tokens: number[]; seen: number[] }>;
   quests?: { text: string; done: boolean }[];
   chapter?: number;
+  xp?: number;
   memory?: string; // Opaque authenticated ciphertext. Never sent to player views.
 };
 export function generateMap(zones: Zone[]) {

@@ -16,6 +16,12 @@ export const classes = [
   "Chierico",
   "Ranger",
   "Bardo",
+  "Barbaro",
+  "Druido",
+  "Monaco",
+  "Paladino",
+  "Stregone",
+  "Warlock",
 ] as const;
 export const species = [
   "Umano",
@@ -42,6 +48,7 @@ export type Sheet = {
   species: (typeof species)[number];
   background: (typeof backgrounds)[number];
   scores: number[];
+  boosts?: number[]; // Added by a validated in-game command only.
   dice: "digital" | "physical";
   inventory: string;
   ready: boolean;

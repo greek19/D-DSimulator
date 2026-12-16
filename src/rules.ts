@@ -1,4 +1,10 @@
 import type { Sheet } from "./lobby.ts";
+import {
+  proficiency,
+  spellRanks,
+  improvements,
+  attacks,
+} from "./progression.ts";
 import { roll } from "./dice.ts";
 
 export const skillStat: Record<string, number> = {
@@ -26,6 +32,12 @@ export const modes = ["normale", "vantaggio", "svantaggio"] as const;
 export type Mode = (typeof modes)[number];
 export type CheckOptions = { mode?: Mode; skill?: string; save?: boolean };
 const classes = {
+  Barbaro: { hd: 12, saves: [0, 2], trained: ["Atletica", "Sopravvivenza"] },
+  Druido: { hd: 8, saves: [3, 4], trained: ["Natura", "Medicina"] },
+  Monaco: { hd: 8, saves: [0, 1], trained: ["Acrobazia", "Furtività"] },
+  Paladino: { hd: 10, saves: [4, 5], trained: ["Persuasione", "Intuizione"] },
+  Stregone: { hd: 6, saves: [2, 5], trained: ["Arcano", "Persuasione"] },
+  Warlock: { hd: 8, saves: [4, 5], trained: ["Arcano", "Inganno"] },
   Guerriero: { hd: 10, saves: [0, 2], trained: ["Atletica", "Percezione"] },
   Mago: { hd: 6, saves: [3, 4], trained: ["Arcano", "Indagare"] },
   Ladro: {
@@ -53,7 +65,7 @@ const background = {
   Criminale: ["Inganno", "Furtività"],
   Accolito: ["Intuizione", "Religione"],
 };
-// Level-one presets. Subraces: high elf, hill dwarf, lightfoot halfling, rock gnome.
+// Character presets. Subraces: high elf, hill dwarf, lightfoot halfling, rock gnome.
 const bonuses = {
   Umano: [1, 1, 1, 1, 1, 1],
   Elfo: [0, 2, 0, 1, 0, 0],
@@ -63,9 +75,18 @@ const bonuses = {
   Dragonide: [2, 0, 0, 0, 0, 1],
 };
 export const mod = (n: number) => Math.floor((n - 10) / 2);
-export function profile(s: Sheet, five: boolean) {
+export function profile(s: Sheet, five: boolean, level = 1) {
+  if (!five) level = 1;
+  const prof = proficiency(level);
   const c = classes[s.className],
-    scores = s.scores.map((n, i) => n + (five ? bonuses[s.species][i] : 0));
+    scores = s.scores.map(
+      (n, i) =>
+        n +
+        (five
+          ? bonuses[s.species][i] +
+            (s.boosts?.filter((k) => k === i).length ?? 0)
+          : 0),
+    );
   const trained = new Set([
     ...c.trained,
     ...background[s.background],
@@ -73,25 +94,46 @@ export function profile(s: Sheet, five: boolean) {
   ]);
   const count = c.trained.length + 2 + Number(s.species === "Elfo");
   for (const name of skills) if (trained.size < count) trained.add(name);
-  const spell =
-    s.className === "Mago"
-      ? "Dardo incantato"
-      : ["Bardo", "Chierico"].includes(s.className)
-        ? "Cura ferite"
-        : null;
-  const stat = s.className === "Bardo" ? 5 : s.className === "Chierico" ? 4 : 3;
+  const name = s.className;
+  const ranks = spellRanks(name, level);
+  const spell = !ranks.length
+    ? null
+    : name === "Warlock"
+      ? "Armatura di Agathys"
+      : ["Mago", "Stregone"].includes(name)
+        ? "Dardo incantato"
+        : "Cura ferite";
+  const stat =
+    name === "Mago"
+      ? 3
+      : ["Chierico", "Druido", "Ranger"].includes(name)
+        ? 4
+        : 5;
+  const con = mod(scores[2]),
+    dex = mod(scores[1]);
+  const unarmored =
+    name === "Barbaro" ? con : name === "Monaco" ? mod(scores[4]) : 0;
+  const ac = 10 + dex + (five ? Math.max(0, unarmored) : 0);
   return {
+    level,
+    prof,
+    ac,
+    ranks,
+    attacks: five ? attacks(name, level) : 1,
+    improvements: five
+      ? improvements(name, level) - (s.boosts?.length ?? 0) / 2
+      : 0,
     scores,
     hd: c.hd,
-    hp: Math.max(
-      1,
-      c.hd + mod(scores[2]) + Number(five && s.species === "Nano"),
-    ),
+    hp:
+      Math.max(1, c.hd + con) +
+      (level - 1) * Math.max(1, c.hd / 2 + 1 + con) +
+      level * Number(five && s.species === "Nano"),
     saves: c.saves,
     trained: [...trained],
     spell,
     spellMod: mod(scores[stat]),
-    slots: spell ? 2 : 0,
+    slots: ranks.reduce((a, b) => a + b, 0),
   };
 }
 export function checkBonus(
@@ -99,6 +141,7 @@ export function checkBonus(
   five: boolean,
   ability: number,
   options: CheckOptions = {},
+  level = 1,
 ) {
   const { mode = "normale", skill, save } = options;
   if (
@@ -112,14 +155,16 @@ export function checkBonus(
     (save && skill)
   )
     throw Error("Prova non valida");
-  const p = profile(s, five);
+  const p = profile(s, five, level);
   const proficiency =
     five &&
     (save ? p.saves.includes(ability) : skill && p.trained.includes(skill));
   const expert =
     s.className === "Ladro" &&
     (skill === "Furtività" || skill === "Rapidità di mano");
-  return mod(p.scores[ability]) + (proficiency ? (expert ? 4 : 2) : 0);
+  return (
+    mod(p.scores[ability]) + (proficiency ? (expert ? 2 * p.prof : p.prof) : 0)
+  );
 }
 export function throwDice(
   sides: number[],
