@@ -33,6 +33,8 @@ export class RemoteLobby {
     const versioned = ["startGame", "sendHost", "sendPlayer"].includes(op);
     const safeToRepeat =
       versioned || ["host", "hostGame", "player", "playerGame"].includes(op);
+    const active = () =>
+      typeof document === "undefined" || document.visibilityState !== "hidden";
     const requestId = versioned
       ? crypto.randomUUID().replaceAll("-", "")
       : undefined;
@@ -53,6 +55,7 @@ export class RemoteLobby {
         if (
           safeToRepeat &&
           !attempt &&
+          active() &&
           [502, 503, 504].includes(response.status)
         ) {
           await response.body?.cancel();
@@ -60,7 +63,9 @@ export class RemoteLobby {
         }
         result = await response.json();
       } catch {
-        if (!safeToRepeat || attempt) break;
+        // Polling will refresh reads. Restarting a cancelled fetch during a
+        // reload can send a second request from a discarded WebKit document.
+        if (!versioned || attempt || !active()) break;
         continue;
       }
       if (!response.ok)

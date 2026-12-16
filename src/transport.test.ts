@@ -47,3 +47,34 @@ test("gateway retry is bounded and does not repeat lobby creation", async (t) =>
   await assert.rejects(room.create(h, ["Ada", "Leo"]), /Unavailable/);
   assert.equal(count, 3);
 });
+test("an interrupted read waits for polling instead of restarting in the old page", async (t) => {
+  let requests = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    requests++;
+    throw new TypeError("Load request cancelled");
+  });
+  const h = createAccess(2, "remote");
+  await assert.rejects(room.hostGame(h), /Connessione interrotta/);
+  assert.equal(requests, 1);
+});
+test("a hidden document never retransmits during a reload", async (t) => {
+  let requests = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    requests++;
+    if (requests === 1) throw new TypeError("Load request cancelled");
+    return Response.json({ error: "Unavailable" }, { status: 502 });
+  });
+  const h = createAccess(2, "remote");
+  const browser = globalThis as { document?: { visibilityState: string } };
+  browser.document = { visibilityState: "hidden" };
+  try {
+    await assert.rejects(
+      room.sendHost(h, 7, { type: "checkpoint" }),
+      /Connessione interrotta/,
+    );
+    await assert.rejects(room.hostGame(h), /Unavailable/);
+    assert.equal(requests, 2);
+  } finally {
+    delete browser.document;
+  }
+});
