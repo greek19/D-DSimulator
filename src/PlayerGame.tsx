@@ -15,7 +15,8 @@ export function PlayerGame({access,view,update,connectionError}:{access:PlayerAc
   const [animating,setAnimating]=useState(false);
   const s=view.sheet;
   const pending=view.pendingCheck;const dieSides=pending?20:sides;const dieAbility=pending?pending.ability:ability;
-  const canAct=view.myTurn&&!view.paused&&!view.ended&&!connectionError;
+  const combat=view.combat;const combatTurn=!!combat&&combat.status==='active'&&combat.fighters[combat.index].id==='p'+access.seat;
+  const canAct=(combat?combatTurn:view.myTurn)&&!view.paused&&!view.ended&&!connectionError;
   async function send(command:PlayerCommand){
     if(busy||!canAct)return;
     setBusy(true);setError('');
@@ -23,14 +24,15 @@ export function PlayerGame({access,view,update,connectionError}:{access:PlayerAc
       const next=await transport(access.mode).sendPlayer(access,view.revision,command);
       update(next);
       if(command.type==='intent')setIntent('');
-      else if(next.lastRoll){setResult({roll:next.lastRoll,revision:next.revision});setAnimating(next.lastRoll.mode==='digital');setPhysical('');}
+      else if(command.type==='roll'&&next.lastRoll){setResult({roll:next.lastRoll,revision:next.revision});setAnimating(next.lastRoll.mode==='digital');setPhysical('');}
     }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
   }
   return <div className="player-page">
     <header><div><small>✧　PERSONAGGIO · {s.className}</small><h1>{s.characterName}</h1></div></header>
     <article><small>{view.ended?'SESSIONE CONCLUSA':view.paused?'IN PAUSA':view.myTurn?'È IL TUO TURNO':'TURNO DI '+view.active}</small><h2>{view.zone}</h2><p>{view.description}</p><p>{view.title} · {view.goal}</p>{!canAct&&!view.ended&&!view.paused&&!connectionError&&<p>Attendi il tuo turno. Il tablet decide quando passare al prossimo personaggio.</p>}</article>
     {connectionError&&<p role="alert" className="setup-error">{connectionError} · Riconnessione automatica.</p>}
-    {!view.ended&&<><article><h2>Cosa vuoi fare?</h2><p>Descrivi liberamente un'azione. In questa prova il tablet la riceve nel diario; il Dungeon Master può rispondere dal tablet.</p><form onSubmit={e=>{e.preventDefault();void send({type:'intent',text:intent});}}><fieldset disabled={!canAct||busy||!!pending}><textarea aria-label="Azione del personaggio" required rows={3} maxLength={500} value={intent} onChange={e=>setIntent(e.target.value)}/><button className="gold">Invia al tavolo</button></fieldset></form></article>
+    {combat&&<article><h2>Combattimento · round {combat.round}</h2><p>{combat.status==='active'?'Turno di '+combat.fighters[combat.index].name:combat.status==='victory'?'Vittoria':'Sconfitta'}</p>{combat.fighters.map(f=><div key={f.id}><p>{f.name} · PF {f.hp}/{f.maxHp} · CA {f.ac}</p>{f.seat===null&&f.hp>0&&<button disabled={!canAct||busy} onClick={()=>void send({type:'attack',target:f.id})}>Attacca</button>}</div>)}</article>}
+    {!view.ended&&!combat&&<><article><h2>Cosa vuoi fare?</h2><p>Descrivi liberamente un'azione. In questa prova il tablet la riceve nel diario; il Dungeon Master può rispondere dal tablet.</p><form onSubmit={e=>{e.preventDefault();void send({type:'intent',text:intent});}}><fieldset disabled={!canAct||busy||!!pending}><textarea aria-label="Azione del personaggio" required rows={3} maxLength={500} value={intent} onChange={e=>setIntent(e.target.value)}/><button className="gold">Invia al tavolo</button></fieldset></form></article>
     <article><h2>Dadi · {s.dice==='digital'?'digitali':'fisici'}</h2><form onSubmit={e=>{e.preventDefault();void send({type:'roll',sides:dieSides,ability:dieAbility,...(s.dice==='physical'?{physical:Number(physical)}:{})});}}><fieldset disabled={!canAct||busy||animating}>
       {pending&&<p><b>Prova richiesta: {abilities[pending.ability]} · CD {pending.dc}</b> · {pending.reason}</p>}<nav>{[4,6,8,10,12,20].map(n=><button type="button" key={n} disabled={!!pending} className={dieSides===n?'gold':''} onClick={()=>{setSides(n);setPhysical('');}}>d{n}</button>)}</nav>
       <label>Caratteristica<select disabled={!!pending} value={dieAbility??''} onChange={e=>setAbility(e.target.value===''?null:Number(e.target.value))}><option value="">Tiro libero (nessun bonus)</option>{abilities.map((a,i)=><option key={a} value={i}>{a} ({modifier(s.scores[i])>=0?'+':''}{modifier(s.scores[i])})</option>)}</select></label>
