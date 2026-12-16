@@ -1,5 +1,6 @@
 import { validateSettings } from './campaignGenerator.ts';
 import { generateWithGroq,ProviderError } from './aiProvider.ts';
+import {narrate,validateDM} from './dm.ts';
 const origin='https://greek19.github.io';
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store','Vary':'Origin'};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
@@ -21,9 +22,10 @@ Deno.serve(async(req:Request)=>{
   const key=Deno.env.get('GROQ_API_KEY'),code=Deno.env.get('DD_AI_ACCESS_CODE');
   if(!key||!code||code.length<24)return reply({error:'AI non configurata. Usa l’avventura senza AI.'},503);
   try{
-    const raw=await req.text();if(raw.length>10000)return reply({error:'Richiesta troppo grande'},413);
+    const raw=await req.text();if(raw.length>30000)return reply({error:'Richiesta troppo grande'},413);
     const body=JSON.parse(raw);
     if(typeof body?.accessCode!=='string'||body.accessCode.length>200||!await equal(body.accessCode,code))return reply({error:'Codice AI non valido'},403);
+    if(body.op==='narrate'){const input=validateDM(body.context);await reserve();return reply(await narrate(input,key));}
     const s=validateSettings(body.settings);
     await reserve();
     const generated=await generateWithGroq(s,key);
