@@ -203,3 +203,21 @@ dialog {
     font-size: 16px;
   }
 }
+
+/* Tablet-first configuration */
+.setup-hero { padding: clamp(20px, 4vw, 42px); background: linear-gradient(125deg,#203f3d,#12262c); border-color:#8b7956; }
+.setup-hero h2 { font-size: clamp(30px, 4vw, 44px); }
+.choice-group { margin: 0 0 20px; }
+.choice-group legend { font-weight: 700; color:#efc685; margin-bottom:8px; }
+.choice-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:10px; }
+article .choice { display:flex; gap:10px; align-items:flex-start; margin:0; padding:14px; background:#183338; border:1px solid #42605f; border-radius:12px; cursor:pointer; }
+.choice.selected { border-color:#efc685; background:#30423b; }
+.choice input[type=radio] { display:block; width:auto; margin:4px 0 0; min-height:0; flex-shrink:0; }
+.choice small { display:block; font: 14px/1.45 system-ui; letter-spacing:0; color:#d5e0d9; margin-top:5px; }
+.player-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:0 12px; }
+.setup-next { width:100%; margin-top:8px; }
+.setup-error { color:#ffd0c0; padding:12px; border:1px solid #a96555; border-radius:10px; }
+.session-controls { margin-top:18px; justify-content:flex-start; }
+.table-tip { border-left:3px solid #efc685; padding-left:12px; font-size:15px; }
+summary { cursor:pointer; color:#efc685; }
+@media (max-width:740px) { .setup aside { max-height:none; } }
