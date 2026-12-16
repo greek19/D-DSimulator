@@ -1,3 +1,5 @@
+import type { Session } from './game.ts';
+import { createParty, hostView, playerView, hostCommand, playerCommand, type PartyState, type HostCommand, type PlayerCommand } from './party.ts';
 export const classes = ['Guerriero','Ladro','Mago','Chierico','Ranger','Bardo'] as const;
 export const species = ['Umano','Elfo','Nano','Halfling','Gnome','Dragonide'] as const;
 export const backgrounds = ['Viandante','Artigiano','Studioso','Soldato','Criminale','Accolito'] as const;
@@ -55,7 +57,7 @@ export function readyNames(snapshot:LobbySnapshot):string[] {
   if(names.some(n=>!n)||new Set(names.map(n=>n.toLowerCase())).size!==names.length)throw Error('I personaggi devono avere nomi distinti');
   return names;
 }
-type LocalRoom={secret:string;invites:string[];sheets:Sheet[]};
+type LocalRoom={secret:string;invites:string[];sheets:Sheet[];party?:PartyState};
 export class LocalLobby implements LobbyTransport {
   private readonly storage:Pick<Storage,'getItem'|'setItem'>;
   constructor(storage:Pick<Storage,'getItem'|'setItem'>){this.storage=storage;}
@@ -63,8 +65,22 @@ export class LocalLobby implements LobbyTransport {
   private write(id:string,room:LocalRoom){this.storage.setItem('dd-lobby-'+id,JSON.stringify(room));}
   private snapshot(id:string,r:LocalRoom):LobbySnapshot{return {id,seats:r.sheets.map((s,seat)=>({seat,playerName:s.playerName,characterName:s.characterName,className:s.className,ready:s.ready}))};}
   async create(a:HostAccess,names:string[]){if(a.mode!=='local'||names.length!==a.invites.length||this.storage.getItem('dd-lobby-'+a.id))throw Error('Lobby non valida');const room={secret:a.secret,invites:a.invites,sheets:names.map(defaultSheet)};this.write(a.id,room);return this.snapshot(a.id,room);}
-  async host(a:HostAccess){const r=this.read(a.id);if(a.mode!=='local'||r.secret!==a.secret)throw Error('Accesso host non valido');return this.snapshot(a.id,r);}
+  private authorizedHost(a:HostAccess){const r=this.read(a.id);if(a.mode!=='local'||r.secret!==a.secret)throw Error('Accesso host non valido');return r;}
+  async host(a:HostAccess){return this.snapshot(a.id,this.authorizedHost(a));}
   private authorized(a:PlayerAccess){const r=this.read(a.id);if(a.mode!=='local'||!r.sheets[a.seat]||r.invites[a.seat]!==a.token)throw Error('Invito non valido');return r;}
   async player(a:PlayerAccess){return this.authorized(a).sheets[a.seat];}
-  async save(a:PlayerAccess,sheet:Sheet){const r=this.authorized(a);const s=validateSheet(sheet);r.sheets[a.seat]=s;this.write(a.id,r);return s;}
+  // Serialize mutations across browser tabs. In Node, the memory-storage tests are synchronous.
+  private async locked<T>(id:string,fn:()=>T):Promise<T>{
+    if(typeof window!=='undefined'){
+      if(!navigator.locks)throw Error('Questo browser non supporta la sincronizzazione sicura tra schede.');
+      return navigator.locks.request('dd-lobby-'+id,fn);
+    }
+    return fn();
+  }
+  async save(a:PlayerAccess,sheet:Sheet){return this.locked(a.id,()=>{const r=this.authorized(a);if(r.party)throw Error('Partita avviata: scheda iniziale bloccata');const s=validateSheet(sheet);r.sheets[a.seat]=s;this.write(a.id,r);return s;});}
+  async startGame(a:HostAccess,session:Session){return this.locked(a.id,()=>{const r=this.authorizedHost(a);if(r.party)throw Error('Partita già avviata');r.party=createParty(session,r.sheets.map(validateSheet));this.write(a.id,r);return hostView(r.party);});}
+  async hostGame(a:HostAccess){const r=this.authorizedHost(a);if(!r.party)throw Error('Partita non ancora avviata');return hostView(r.party);}
+  async playerGame(a:PlayerAccess){const r=this.authorized(a);return r.party?playerView(r.party,a.seat):null;}
+  async sendHost(a:HostAccess,revision:number,command:HostCommand){return this.locked(a.id,()=>{const r=this.authorizedHost(a);if(!r.party)throw Error('Partita non ancora avviata');r.party=hostCommand(r.party,revision,command);this.write(a.id,r);return hostView(r.party);});}
+  async sendPlayer(a:PlayerAccess,revision:number,command:PlayerCommand){return this.locked(a.id,()=>{const r=this.authorized(a);if(!r.party)throw Error('Partita non ancora avviata');r.party=playerCommand(r.party,a.seat,revision,command);this.write(a.id,r);return playerView(r.party,a.seat);});}
 }
