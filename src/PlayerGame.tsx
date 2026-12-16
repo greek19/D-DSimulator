@@ -1,0 +1,42 @@
+import { useState } from 'react';
+import { abilities, modifier, LocalLobby, type PlayerAccess } from './lobby.ts';
+import { Die } from './Die';
+import type { PlayerView, PlayerCommand, RollResult } from './party.ts';
+
+export function PlayerGame({access,view,update,connectionError}:{access:PlayerAccess;view:PlayerView;update:(v:PlayerView)=>void;connectionError:string}){
+  const [intent,setIntent]=useState('');
+  const [sides,setSides]=useState(20);
+  const [ability,setAbility]=useState<number|null>(null);
+  const [physical,setPhysical]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [result,setResult]=useState<{roll:RollResult;revision:number}>();
+  const [animating,setAnimating]=useState(false);
+  const s=view.sheet;
+  const canAct=view.myTurn&&!view.paused&&!view.ended&&!connectionError;
+  async function send(command:PlayerCommand){
+    if(busy||!canAct)return;
+    setBusy(true);setError('');
+    try{
+      const next=await new LocalLobby(localStorage).sendPlayer(access,view.revision,command);
+      update(next);
+      if(command.type==='intent')setIntent('');
+      else if(next.lastRoll){setResult({roll:next.lastRoll,revision:next.revision});setAnimating(next.lastRoll.mode==='digital');setPhysical('');}
+    }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
+  }
+  return <div className="player-page">
+    <header><div><small>✧　PERSONAGGIO · {s.className}</small><h1>{s.characterName}</h1></div></header>
+    <article><small>{view.ended?'SESSIONE CONCLUSA':view.paused?'IN PAUSA':view.myTurn?'È IL TUO TURNO':'TURNO DI '+view.active}</small><h2>{view.zone}</h2><p>{view.description}</p><p>{view.title} · {view.goal}</p>{!canAct&&!view.ended&&!view.paused&&!connectionError&&<p>Attendi il tuo turno. Il tablet decide quando passare al prossimo personaggio.</p>}</article>
+    {connectionError&&<p role="alert" className="setup-error">{connectionError} · Riconnessione automatica.</p>}
+    {!view.ended&&<><article><h2>Cosa vuoi fare?</h2><p>Descrivi liberamente un'azione. In questa prova il tablet la riceve nel diario; l'AI non risponde ancora.</p><form onSubmit={e=>{e.preventDefault();void send({type:'intent',text:intent});}}><fieldset disabled={!canAct||busy}><textarea aria-label="Azione del personaggio" required rows={3} maxLength={500} value={intent} onChange={e=>setIntent(e.target.value)}/><button className="gold">Invia al tavolo</button></fieldset></form></article>
+    <article><h2>Dadi · {s.dice==='digital'?'digitali':'fisici'}</h2><form onSubmit={e=>{e.preventDefault();void send({type:'roll',sides,ability,...(s.dice==='physical'?{physical:Number(physical)}:{})});}}><fieldset disabled={!canAct||busy||animating}>
+      <nav>{[4,6,8,10,12,20].map(n=><button type="button" key={n} className={sides===n?'gold':''} onClick={()=>{setSides(n);setPhysical('');}}>d{n}</button>)}</nav>
+      <label>Caratteristica<select value={ability??''} onChange={e=>setAbility(e.target.value===''?null:Number(e.target.value))}><option value="">Tiro libero (nessun bonus)</option>{abilities.map((a,i)=><option key={a} value={i}>{a} ({modifier(s.scores[i])>=0?'+':''}{modifier(s.scores[i])})</option>)}</select></label>
+      {s.dice==='physical'&&<label>Risultato fisico<input required type="number" min="1" max={sides} value={physical} onChange={e=>setPhysical(e.target.value)}/></label>}
+      <button className="gold">{s.dice==='digital'?'Lancia dado':'Registra risultato'}</button>
+    </fieldset></form>{result&&<>{result.roll.mode==='digital'&&<Die key={result.revision} sides={result.roll.sides} value={result.roll.value} done={()=>setAnimating(false)}/>}<output aria-live="polite">{animating?'Lancio…':'Risultato '+result.roll.value+' · bonus '+result.roll.bonus+' · totale '+result.roll.total}</output></>}</article></>}
+    {error&&<p role="alert" className="setup-error">{error}</p>}
+    <article><h2>La tua scheda</h2><p>{s.species} · {s.background}</p><div className="ability-grid">{abilities.map((a,i)=><div key={a}><small>{a}</small><strong>{s.scores[i]}</strong><p>Mod. {modifier(s.scores[i])}</p></div>)}</div><h3>Inventario</h3><p>{s.inventory||'Nessun appunto'}</p><p>La scheda iniziale è bloccata durante questa prova.</p></article>
+    <article><h2>Diario del gruppo</h2>{view.log.map((msg,i)=><p key={i}>{msg}</p>)}</article>
+  </div>;
+}
