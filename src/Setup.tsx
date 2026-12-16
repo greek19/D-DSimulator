@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { campaignPrompt, parseCampaign, type CampaignSettings, type GeneratedCampaign } from './campaignGenerator.ts';
 import { resizePlayers } from './sessionSetup.ts';
 import { LobbyStep } from './Lobby';
+import type { HostAccess } from './lobby.ts';
 
-type Props = { settings: CampaignSettings; change: (settings: CampaignSettings) => void; begin: (generated: GeneratedCampaign) => void };
+type Props = { settings: CampaignSettings; change: (settings: CampaignSettings) => void; begin: (generated: GeneratedCampaign,host?:HostAccess) => Promise<void> };
 function Choice<T extends string>({ title, value, options, change }: { title: string; value: T; options: { value: T; title: string; description: string }[]; change: (value: T) => void }) {
   return <fieldset className="choice-group"><legend>{title}</legend><div className="choice-grid">
     {options.map(o => <label key={o.value} className={'choice' + (o.value === value ? ' selected' : '')}>
@@ -15,12 +16,14 @@ function Choice<T extends string>({ title, value, options, change }: { title: st
 export function Setup({ settings: s, change, begin }: Props) {
   const [prompt, setPrompt] = useState('');
   const [lobby, setLobby] = useState(false);
+  const [generation,setGeneration]=useState<{settings:CampaignSettings;host?:HostAccess}>();
+  const [busy,setBusy]=useState(false);
   const [raw, setRaw] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const patch = (p: Partial<CampaignSettings>) => change({ ...s, ...p });
-  const back = () => { setPrompt(''); setRaw(''); setError(''); setNotice(''); };
-  function prepare(names:string[]){try{const next={...s,players:names};const p=campaignPrompt(next);change(next);setPrompt(p);setLobby(false);setError('');}catch(e){setError(e instanceof Error?e.message:String(e));}}
+  const back = () => { setPrompt(''); setRaw(''); setError(''); setNotice(''); setLobby(!!generation?.host);setGeneration(undefined); };
+  function prepare(names:string[],host?:HostAccess){try{const next={...s,players:names};const p=campaignPrompt(next);setGeneration({settings:next,host});setPrompt(p);setLobby(false);setError('');}catch(e){setError(e instanceof Error?e.message:String(e));}}
   if(lobby)return <LobbyStep names={s.players} back={()=>setLobby(false)} next={prepare} skip={()=>prepare(s.players)}/>;
   return <main className="setup">
     <section>
@@ -71,9 +74,9 @@ export function Setup({ settings: s, change, begin }: Props) {
         <label>Prompt per il Dungeon Master<textarea readOnly rows={7} value={prompt} onFocus={e=>e.currentTarget.select()}/></label>
         <nav><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(prompt);setNotice('Prompt copiato.');}catch{setNotice('Seleziona il prompt e copialo manualmente.');}}}>Copia prompt</button><a href="https://chatgpt.com/" target="_blank" rel="noreferrer">Apri ChatGPT ↗</a></nav>
         <p role="status">{notice}</p>
-        <form onSubmit={e=>{e.preventDefault();try{begin(parseCampaign(raw,s));}catch(e){setError(e instanceof Error?e.message:String(e));}}}>
+        <form onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);setError('');try{await begin(parseCampaign(raw,generation?.settings??s),generation?.host);}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}}}>
           <label>Risposta JSON generata<textarea required rows={8} maxLength={100000} value={raw} onChange={e=>setRaw(e.target.value)} placeholder="Incolla la risposta del Dungeon Master"/></label>
-          <nav><button type="button" onClick={back}>← Impostazioni</button><button className="gold">Avvia la partita</button></nav>
+          <nav><button type="button" disabled={busy} onClick={back}>← {generation?.host?"Lobby":"Impostazioni"}</button><button className="gold" disabled={busy}>{busy?"Avvio…":"Avvia la partita"}</button></nav>
         </form>
       </article>}
       {error && <p className="setup-error" role="alert">{error}</p>}
@@ -82,7 +85,7 @@ export function Setup({ settings: s, change, begin }: Props) {
       <p>{s.players.length} giocatori · {Number.isFinite(s.hours)?s.hours:'—'} ore/sessione</p>
       <p>{s.rules==='5e'?'D&D 5e (preferenza)':'Regole semplificate'} · {s.assistance==='tutorial'?'Tutorial':s.assistance==='guided'?'Guidata':'Libera'}</p>
       <p>Dadi {s.dice==='digital'?'digitali':'fisici'} · {s.narration==='voice'?'Voce e testo':'Testo'}</p>
-      <hr/><small>STATO DEL PROTOTIPO</small><p>Sessione locale su questo dispositivo. Generazione automatica e gioco multiplayer non ancora attivi. Lobby e schede disponibili in prova locale; online richiede un backend configurato.</p>
+      <hr/><small>STATO DEL PROTOTIPO</small><p>Sessione locale su questo dispositivo. Generazione automatica e gioco tra dispositivi non ancora attivi. Lobby, schede e azioni sono sincronizzate nella prova locale.</p>
     </aside>
   </main>;
 }
