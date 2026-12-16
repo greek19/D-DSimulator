@@ -57,7 +57,8 @@ export function readyNames(snapshot:LobbySnapshot):string[] {
 }
 type LocalRoom={secret:string;invites:string[];sheets:Sheet[]};
 export class LocalLobby implements LobbyTransport {
-  constructor(private readonly storage:Pick<Storage,'getItem'|'setItem'>){}
+  private readonly storage:Pick<Storage,'getItem'|'setItem'>;
+  constructor(storage:Pick<Storage,'getItem'|'setItem'>){this.storage=storage;}
   private read(id:string):LocalRoom {const raw=this.storage.getItem('dd-lobby-'+id);if(!raw)throw Error('Lobby non trovata. La prova locale funziona solo nello stesso browser.');return JSON.parse(raw);}
   private write(id:string,room:LocalRoom){this.storage.setItem('dd-lobby-'+id,JSON.stringify(room));}
   private snapshot(id:string,r:LocalRoom):LobbySnapshot{return {id,seats:r.sheets.map((s,seat)=>({seat,playerName:s.playerName,characterName:s.characterName,className:s.className,ready:s.ready}))};}
