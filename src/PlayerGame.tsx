@@ -1,4 +1,5 @@
-import { condition, trickDice } from "./combat.ts";
+import { Loadout } from "./Loadout";
+import { condition, trickDice, damageDice } from "./combat.ts";
 import { Track, Improve } from "./Progress";
 import { levelOf } from "./progression.ts";
 import { useState } from "react";
@@ -44,6 +45,7 @@ export function PlayerGame({
   const [intent, setIntent] = useState(""),
     [sides, setSides] = useState(20),
     [ability, setAbility] = useState<number | null>(null);
+  const [saved, markSaved] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [animating, animate] = useState(false);
@@ -98,6 +100,7 @@ export function PlayerGame({
   async function send(command: PlayerCommand) {
     if (!available || (!canAct && command.type !== "equipment")) return;
     setBusy(true);
+    markSaved(false);
     setError("");
     try {
       const next = await transport(access.mode).sendPlayer(
@@ -106,6 +109,7 @@ export function PlayerGame({
         command,
       );
       update(next);
+      if (command.type === "equipment") markSaved(true);
       if (command.type === "intent") setIntent("");
       if (
         command.type === "attack" ||
@@ -296,9 +300,7 @@ export function PlayerGame({
                         />
                       </label>
                       {hit && (
-                        <Physical
-                          sides={Number(attack) === 20 ? [6, 6] : [6]}
-                        />
+                        <Physical sides={damageDice(actor, Number(attack))} />
                       )}
                     </>
                   )}
@@ -639,12 +641,22 @@ export function PlayerGame({
           </p>
         )}
         <form
-          key={s.inventory + "_" + s.dice}
+          key={JSON.stringify([s.inventory, s.dice, s.gear])}
+          onChange={() => markSaved(false)}
           onSubmit={async (e) => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
             await send({
               type: "equipment",
+              ...(v.five
+                ? {
+                    gear: {
+                      weapon: String(data.get("weapon")),
+                      armor: String(data.get("armor")),
+                      shield: data.has("shield"),
+                    },
+                  }
+                : {}),
               inventory: String(data.get("inventory")),
               dice: data.get("dice") as typeof s.dice,
             });
@@ -655,6 +667,14 @@ export function PlayerGame({
               !available || !!combat || !!v.dmWork || !!pending || animating
             }
           >
+            {v.five && (
+              <Loadout
+                sheet={s}
+                scores={stats.scores}
+                level={level}
+                prof={stats.prof}
+              />
+            )}
             <label>
               Inventario
               <textarea
@@ -672,6 +692,7 @@ export function PlayerGame({
               </select>
             </label>
             <button>Salva modifiche</button>
+            {saved && <p role="status">Scheda aggiornata</p>}
           </fieldset>
         </form>
       </article>

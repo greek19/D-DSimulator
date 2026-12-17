@@ -48,6 +48,7 @@ export type Sheet = {
   species: (typeof species)[number];
   background: (typeof backgrounds)[number];
   scores: number[];
+  gear?: import("./gear.ts").Gear;
   boosts?: number[]; // Added by a validated in-game command only.
   dice: "digital" | "physical";
   inventory: string;

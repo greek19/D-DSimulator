@@ -278,3 +278,67 @@ test("cantrips cannot bypass rules, class or initiative checks", () => {
   const p = play(fight(game("Mago")), cmd);
   assert.throws(() => play(p, cmd));
 });
+test("5e loadout changes armor, attack dice and stealth while keeping the inventory private", () => {
+  const p = play(game(), {
+    type: "equipment",
+    gear: { weapon: "greatsword", armor: "plate", shield: false },
+    inventory: "Privato",
+    dice: "physical",
+  });
+  const f = fight(p),
+    actor = f.combat!.fighters[0];
+  assert.equal(actor.ac, 18);
+  assert.equal(actor.dice, 2);
+  assert.throws(() =>
+    play(f, { type: "attack", target: "e0", physical: [20, 1, 1] }),
+  );
+  const q = play(f, {
+    type: "attack",
+    target: "e0",
+    physical: [20, 1, 1, 1, 1],
+  });
+  assert.equal(q.combat?.status, "victory");
+  const check = {
+    type: "check" as const,
+    skill: "Furtività",
+    ability: 1,
+    dc: 10,
+    narration: "Ombre",
+    reason: "Nascondersi",
+  };
+  assert.equal(host(p, check).pendingCheck?.mode, "svantaggio");
+  assert.equal(
+    host(p, { ...check, mode: "vantaggio" }).pendingCheck?.mode,
+    "normale",
+  );
+  assert.ok(!JSON.stringify(hostView(p)).includes("Privato"));
+  const restored = host(
+    JSON.parse(JSON.stringify(host(p, { type: "checkpoint" }))),
+    { type: "resume" },
+  );
+  assert.equal(playerView(restored, 0).sheet.gear?.armor, "plate");
+});
+test("no illegal equipment, forged armor, oversized dice or mid-battle changes", () => {
+  const gear = {
+    type: "equipment" as const,
+    inventory: "",
+    dice: "digital" as const,
+    gear: { weapon: "longsword", armor: "plate", shield: true },
+  };
+  const p = play(game(), gear);
+  assert.equal(fight(p).combat!.fighters[0].ac, 20);
+  for (const room of [game("Mago"), game("Guerriero", false), fight(p)])
+    assert.throws(() => play(room, gear));
+  for (const patch of [
+    { weapon: "greataxe" },
+    { weapon: "invalid" },
+    { armor: "invalid" },
+    { shield: 123 },
+  ])
+    assert.throws(() =>
+      play(p, {
+        ...gear,
+        gear: { ...gear.gear, ...patch } as typeof gear.gear,
+      }),
+    );
+});

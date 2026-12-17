@@ -1,3 +1,4 @@
+import { equipment, type Gear } from "./gear.ts";
 import { apply, start, type Action, type Session } from "./game.ts";
 import {
   startCombat,
@@ -126,7 +127,7 @@ export type PlayerCommand =
       second?: number;
     }
   | { type: "walk"; cell: number }
-  | { type: "equipment"; inventory: string; dice: Sheet["dice"] };
+  | { type: "equipment"; gear?: Gear; inventory: string; dice: Sheet["dice"] };
 const five = (p: PartyState) => p.session.rules === "5e";
 const level = (p: PartyState) => (five(p) ? levelOf(p.session.xp) : 1);
 const stats = (p: PartyState, s: Sheet) => profile(s, five(p), level(p));
@@ -183,7 +184,9 @@ export function createParty(session: Session, sheets: Sheet[]): PartyState {
     throw Error("I personaggi pronti non corrispondono alla campagna");
   const p = {
     session: structuredClone(session),
-    sheets: structuredClone(sheets.map(({ boosts: _, ...s }) => s)),
+    sheets: structuredClone(
+      sheets.map(({ boosts: _, gear: _gear, ...s }) => s),
+    ),
     paused: false,
     revision: 0,
   };
@@ -290,12 +293,14 @@ function story(
     );
     if (!Number.isInteger(dc) || dc < 5 || dc > 30)
       throw Error("CD non valida");
+    const noisy =
+      five(p) && skill === "Furtività" && stats(p, p.sheets[seat]).gear?.noisy;
     const pendingCheck = {
       ability,
       dc,
       reason: checked(reason, 150),
       seat,
-      mode,
+      mode: noisy ? (mode === "vantaggio" ? "normale" : "svantaggio") : mode,
       skill,
       save,
     };
@@ -588,9 +593,26 @@ export function playerCommand(
       !["digital", "physical"].includes(a.dice)
     )
       throw Error("Scheda non modificabile durante una prova o un incontro");
+    let gear = sheet.gear;
+    if (a.gear !== undefined) {
+      if (!five(p)) throw Error("Equipaggiamento disponibile in 5e");
+      const item = equipment(sheet, a.gear);
+      gear = {
+        weapon: item.weapon.id,
+        armor: item.armor.id,
+        shield: item.shield,
+      };
+    }
     return update(p, {
       sheets: p.sheets.map((s, i) =>
-        seat === i ? { ...s, inventory: a.inventory.trim(), dice: a.dice } : s,
+        seat === i
+          ? {
+              ...s,
+              inventory: a.inventory.trim(),
+              dice: a.dice,
+              ...(gear ? { gear } : {}),
+            }
+          : s,
       ),
     });
   }

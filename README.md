@@ -45,7 +45,11 @@ La modalità semplificata usa il modificatore della caratteristica. Il profilo *
 
 Una volta finiti gli slot, restano disponibili i trucchetti. Mago e Stregone hanno Dardo di fuoco, il Druido Produrre fiamma e il Warlock Tocco gelido. Questi attacchi verificano la CA. Con Fiamma sacra del Chierico il bersaglio tira su Destrezza. Con Beffa crudele del Bardo tira su Saggezza e, in caso di fallimento, ha svantaggio sul prossimo attacco. I dadi di danno aumentano ai livelli 5, 11 e 17. Con dadi fisici inserisci i danni prima del tiro salvezza automatico del bersaglio. Il motore ignora i danni quando la salvezza riesce.
 
-Gli incontri rapidi usano profili di attacco astratti con danno base d6, CA senza armatura e iniziativa automatica. I tiri degli avversari e i recuperi sono automatici. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Gli oggetti sono annotazioni private, senza effetti meccanici impliciti. Per movimento tattico, equipaggiamento, capacità aggiuntive, ritorno in vita, multiclasse e requisiti temporali di riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
+### Equipaggiamento
+
+In 5e, prima di combattere apri **La tua scheda**, scegli arma, armatura ed eventuale scudo e premi **Salva modifiche**. L’anteprima mostra classe armatura, modificatore di attacco e dadi danno. I profili limitano le opzioni alle competenze supportate. Le armi pesanti sono escluse per i personaggi piccoli. Alcune armature impongono svantaggio in Furtività, che annulla un eventuale vantaggio.
+
+Il profilo rapido conserva il d6 delle vecchie schede. Le note d’inventario restano private e non assegnano bonus. Il master verifica possesso, ingombro, requisiti di forza, distanza e disponibilità di munizioni. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Per movimento tattico, capacità aggiuntive, ritorno in vita, multiclasse e requisiti temporali di riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
 
 ### A zero punti ferita
 

@@ -10,6 +10,7 @@ export type Fighter = {
   ac: number;
   attack: number;
   damage: number;
+  dice?: number;
   initiative: number;
   damageBonus?: number;
   attacks?: number;
@@ -49,9 +50,9 @@ export function startCombat(
   )
     throw Error("Incontro non valido");
   const fighters: Fighter[] = sheets.map((s, seat) => {
-    const { hp, scores, prof, ac, attacks } = profile(s, five, level),
+    const { hp, scores, prof, ac, attacks, gear } = profile(s, five, level),
       dex = mod(scores[1]),
-      bonus = Math.max(mod(scores[0]), dex);
+      bonus = gear?.bonus ?? Math.max(mod(scores[0]), dex);
     const init = initiative?.[seat] ?? die(20, r);
     if (!Number.isInteger(init) || init < 1 || init > 20)
       throw Error("Iniziativa non valida");
@@ -65,7 +66,8 @@ export function startCombat(
       ac,
       attacks,
       attack: prof + bonus,
-      damage: 6,
+      damage: gear?.sides ?? 6,
+      dice: gear?.count ?? 1,
       damageBonus: five ? bonus : 0,
       initiative: init + dex,
     };
@@ -177,6 +179,11 @@ function finish(
     last: { values, sides, seat: c.fighters[c.index].seat },
   };
 }
+export function damageDice(actor: Fighter, d: number) {
+  return Array<number>((actor.dice ?? 1) * (d === 20 ? 2 : 1)).fill(
+    actor.damage,
+  );
+}
 export function attackCombat(
   c: Combat,
   actorId: string,
@@ -205,11 +212,7 @@ export function attackCombat(
     ),
     d = Math.min(...attempts),
     hit = d === 20 || (d !== 1 && d + actor.attack >= target.ac);
-  const sides = hit
-    ? d === 20
-      ? [actor.damage, actor.damage]
-      : [actor.damage]
-    : [];
+  const sides = hit ? damageDice(actor, d) : [];
   const rolls = throwDice(sides, physical?.slice(count), manual, r);
   const damage = hit
     ? Math.max(

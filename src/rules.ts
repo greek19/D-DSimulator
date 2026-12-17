@@ -1,3 +1,4 @@
+import { loadout } from "./gear.ts";
 import type { Sheet } from "./lobby.ts";
 import {
   proficiency,
@@ -120,13 +121,12 @@ export function profile(s: Sheet, five: boolean, level = 1) {
         : 5;
   const con = mod(scores[2]),
     dex = mod(scores[1]);
-  const unarmored =
-    name === "Barbaro" ? con : name === "Monaco" ? mod(scores[4]) : 0;
-  const ac = 10 + dex + (five ? Math.max(0, unarmored) : 0);
+  const gear = five ? loadout(s, scores, level) : undefined;
   return {
     level,
     prof,
-    ac,
+    ac: gear?.ac ?? 10 + dex,
+    gear,
     ranks,
     attacks: five ? attacks(name, level) : 1,
     improvements: five

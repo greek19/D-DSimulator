@@ -296,6 +296,17 @@ async function run() {
       await button(rescue, "Apri lobby →");
       await button(rescue, "Continua senza lobby (prova locale)");
       await button(rescue, "Genera e avvia la partita");
+      await button(rescue, "Scheda di turno");
+      await rescue
+        .locator("dialog select[name=weapon]")
+        .selectOption("greatsword");
+      assert.equal(
+        await rescue.locator("dialog input[name=shield]").isDisabled(),
+        true,
+      );
+      await button(rescue, "Salva modifiche");
+      await rescue.getByText("Scheda aggiornata").waitFor();
+      await button(rescue, "Torna alla mappa");
       await click(rescue, "Combattimento e riposo");
       await rescue.getByLabel("PF attuali").fill("1");
       await rescue.getByLabel("Motivo rettifica").fill("Prova di recupero");
@@ -323,7 +334,19 @@ async function run() {
         .locator("dialog output")
         .filter({ hasText: "riprende conoscenza" })
         .waitFor();
-      await rescue.getByLabel("Attacco · d20").waitFor();
+      await rescue.getByLabel("Attacco · d20").fill("20");
+      const dice = rescue
+        .locator("dialog form")
+        .filter({ hasText: "Attacca" })
+        .locator("input[name=face]");
+      assert.equal(await dice.count(), 5);
+      for (let i = 1; i <= 4; i++) await dice.nth(i).fill("1");
+      await button(rescue, "Attacca");
+      await rescue
+        .locator("dialog output")
+        .filter({ hasText: "critico" })
+        .waitFor();
+      console.log("PASS equipped greatsword and four physical damage dice");
       await rescue.close();
       console.log("PASS physical death save and resumption");
       const fixture = await page(1024, 768);
