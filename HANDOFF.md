@@ -1,11 +1,11 @@
 # Checkpoint · 17 dicembre 2026
 
-**Branch** main. **Ultima milestone software chiusa** M5 / MAP-01. **Collaudo fisico da riprendere** M3 / DEV-01 (BLOCKED).
+**Branch** main. **Ultima milestone software chiusa** M5 / MAP-02. **Collaudo fisico da riprendere** M3 / DEV-01 (BLOCKED).
 
 ## Mappa master
 - Schermo intero esteso alla finestra, con zoom, navigazione e chat del Dungeon Master AI a scomparsa. La stessa chat conserva la bozza quando chiude. Escape chiude la chat se il focus è al suo interno, altrimenti torna alla vista normale.
-- Gli interni riconosciuti dal nome della zona mostrano pavimenti e arredi. Le zone forestali mostrano chiome viste dall'alto. Le illustrazioni sono decorative, deterministiche e rispettano la nebbia.
-- `npm test`: 147/147. `npm run build` superato. `tests/table.cjs` passato su Chromium e WebKit, percorso 5e e prova semplificata. Il caso con fixture verifica schermo intero a 360 px, bozza chat, interni, foresta e nebbia. Safari su iPad reale resta da provare.
+- La griglia locale ritaglia un'illustrazione continua per zona dalle otto scene WebP nei sorgenti. La scena si sceglie dal nome della zona e dal terreno esistente, con orientamento deterministico. Le caselle inesplorate restano coperte e le scene sono decorative. La pedina attiva viene centrata all'ingresso nella griglia e allo zoom.
+- `npm test`: 147/147. `npm run build` superato. `tests/table.cjs` passato su Chromium e WebKit, percorso 5e e prova semplificata. Il caso con fixture verifica schermo intero a 360 px, bozza chat, zoom con centratura, interni, caricamento della foresta e nebbia. Costa ispezionata visivamente con e senza nebbia. Safari su iPad reale resta da provare.
 - M6 / AUTH-01 richiede configurazione Google OAuth e una decisione sulla protezione dell'hosting e sugli ospiti via QR. Il portale e gli inviti usano ancora l'accesso esistente.
 
 ## Rilascio backend M2 e verifiche

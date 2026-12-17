@@ -95,55 +95,16 @@ function Landscape({ kind }: { kind: Terrain }) {
     </svg>
   );
 }
-function LocalTerrain({ interior, variant }: { interior: boolean; variant: number }) {
-  return (
-    <svg viewBox="0 0 62 62" className="local-terrain" aria-hidden="true">
-      {interior ? (
-        <>
-          <path fill={variant % 2 ? "#715441" : "#795c45"} d="M0 0h62v62H0z" />
-          <path fill="none" stroke="#432e26" opacity=".66"
-            d="M0 8h62M0 19h62M0 30h62M0 41h62M0 52h62m-45 0v10m29-21v11m-21-22v11m15-22v11M12 8v11M32 0v8" />
-          {variant === 0 && (
-            <g stroke="#3b241b" strokeWidth="2">
-              <rect x="14" y="12" width="17" height="8" rx="1" fill="#ad8151" />
-              <rect x="14" y="44" width="17" height="8" rx="1" fill="#ad8151" />
-              <rect x="11" y="20" width="34" height="24" rx="6" fill="#c69a66" />
-              <circle cx="23" cy="31" r="4" fill="#e1cf9d" />
-              <circle cx="34" cy="31" r="3" fill="#e1cf9d" />
-            </g>
-          )}
-          {variant === 1 && (
-            <g stroke="#42291f" strokeWidth="2">
-              <rect x="22" y="11" width="28" height="41" rx="2" fill="#caa36c" />
-              <rect x="25" y="14" width="22" height="10" rx="3" fill="#eadbd0" />
-              <rect x="25" y="25" width="22" height="23" fill="#627576" />
-              <path d="M26 30h20" stroke="#cdb894" />
-            </g>
-          )}
-          {variant === 2 && (
-            <g fill="#944f42" stroke="#d7a464">
-              <path d="M14 13h35v35H14zM17 16h29v29H17z" />
-              <path d="m31 20 9 10-9 10-9-10z" />
-              <path d="M19 48v4m6-4v4m6-4v4m6-4v4m6-4v4" />
-            </g>
-          )}
-        </>
-      ) : (
-        <>
-          <path fill={variant % 2 ? "#425f3d" : "#35543a"} d="M0 0h62v62H0z" />
-          <path d="M3 47q14-8 26-4t30-11M0 28q17-7 26-5" fill="none" stroke="#86904e" opacity=".35" />
-          <ellipse cx="35" cy="37" rx="23" ry="17" fill="#152f26" opacity=".72" />
-          <g transform={variant % 2 ? "translate(8 1) scale(.86)" : undefined}>
-            <path d="M25 14Q41 5 47 21Q60 28 48 41Q44 54 28 46Q13 48 13 35Q5 24 25 14Z"
-              fill={variant < 2 ? "#577d48" : "#688749"} stroke="#233d2c" strokeWidth="2" />
-            <path d="M23 23q6-10 15-6m-21 17q2-9 10-10m4 15q13 2 17-11" fill="none" stroke="#acc170" opacity=".65" />
-          </g>
-          <path d="m5 52 3-4 3 4m34 4 3-4 3 4m1-40 3-4 3 4" fill="none" stroke="#a8ad72" />
-        </>
-      )}
-    </svg>
-  );
-}
+const sceneArt = {
+  interior: new URL("./assets/local-map/interior.webp", import.meta.url).href,
+  town: new URL("./assets/local-map/town.webp", import.meta.url).href,
+  forest: new URL("./assets/local-map/forest.webp", import.meta.url).href,
+  coast: new URL("./assets/local-map/coast.webp", import.meta.url).href,
+  peak: new URL("./assets/local-map/peak.webp", import.meta.url).href,
+  ruin: new URL("./assets/local-map/ruin.webp", import.meta.url).href,
+  cave: new URL("./assets/local-map/cave.webp", import.meta.url).href,
+  marsh: new URL("./assets/local-map/marsh.webp", import.meta.url).href,
+};
 
 export function MapBoard({
   s,
@@ -170,6 +131,8 @@ export function MapBoard({
     [master, reveal] = useState(false);
   const [seat, select] = useState(s.turn % s.campaign.players.length);
   const focus = useRef<HTMLButtonElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const activeCell = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     pick(s.current);
     reveal(false);
@@ -184,9 +147,30 @@ export function MapBoard({
   const z = zones[id] ?? zones[s.current],
     here = zones[s.current],
     kind = terrain(here),
-    interior = isInterior(here),
     seen = revealed(s),
     token = position(s, seat);
+  const scene = isInterior(here)
+    ? "interior"
+    : /palud|acquitrin|torbier|pantan/.test(here.name.toLowerCase())
+      ? "marsh"
+      : kind;
+  const sceneSeed = seed(here.name);
+  const flipX = (sceneSeed & 1) !== 0;
+  const flipY = (sceneSeed & 2) !== 0;
+
+  useEffect(() => {
+    const pane = viewport.current;
+    const cell = activeCell.current;
+    if (!local || !pane || !cell) return;
+    const view = pane.getBoundingClientRect();
+    const tile = cell.getBoundingClientRect();
+    pane.scrollBy({
+      left: tile.left + tile.width / 2 - view.left - pane.clientWidth / 2,
+      top: tile.top + tile.height / 2 - view.top - pane.clientHeight / 2,
+      behavior: "instant",
+    });
+  }, [local, s.current, token, zoom]);
+
   const mapped = nodes.filter((n) => master || s.ended || discovered(s, n.id));
   const pitch = mapped.length <= 3 ? 244 : 175;
   const width = local
@@ -235,7 +219,7 @@ export function MapBoard({
         <div>{viewControls}</div>
       </nav>
       {notice && <p role="alert">{notice}</p>}
-      <div className="viewport" aria-label="Mappa scorrevole">
+      <div ref={viewport} className="viewport" aria-label="Mappa scorrevole">
         <div
           style={{
             width: width * zoom,
@@ -254,26 +238,36 @@ export function MapBoard({
                   y = Math.floor(i / cols),
                   coord = String.fromCharCode(65 + x) + (y + 1),
                   open = seen.includes(i) || master || s.ended;
+                const artX = (flipX ? cols - 1 - x : x) * 100 / (cols - 1);
+                const artY = (flipY ? rows - 1 - y : y) * 100 / (rows - 1);
                 const chars = s.campaign.players
                   .map((n, j) => ({ n, j }))
                   .filter(({ j }) => position(s, j) === i);
-                const n = seed(here.name + "·" + here.description + i);
                 return (
                   <button
                     key={i}
-                    style={{
-                      backgroundColor: open ? color : "#14262e",
-                      opacity: 1,
-                    }}
+                    ref={token === i ? activeCell : undefined}
+                    style={open ? { backgroundColor: color } : undefined}
                     aria-label={coord + " " + chars.map((v) => v.n).join(", ")}
-                    className={"tile " + (token === i ? "occupied" : "")}
+                    className={"tile" + (token === i ? " occupied" : "") + (open ? "" : " unexplored")}
                     disabled={locked || !near(token, i)}
                     onClick={() => step(seat, i)}
                   >
-                    {open && (interior || kind === "forest" ? (
-                      <LocalTerrain interior={interior} variant={n % 4} />
-                    ) : n % 4 !== 0 && <Landscape kind={kind} />)}
-                    <span>{coord}</span>
+                    {open && (
+                      <span
+                        aria-hidden="true"
+                        className="local-terrain"
+                        style={{
+                          backgroundImage: `url("${sceneArt[scene]}")`,
+                          backgroundSize: `${cols * 100}% ${rows * 100}%`,
+                          backgroundPosition: `${artX}% ${artY}%`,
+                          transform: `scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1})`,
+                        }}
+                      />
+                    )}
+                    <span className="tile-coordinate" aria-hidden="true">
+                      {coord}
+                    </span>
                     {!!chars.length && (
                       <strong>
                         {chars.length > 1

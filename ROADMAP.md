@@ -15,6 +15,7 @@ Stati: TODO, IN_PROGRESS, BLOCKED, DONE. P0 indica un prerequisito immediato, P1
 | M3 / DEV-01 | P2 | BLOCKED | Safari iPad e due telefoni reali | Eseguire il protocollo fisico nel registro, inclusi voce, QR separati, cambio rete e ripresa | Modelli, versioni ed esiti anonimizzati registrati |
 | M4 / SRC-01 | P2 | BLOCKED | Fonte originale R2 | Confrontare accordi mancanti con conferme successive | Decisioni attribuite o conflitti espliciti, nessuna trascrizione privata |
 | M5 / MAP-01 | P1 | DONE | REL-01 | Mappa master a schermo intero, chat a scomparsa e illustrazioni di interni e boschi nelle caselle rivelate | 147 test, build e collaudo Chromium/WebKit su bozza chat, layout a 360 px, interni, foreste e nebbia |
+| M5 / MAP-02 | P1 | DONE | MAP-01 | Ambienti continui e distinti sulla griglia locale, con nebbia, zoom e pedine leggibili | Otto scenari WebP, verifica visiva della costa con/senza nebbia, build, 147 test e Chromium/WebKit in 5e e semplificato |
 | M6 / AUTH-01 | P1 | BLOCKED | Modello di accesso per host e ospiti, provider OAuth configurato e hosting protetto | Limitare l'accesso al portale alle persone autorizzate con Google e lista di accesso verificata dal server. Conservare una modalità di ingresso via QR approvata per gli ospiti | Verificare utenti autorizzati, utenti esclusi, inviti già emessi e ripresa |
 
 ## Milestone pregresse consolidate

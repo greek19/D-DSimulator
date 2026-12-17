@@ -783,8 +783,27 @@ async function run() {
       await fixture.setViewportSize({ width: 360, height: 780 });
       await button(fixture, "Schermo intero");
       await button(fixture, "Mappa locale");
-      assert.equal(await fixture.locator(".tile .local-terrain").count(), 9);
-      assert.ok(await fixture.locator(".tile .local-terrain rect").count());
+      const art = fixture.locator(".tile .local-terrain");
+      assert.equal(await art.count(), 9);
+      assert.equal(await fixture.locator(".tile.unexplored .local-terrain").count(), 0);
+      assert.match(await art.first().evaluate((el) => el.style.backgroundImage), /interior-/);
+      assert.notEqual(
+        await art.nth(0).evaluate((el) => el.style.backgroundPosition),
+        await art.nth(1).evaluate((el) => el.style.backgroundPosition),
+      );
+      await button(fixture, "Vista master");
+      assert.equal(await art.count(), 63);
+      await button(fixture, "Nascondi zone");
+      assert.equal(await art.count(), 9);
+      await button(fixture, "Ingrandisci");
+      await fixture.locator(".tile.occupied").waitFor();
+      assert.equal(await fixture.locator(".tile.occupied").evaluate((cell) => {
+        const bounds = cell.getBoundingClientRect();
+        const view = cell.closest(".viewport").getBoundingClientRect();
+        return bounds.left >= view.left && bounds.right <= view.right &&
+          bounds.top >= view.top && bounds.bottom <= view.bottom;
+      }), true);
+      await button(fixture, "120%");
       await button(fixture, "Apri chat");
       const draft = fixture.getByLabel("Azione o domanda");
       await draft.fill("Bozza da conservare");
@@ -856,7 +875,16 @@ async function run() {
       await fixture.locator(".land").getByText("Via 2", { exact: true }).click();
       await button(fixture, "Sposta il gruppo");
       await button(fixture, "Mappa locale");
-      assert.equal(await fixture.locator(".tile .local-terrain ellipse").count(), 9);
+      const forestArt = fixture.locator(".tile .local-terrain");
+      assert.equal(await forestArt.count(), 9);
+      const forestImage = await forestArt.first().evaluate(async (el) => {
+        const image = new Image();
+        image.src = el.style.backgroundImage.slice(5, -2);
+        await image.decode();
+        return { url: image.src, width: image.naturalWidth };
+      });
+      assert.match(forestImage.url, /forest-/);
+      assert.ok(forestImage.width >= 558);
       await fixture.close();
       console.log("PASS forest art, voice, and DM UI with fixtures");
     }
