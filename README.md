@@ -112,6 +112,13 @@ Il Monaco senza armatura e senza scudo mantiene la difesa basata sulla Saggezza 
 
 Il profilo rapido conserva il d6 delle vecchie schede. Le note d’inventario restano private e non assegnano bonus. Il master concorda le acquisizioni, valuta gli oggetti fuori catalogo e verifica requisiti di forza e distanze fuori griglia. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Per capacità aggiuntive, ritorno in vita, multiclasse e interruzioni del riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
 
+### Capacità automatiche delle classi singole
+
+- Il Bardo dal livello 2 somma metà competenza arrotondata per difetto alle prove senza competenza e all’iniziativa. Factotum esclude le salvezze.
+- Il Ladro dal livello 11 tratta i risultati inferiori a 10 come 10 nelle prove con abilità in cui ha competenza. Il diario conserva il risultato originale anche con svantaggio.
+- Il Monaco senza armatura né scudo ha 2 caselle extra dal livello 2, poi 3, 4, 5 e 6 ai livelli 6, 10, 14 e 18. Dal livello 14 è competente in tutti i tiri salvezza, compresi quelli contro morte. Il master gestisce eventuali ripetizioni tramite ki.
+- Il Barbaro dal livello 5 guadagna 2 caselle sulla griglia. I profili disponibili per la classe escludono le armature pesanti.
+
 ### Capacità di classe e riposi
 
 Apri la sezione con il nome del potere sulla scheda personale. Il numero vicino al nome indica gli usi rimasti. I contatori e l’equipaggiamento sono salvati insieme alla campagna. Le azioni eseguite compaiono nel diario condiviso.

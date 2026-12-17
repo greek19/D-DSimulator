@@ -48,6 +48,7 @@ import {
   checkBonus,
   throwDice,
   keep,
+  reliable,
   type CheckOptions,
 } from "./rules.ts";
 import { effect, memoryToken, type Effect } from "./effects.ts";
@@ -67,6 +68,7 @@ export type RollResult = {
   sides: number;
   value: number;
   values?: number[];
+  effective?: number;
   bonus: number;
   total: number;
   mode: "digital" | "physical";
@@ -1178,26 +1180,38 @@ export function playerCommand(
     a.ability === null
       ? 0
       : checkBonus(sheet, five(p), a.ability, pending, level(p));
+  const effective = reliable(sheet, five(p), level(p), pending)
+    ? Math.max(10, value)
+    : value;
   const lastRoll: RollResult = {
+    ...(effective !== value ? { effective } : {}),
     seat,
     sides: a.sides,
     value,
     values,
     bonus,
-    total: value + bonus,
+    total: effective + bonus,
     mode,
     ability: a.ability,
     ...(pending
-      ? { dc: pending.dc, success: value + bonus >= pending.dc }
+      ? { dc: pending.dc, success: effective + bonus >= pending.dc }
       : {}),
   };
   let session = apply(p.session, {
     type: "roll",
     sides: a.sides,
-    n: value,
+    n: effective,
     bonus,
     dc: pending?.dc ?? null,
   });
+  if (effective !== value)
+    session = {
+      ...session,
+      log: [
+        "Dote affidabile · d20 " + value + " → 10 · " + session.log[0],
+        ...session.log.slice(1),
+      ],
+    };
   if (twice)
     session = {
       ...session,

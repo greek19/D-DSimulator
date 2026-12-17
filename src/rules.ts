@@ -138,7 +138,7 @@ export function profile(s: Sheet, five: boolean, level = 1) {
       Math.max(1, c.hd + con) +
       (level - 1) * Math.max(1, c.hd / 2 + 1 + con) +
       level * Number(five && s.species === "Nano"),
-    saves: c.saves,
+    saves: name === "Monaco" && level >= 14 ? [0, 1, 2, 3, 4, 5] : c.saves,
     trained: [...trained],
     spell,
     cantrip: five ? tricks[name] : undefined,
@@ -148,6 +148,26 @@ export function profile(s: Sheet, five: boolean, level = 1) {
     spellMod: mod(scores[stat]),
     slots: ranks.reduce((a, b) => a + b, 0),
   };
+}
+export function reliable(
+  s: Sheet,
+  five: boolean,
+  level: number,
+  options?: CheckOptions,
+) {
+  return (
+    five &&
+    level >= 11 &&
+    s.className === "Ladro" &&
+    !!options?.skill &&
+    !options.save &&
+    profile(s, true, level).trained.includes(options.skill)
+  );
+}
+export function versatility(s: Sheet, five: boolean, level: number) {
+  return five && s.className === "Bardo" && level >= 2
+    ? Math.floor(proficiency(level) / 2)
+    : 0;
 }
 export function checkBonus(
   s: Sheet,
@@ -176,7 +196,14 @@ export function checkBonus(
     s.className === "Ladro" &&
     (skill === "Furtività" || skill === "Rapidità di mano");
   return (
-    mod(p.scores[ability]) + (proficiency ? (expert ? 2 * p.prof : p.prof) : 0)
+    mod(p.scores[ability]) +
+    (proficiency
+      ? expert
+        ? 2 * p.prof
+        : p.prof
+      : save
+        ? 0
+        : versatility(s, five, level))
   );
 }
 export function throwDice(

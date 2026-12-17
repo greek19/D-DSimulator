@@ -38,6 +38,7 @@ async function run() {
     const p = await context.newPage();
     pages.push(p);
     p.setDefaultTimeout(30000);
+    if (live) p.setDefaultNavigationTimeout(90000);
     p.on("pageerror", (e) => errors.push(e.message));
     if (!live)
       await context.route(base + "**", async (route) => {
@@ -469,6 +470,9 @@ async function run() {
       await button(tablet, "Assegna 300 PE · livello 2");
       await tablet
         .getByText("Progressione del gruppo · livello 2", { exact: true })
+        .waitFor();
+      await monk
+        .getByText("Movimento tattico · +2 caselle per turno.", { exact: true })
         .waitFor();
       await click(tablet, "Combattimento e riposo");
       await tablet.getByLabel("Tira l’iniziativa dalle schede").check();

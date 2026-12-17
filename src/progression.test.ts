@@ -907,3 +907,119 @@ test("concentration duration and replacement are controlled by the engine", () =
   assert.equal(focusOf(n)?.name, "Vento");
   assert.equal(focusOf(n)?.until, 6);
 });
+
+test("bard halves proficiency on untrained checks and initiative only", () => {
+  const room = game("Bardo"),
+    s = room.sheets[0];
+  const base = checkBonus(s, true, 0);
+  assert.equal(checkBonus(s, true, 0, {}, 2), base + 1);
+  assert.equal(checkBonus(s, true, 0, {}, 9), base + 2);
+  assert.equal(checkBonus(s, true, 0, { save: true }, 9), base);
+  assert.equal(
+    checkBonus(s, true, 1, { save: true }, 9),
+    checkBonus(s, true, 1) + 4,
+  );
+  assert.equal(
+    checkBonus(s, true, 5, { skill: "Intrattenere" }, 9),
+    checkBonus(s, true, 5) + 4,
+  );
+  assert.equal(checkBonus(s, false, 0, {}, 9), checkBonus(s, false, 0));
+  const lv = award(room, 48000);
+  assert.equal(
+    fight(lv).combat!.fighters[0].initiative,
+    fight(room).combat!.fighters[0].initiative + 2,
+  );
+  const manual = play(
+    host(lv, { type: "startCombat", enemies: 1, collect: true }),
+    { type: "initiative", physical: 11 },
+  );
+  assert.equal(
+    manual.combat!.fighters[0].initiative,
+    fight(lv).combat!.fighters[0].initiative,
+  );
+});
+test("rogue uses reliable talent after disadvantage without altering the die or saves", () => {
+  const check = {
+    type: "check" as const,
+    ability: 1,
+    mode: "svantaggio" as const,
+    dc: 20,
+    narration: "Ombre",
+    reason: "Passo leggero",
+  };
+  const roll = {
+    type: "roll" as const,
+    ability: 1,
+    sides: 20,
+    physical: 2,
+    second: 19,
+  };
+  const room = award(game("Ladro"), 85000);
+  const p = play(host(room, { ...check, skill: "Furtività" }), roll);
+  assert.deepEqual(p.lastRoll?.values, [2, 19]);
+  assert.equal(p.lastRoll?.value, 2);
+  assert.equal(p.lastRoll?.effective, 10);
+  assert.equal(p.lastRoll?.total, 20);
+  assert.equal(p.dmWork?.outcome, true);
+  assert.match(p.session.log[0], /Dote affidabile/);
+  for (const other of [check, { ...check, save: true }])
+    assert.equal(play(host(room, other), roll).lastRoll?.effective, undefined);
+  assert.equal(
+    play(
+      host(award(game("Ladro"), 64000), { ...check, skill: "Furtività" }),
+      roll,
+    ).lastRoll?.effective,
+    undefined,
+  );
+});
+test("monk and barbarian speed advances on the tactical grid", () => {
+  for (const [lv, n] of [
+    [1, 6],
+    [2, 8],
+    [6, 9],
+    [10, 10],
+    [14, 11],
+    [18, 12],
+  ]) {
+    const p = game("Monaco");
+    assert.equal(
+      arena(lv > 1 ? award(p, thresholds[lv - 1]) : p).combat!.fighters[0]
+        .speed,
+      n,
+    );
+  }
+  assert.equal(
+    arena(award(game("Barbaro"), 6500)).combat!.fighters[0].speed,
+    8,
+  );
+});
+test("diamond soul includes Constitution and death saves without overriding natural dice", () => {
+  const room = award(game("Monaco"), 140000);
+  const s = room.sheets[0];
+  assert.equal(
+    checkBonus(s, true, 2, { save: true }, 14),
+    checkBonus(s, true, 2, {}, 14) + 5,
+  );
+  assert.equal(
+    checkBonus(s, true, 2, { save: true }, 13),
+    checkBonus(s, true, 2, {}, 13),
+  );
+  const p = host(fight(room), {
+    type: "adjust",
+    kind: "set",
+    targets: ["p0"],
+    amount: 0,
+    reason: "Choc",
+  });
+  assert.equal(
+    play(p, { type: "deathSave", physical: [5] }).combat!.fighters[0].dying
+      ?.successes,
+    1,
+  );
+  assert.equal(
+    play(p, { type: "deathSave", physical: [1] }).combat!.fighters[0].dying
+      ?.failures,
+    2,
+  );
+  assert.equal(play(p, { type: "deathSave", physical: [20] }).health![0], 1);
+});

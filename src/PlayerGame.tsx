@@ -1,5 +1,5 @@
 import { savingFocus } from "./focus.ts";
-import { aim } from "./arena.ts";
+import { aim, speedBonus } from "./arena.ts";
 import { worldTime } from "./game.ts";
 import { MagicPanel } from "./MagicPanel";
 import { Features } from "./ClassPanel";
@@ -22,7 +22,7 @@ import { useState } from "react";
 import { abilities, modifier, type PlayerAccess } from "./lobby.ts";
 import { Die } from "./Die";
 import { transport } from "./lobbyTransport.ts";
-import { profile, checkBonus } from "./rules.ts";
+import { reliable, versatility, profile, checkBonus } from "./rules.ts";
 import { cols, near } from "./atlas.ts";
 import type { PlayerView, PlayerCommand } from "./party.ts";
 
@@ -90,6 +90,8 @@ export function PlayerGame({
     dieAbility = pending ? pending.ability : ability;
   const bonus =
     dieAbility === null ? 0 : checkBonus(s, v.five, dieAbility, pending, level);
+  const requiredFace = pending ? pending.dc - bonus : 0;
+  const minFace = reliable(s, v.five, level, pending) ? 10 : 1;
   const combat = v.combat,
     actor = combat ? attackingFighter(combat) : undefined,
     turn = actor ? actor.seat === access.seat : v.myTurn;
@@ -201,6 +203,7 @@ export function PlayerGame({
             label:
               "Risultato " +
               rr.value +
+              (rr.effective ? " · Dote affidabile → " + rr.effective : "") +
               " · bonus " +
               rr.bonus +
               " · totale " +
@@ -372,9 +375,13 @@ export function PlayerGame({
             >
               <fieldset disabled={!canAct || animating}>
                 <p>
-                  A zero PF tira il d20. Da 10 in su segni un successo. Tre
-                  successi ti stabilizzano, tre fallimenti causano la morte. Con
-                  1 segna due fallimenti. Con 20 recuperi un PF e puoi agire.
+                  A zero PF tira il d20.{" "}
+                  {s.className === "Monaco" && level >= 14
+                    ? "Aggiungi +" + stats.prof + " per Anima adamantina. "
+                    : ""}
+                  Da 10 in su segni un successo. Tre successi ti stabilizzano,
+                  tre fallimenti causano la morte. Con 1 segna due fallimenti.
+                  Con 20 recuperi un PF e puoi agire.
                 </p>
                 {manual && <Physical sides={[20]} />}
                 <button className="gold">Salvezza contro morte</button>
@@ -849,7 +856,14 @@ export function PlayerGame({
                   Modificatore totale {bonus >= 0 ? "+" : ""}
                   {bonus}
                   {pending
-                    ? " · serve " + (pending.dc - bonus) + " sul dado"
+                    ? (minFace === 10
+                        ? " · minimo 10 per Dote affidabile"
+                        : "") +
+                      (requiredFace <= minFace
+                        ? " · successo garantito"
+                        : requiredFace > 20
+                          ? " · CD oltre il massimo"
+                          : " · serve " + requiredFace + " sul dado")
                     : ""}
                 </p>
                 {manual && <Physical sides={twice ? [20, 20] : [dieSides]} />}
@@ -882,6 +896,25 @@ export function PlayerGame({
               CA {stats.ac} · Dadi vita {v.diceLeft ?? level}/{level} d
               {stats.hd} · Attacchi {stats.attacks}
             </p>
+            {!!versatility(s, true, level) && (
+              <p>
+                Factotum · +{versatility(s, true, level)} alle prove senza
+                competenza e all’iniziativa.
+              </p>
+            )}
+            {s.className === "Ladro" && level >= 11 && (
+              <p>
+                Dote affidabile · minimo 10 sul d20 nelle prove con competenza.
+              </p>
+            )}
+            {!!speedBonus(s, level) && (
+              <p>
+                Movimento tattico · +{speedBonus(s, level)} caselle per turno.
+              </p>
+            )}
+            {s.className === "Monaco" && level >= 14 && (
+              <p>Anima adamantina · competenza in tutti i tiri salvezza.</p>
+            )}
             <p>Competenze · {stats.trained.join(", ")}</p>
             <p>
               Tiri salvezza · {stats.saves.map((i) => abilities[i]).join(", ")}

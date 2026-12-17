@@ -4,7 +4,14 @@ import { technique, smiteDice, type Follow } from "./features.ts";
 import { checkOpponent, preset, type Opponent } from "./encounters.ts";
 import type { Sheet } from "./lobby.ts";
 import { roll } from "./dice.ts";
-import { mod, profile, throwDice, checkBonus } from "./rules.ts";
+import {
+  versatility,
+  reliable,
+  mod,
+  profile,
+  throwDice,
+  checkBonus,
+} from "./rules.ts";
 export type Fighter = {
   focus?: Focus;
   cell?: number;
@@ -121,7 +128,7 @@ export function startCombat(
               ? 2
               : 1
           : 0,
-      initiative: init + dex,
+      initiative: init + dex + versatility(s, five, level),
       ...(init ? { initiativeRoll: init } : {}),
     };
   });
@@ -166,7 +173,9 @@ export function startCombat(
   if (!fighters.some((f) => f.seat !== null && f.hp > 0))
     throw Error("Il gruppo deve recuperare prima di combattere");
   return {
-    fighters: tactical ? fighters.map((f) => deploy(f, sheets)) : fighters,
+    fighters: tactical
+      ? fighters.map((f) => deploy(f, sheets, level))
+      : fighters,
     index: fighters.findIndex((f) => f.hp > 0),
     ...(waiting.length ? { waiting } : {}),
     round: 1,
@@ -743,18 +752,26 @@ export function aidCombat(
   let rescued = false;
   if (save) {
     text += " · salvezza contro morte · d20 " + d;
+    const diamond =
+      sheet.className === "Monaco" && level >= 14
+        ? profile(sheet, true, level).prof
+        : 0;
+    if (diamond) text += " + " + diamond + " (Anima adamantina)";
     if (d === 20) rescued = true;
-    else if (d >= 10) state.successes++;
+    else if (d !== 1 && d + diamond >= 10) state.successes++;
     else state.failures += d === 1 ? 2 : 1;
   } else {
     const bonus = checkBonus(sheet, true, 4, { skill: "Medicina" }, level);
+    const face = reliable(sheet, true, level, { skill: "Medicina" })
+      ? Math.max(10, d)
+      : d;
     text +=
       " soccorre " +
       target.name +
       " · Medicina " +
-      (d + bonus) +
+      (face + bonus) +
       " contro CD 10";
-    if (d + bonus >= 10) state.successes = 3;
+    if (face + bonus >= 10) state.successes = 3;
   }
   const dead = state.failures >= 3,
     stable = state.successes >= 3;

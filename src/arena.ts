@@ -10,7 +10,23 @@ export const distance = (a: number, b: number) =>
     Math.abs((a % 9) - (b % 9)),
     Math.abs(Math.floor(a / 9) - Math.floor(b / 9)),
   );
-export function deploy(f: Fighter, sheets: Sheet[]) {
+export function speedBonus(s: Sheet, level: number) {
+  if (
+    s.className === "Monaco" &&
+    (!s.gear || (!s.gear.shield && s.gear.armor === "none")) &&
+    level >= 2
+  )
+    return (
+      2 +
+      Number(level >= 6) +
+      Number(level >= 10) +
+      Number(level >= 14) +
+      Number(level >= 18)
+    );
+  if (s.className === "Barbaro" && level >= 5) return 2;
+  return 0;
+}
+export function deploy(f: Fighter, sheets: Sheet[], level: number) {
   const n = Number(f.id.slice(1)),
     row = [3, 1, 5, 2, 4, 0, 6][n % 7];
   const person = f.seat === null ? undefined : sheets[f.seat];
@@ -18,7 +34,9 @@ export function deploy(f: Fighter, sheets: Sheet[]) {
     ...f,
     cell: row * 9 + (person ? (n < 7 ? 1 : 0) : 7),
     speed:
-      person && ["Nano", "Halfling", "Gnome"].includes(person.species) ? 5 : 6,
+      (person && ["Nano", "Halfling", "Gnome"].includes(person.species)
+        ? 5
+        : 6) + (person ? speedBonus(person, level) : 0),
     bow: usesArrows(person?.gear?.weapon),
   };
 }
