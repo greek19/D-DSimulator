@@ -261,7 +261,7 @@ function finish(
   });
   return advance(c, fighters, text, values, sides, attack, recovered);
 }
-function advance(
+export function advance(
   c: Combat,
   fighters: Fighter[],
   text: string,

@@ -354,3 +354,9 @@ Il limite delle rettifiche a incontro chiuso è superato. In src/Encounter.tsx, 
 - Con dd-table v18 il test HTTP ha confermato il rifiuto della rettifica inviata da un giocatore e la propagazione dei PF modificati dal master. In Chromium e WebKit su Pages, 9 danni contemporanei a due avversari, rispettivamente da 73 a 64 e da 17 a 8 PF, senza cambio di turno. Confermati anche critico, consumo del ki e ripristino della Raffica.
 - In Chromium sul sito collegato al server reale, iniziativa digitale e fisica da due profili isolati. Risposta di salvataggio scartata dal test e singolo avanzamento. Ripresa del combattimento da un nuovo profilo del master con 64 PF su 73 e conclusione della campagna.
 - Nessun piano a pagamento attivato. Per le prove su dispositivi fisici seguire la sezione in apertura. Restano il recupero della fonte originaria R2 e i limiti di automazione del regolamento esplicitati nel README.
+
+### R16, R17, R19–R21 · magie di gruppo e dominio della Vita
+
+Estensione del sottoinsieme SRD in src/groupMagic.ts, MagicPanel.tsx, PlayerGame.tsx, party.ts e combat.ts. Sei magie aggiuntive, salvezze individuali sul danno comune, slot superiori e ripartizione delle cure del Chierico con costo condiviso. Scelta tecnica per gli incontri rapidi, il giocatore seleziona i nemici nell’area e il master verifica geometria ed effetti aggiuntivi. Guida nel README. Il dominio della Vita va concordato al tavolo.
+
+128 test superati, compresi sei in encounters.test.ts sulle nuove azioni. In tests/table.cjs Chromium e WebKit hanno verificato Mani brucianti con tre d6 fisici contro due nemici e uno slot residuo dopo ricarica. Build e Deno riusciti. Aggiornati supabase/stage.mjs e smoke.mjs per verificare nel rilascio Tempesta di ghiaccio con bersagli multipli e rifiuto dei duplicati. Prossimo controllo su server e Pages.

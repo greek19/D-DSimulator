@@ -320,3 +320,118 @@ test("resolving the last opponent recalculates victory, a correction can reopen 
     "active",
   );
 });
+import { spells, groupDice } from "./groupMagic.ts";
+function magicBattle(name: Sheet["className"] = "Mago", xp = 6500) {
+  const p = host(make(name), { type: "award", amount: xp, reason: "Il ponte" });
+  return host(p, {
+    type: "startCombat",
+    enemies: 2,
+    opponents: [0, 1].map((i) => ({
+      ...preset("Predone", 5, true),
+      hp: 100,
+      name: "Sentinella " + i,
+    })),
+  });
+}
+const fire = {
+  type: "area" as const,
+  spell: "Palla di fuoco",
+  rank: 3,
+  targets: ["e0", "e1"],
+  physical: [1, 1, 1, 1, 1, 1, 1, 2],
+};
+test("one damage roll and individual saves, rounded down, consuming one slot", () => {
+  const p = magicBattle();
+  const rolls = [0, 0.99];
+  const q = playerCommand(p, 0, p.revision, fire, () => rolls.shift()!);
+  assert.equal(rolls.length, 0);
+  assert.deepEqual(
+    q.combat?.fighters.filter((f) => f.seat === null).map((f) => f.hp),
+    [91, 96],
+  );
+  assert.equal(q.slots![0], p.slots![0] - 1);
+  assert.equal(q.combat?.index, 1);
+  assert.match(q.session.log[0], /dimezza/);
+});
+test("rejects unauthorized spells, forged ranks and repeated, empty or friendly targets", () => {
+  const p = magicBattle();
+  for (const patch of [
+    { rank: 2 },
+    { rank: 4 },
+    { spell: "Cura ferite di massa" },
+    { targets: [] },
+    { targets: ["e0", "e0"] },
+    { targets: ["p1"] },
+    { targets: ["e2"] },
+    { physical: [1] },
+  ])
+    assert.throws(() => play(p, 0, { ...fire, ...patch }));
+  assert.throws(() => play(magicBattle("Druido"), 0, fire));
+});
+test("upcasting ice storm increases d8s only", () => {
+  const p = magicBattle("Druido", 48000);
+  const a = {
+    ...fire,
+    rank: 5,
+    spell: "Tempesta di ghiaccio",
+    physical: [8, 8, 8, 6, 6, 6, 6],
+  };
+  assert.throws(() => play(p, 0, { ...a, physical: [8, 8, 8, 7, 6, 6, 6] }));
+  assert.deepEqual(play(p, 0, a).combat?.last?.sides, [8, 8, 8, 6, 6, 6, 6]);
+});
+test("each spell can be resolved with a valid class, rank and dice", () => {
+  for (const spell of spells) {
+    let p = magicBattle(spell.classes[0] as Sheet["className"], 48000);
+    if (spell.heal)
+      p = host(p, { ...adjust, targets: ["p1"], amount: 1, kind: "set" });
+    const sides = groupDice(spell, spell.rank);
+    const q = play(p, 0, {
+      type: "area",
+      spell: spell.name,
+      rank: spell.rank,
+      targets: [spell.heal ? "p1" : "e0"],
+      physical: sides,
+    });
+    assert.deepEqual(q.combat?.last?.sides, sides);
+  }
+});
+test("mass cure revives a dying ally and caps the caster's healing", () => {
+  let p = magicBattle("Bardo", 48000);
+  p = host(p, { ...adjust, targets: ["p0"], amount: 1 });
+  p = host(p, { ...adjust, targets: ["p1"], amount: 0, kind: "set" });
+  const q = play(p, 0, {
+    ...fire,
+    spell: "Cura ferite di massa",
+    rank: 5,
+    targets: ["p0", "p1"],
+    physical: [8, 8, 8],
+  });
+  assert.equal(q.health![0], q.maxHealth![0]);
+  assert.ok(q.health![1] > 0);
+  assert.equal(q.combat!.fighters[1].dying, undefined);
+});
+test("preserve life uses the shared channel resource, limits healing and rejects overdraw", () => {
+  let p = magicBattle("Chierico");
+  p = host(p, { ...adjust, targets: ["p0"], kind: "set", amount: 1 });
+  p = host(p, { ...adjust, targets: ["p1"], kind: "set", amount: 0 });
+  const a = {
+    type: "preserve" as const,
+    shares: [
+      { id: "p0", hp: 10 },
+      { id: "p1", hp: 15 },
+    ],
+  };
+  for (const shares of [
+    [],
+    [{ id: "p0", hp: 25 }],
+    [{ id: "e0", hp: 1 }],
+    [a.shares[0], a.shares[0]],
+    [{ id: "p0", hp: 11 }, a.shares[1]],
+  ])
+    assert.throws(() => play(p, 0, { ...a, shares }));
+  const q = play(p, 0, a);
+  assert.deepEqual(q.health, [11, 15]);
+  assert.equal(q.sheets[0].abilityUses, 1);
+  assert.equal(q.combat!.fighters[1].dying, undefined);
+  assert.throws(() => play(magicBattle(), 0, a));
+});

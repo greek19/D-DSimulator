@@ -322,10 +322,50 @@ assert.equal(changed.combat.index, dodge.combat.index);
 assert.equal(changed.combat.fighters.find((f) => f.id === "e0").hp, 70);
 assert.equal((await call("playerGame", p)).health[0], dodge.health[0] - 3);
 await call("sendHost", { ...h, revision: 23, command: { type: "endCombat" } });
-await call("sendHost", { ...h, revision: 24, command: { type: "end" } });
+let rev = 24;
+const applyHost = (command) =>
+  call("sendHost", { ...h, revision: rev++, command });
+const applyPlayer = (access, command) =>
+  call("sendPlayer", { ...access, revision: rev++, command });
+await applyHost({ type: "award", amount: 16500, reason: "Il passo" });
+await applyHost({
+  ...encounter,
+  enemies: 2,
+  opponents: ["Riva", "Monte"].map((name) => ({
+    ...preset("Sentinella", 7, true),
+    name,
+    dex: -5,
+    hp: 70,
+  })),
+});
+await applyPlayer(p, { type: "initiative" });
+const firstTurn = await applyPlayer(q, { type: "initiative", physical: 20 });
+if (firstTurn.combat.fighters[firstTurn.combat.index].seat === 0)
+  await applyPlayer(p, { type: "pass" });
+const area = {
+  type: "area",
+  spell: "Tempesta di ghiaccio",
+  rank: 4,
+  targets: ["e0", "e1"],
+  physical: [8, 8, 6, 6, 6, 6],
+};
+await call(
+  "sendPlayer",
+  { ...q, revision: rev, command: { ...area, targets: ["e0", "e0"] } },
+  400,
+);
+const afterArea = await applyPlayer(q, area);
+assert.equal(afterArea.ranks[3], 0);
+assert.ok(
+  afterArea.combat.fighters
+    .filter((f) => f.seat === null)
+    .every((f) => [30, 50].includes(f.hp)),
+);
+await applyHost({ type: "endCombat" });
+await applyHost({ type: "end" });
 assert.equal((await call("playerGame", q)).ended, true);
 console.log(
-  "Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, XP, gear, resources, rest, opponents, initiative, dodge, host changes, end.",
+  "Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, XP, gear, resources, rest, opponents, initiative, dodge, host changes, area magic, end.",
 );
 
 const aiEndpoint = backendUrl + "/functions/v1/dd-campaign";

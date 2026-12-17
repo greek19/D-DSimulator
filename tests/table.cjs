@@ -426,6 +426,53 @@ async function run() {
       await tablet.context().close();
       console.log("PASS monk defense, unarmed die and saved phone loadout");
 
+      const master = await page(1024, 768);
+      await master.addInitScript(() => {
+        Math.random = () => 0.5;
+      });
+      await master.goto(base);
+      await click(master, "D&D 5e");
+      await master.getByLabel("Numero di giocatori").selectOption("1");
+      await button(master, "Apri lobby →");
+      await button(master, "Prova locale");
+      const mage = await master.context().newPage();
+      pages.push(mage);
+      mage.on("pageerror", (e) => errors.push(e.message));
+      await mage.setViewportSize({ width: 360, height: 800 });
+      await mage.goto(await master.getByLabel("Link di invito").inputValue());
+      await mage.getByLabel("Nome del personaggio").fill("Nora");
+      await mage.getByLabel("Classe").selectOption("Mago");
+      await mage.getByLabel("Preferenza dadi").selectOption("physical");
+      await button(mage, "Sono pronto");
+      await button(master, "Tutti pronti · prepara campagna →");
+      await button(master, "Genera e avvia la partita");
+      await click(master, "Combattimento e riposo");
+      await master.locator("select[name=enemies]").selectOption("2");
+      await button(master, "Avvia incontro");
+      await mage
+        .locator("summary")
+        .filter({ hasText: "Magie di gruppo" })
+        .click();
+      await mage.locator("input[name=victim]").nth(0).check();
+      await mage.locator("input[name=victim]").nth(1).check();
+      for (const field of await mage.locator("input[name=groupDie]").all())
+        await field.fill("6");
+      await width(mage);
+      await button(mage, "Lancia magia di gruppo");
+      await mage
+        .locator("output")
+        .filter({ hasText: "Mani brucianti" })
+        .waitFor();
+      await master
+        .locator('[aria-label="Ordine di iniziativa"]')
+        .getByText(/Vittoria/)
+        .waitFor();
+      await mage.reload();
+      await mage.getByText(/Dardo incantato · 1\/2 slot/).waitFor();
+      console.log(
+        "PASS physical area spell, two opponents, one slot after reload",
+      );
+      await master.context().close();
       const rescue = await page(1024, 768);
       await rescue.addInitScript(() => {
         Math.random = () => 0.5;

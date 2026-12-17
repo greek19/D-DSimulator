@@ -1,3 +1,4 @@
+import { groupAction, type GroupCommand } from "./groupMagic.ts";
 import { roster, type Opponent } from "./encounters.ts";
 import {
   canSmite,
@@ -131,6 +132,7 @@ export type HostCommand =
   | { type: "resume" }
   | { type: "correct"; seat: number; hp: number; reason: string };
 export type PlayerCommand =
+  | GroupCommand
   | { type: "pass" | "dodge" }
   | { type: "initiative"; physical?: number }
   | {
@@ -951,7 +953,16 @@ export function playerCommand(
         p,
         castTrick(p.combat, sheet, level(p), a.target, a.physical, random),
       );
-    if (a.type === "cast") {
+    if (a.type === "preserve" && five(p)) {
+      const c = groupAction(p.combat, sheet, level(p), a, random);
+      return {
+        ...resolveCombat(p, c),
+        sheets: p.sheets.map((s, i) =>
+          i === seat ? { ...s, abilityUses: (s.abilityUses ?? 0) + 1 } : s,
+        ),
+      };
+    }
+    if (a.type === "cast" || (a.type === "area" && five(p))) {
       const ranks = pools(p),
         rank =
           a.rank === undefined
@@ -964,16 +975,19 @@ export function playerCommand(
         !ranks[seat][rank - 1]
       )
         throw Error("Slot esauriti");
-      const c = castCombat(
-        p.combat,
-        sheet,
-        a.target,
-        five(p),
-        a.physical,
-        random,
-        rank,
-        level(p),
-      );
+      const c =
+        a.type === "area"
+          ? groupAction(p.combat, sheet, level(p), a, random)
+          : castCombat(
+              p.combat,
+              sheet,
+              a.target,
+              five(p),
+              a.physical,
+              random,
+              rank,
+              level(p),
+            );
       return {
         ...resolveCombat(p, c),
         ...resources(

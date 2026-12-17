@@ -53,6 +53,14 @@ Dopo l’iniziativa, il master può aprire **Gestisci PF in battaglia**. Gli att
 - Per ogni riposo breve il motore usa un dado vita per ciascun personaggio ferito che ne dispone. Il Warlock recupera gli slot del patto. Il riposo lungo ripristina i PF e gli slot, oltre a metà dei dadi vita totali arrotondata per difetto, minimo uno.
 - Durante un incontro scegli uno slot disponibile. Dardo incantato e Cura ferite crescono di potenza al salire del rango. Armatura di Agathys concede al Warlock PF temporanei e infligge danni da gelo durante l’incontro. Guerriero, Barbaro, Monaco, Paladino e Ranger ottengono attacchi extra. Le altre capacità di classe richiedono l’arbitraggio del master.
 
+### Magie di gruppo
+
+In combattimento apri **Magie di gruppo** sulla scheda personale. Scegli incantesimo, slot e bersagli, poi lancia. Il Mago e lo Stregone possono usare Mani brucianti, Palla di fuoco, Fulmine e Tempesta di ghiaccio. Anche il Druido può usare Tempesta di ghiaccio. Il Chierico dispone di Colpo infuocato. Bardo, Druido e Chierico hanno Cura ferite di massa. La sezione compare quando ci sono slot compatibili.
+
+Il motore tira una sola volta i danni e risolve separatamente le salvezze su Destrezza dei nemici. Un successo dimezza i danni arrotondando per difetto. La cura raggiunge fino a sei alleati feriti, anche a terra. Con i dadi fisici inserisci le facce una volta sola. Il master verifica preparazione, area, coperture, resistenze, alleati esposti ed effetti sul terreno. Le magie offensive automatiche colpiscono i soli nemici selezionati.
+
+Per un Chierico del dominio della Vita dal livello 2, **Preservare la vita** distribuisce fino a 5 PF per livello con il limite di metà dei PF massimi di ciascun alleato. Usa lo stesso contatore di Incanalare divinità. Il master verifica dominio e distanza. Queste azioni concludono il turno.
+
 ### Trucchetti
 
 Una volta finiti gli slot, restano disponibili i trucchetti. Mago e Stregone hanno Dardo di fuoco, il Druido Produrre fiamma e il Warlock Tocco gelido. Questi attacchi verificano la CA. Con Fiamma sacra del Chierico il bersaglio tira su Destrezza. Con Beffa crudele del Bardo tira su Saggezza e, in caso di fallimento, ha svantaggio sul prossimo attacco. I dadi di danno aumentano ai livelli 5, 11 e 17. Con dadi fisici inserisci i danni prima del tiro salvezza automatico del bersaglio. Il motore ignora i danni quando la salvezza riesce.

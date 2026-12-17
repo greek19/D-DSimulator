@@ -1,3 +1,4 @@
+import { MagicPanel } from "./MagicPanel";
 import { Features } from "./ClassPanel";
 import {
   canSmite,
@@ -151,6 +152,8 @@ export function PlayerGame({
       if (command.type === "intent") setIntent("");
       if (
         command.type === "initiative" ||
+        command.type === "area" ||
+        command.type === "preserve" ||
         command.type === "attack" ||
         command.type === "cantrip" ||
         command.type === "cast" ||
@@ -521,6 +524,15 @@ export function PlayerGame({
                       <button>Stabilizza · Medicina CD 10</button>
                     </fieldset>
                   </form>
+                )}
+                {v.five && !combat.extra && (
+                  <MagicPanel
+                    key={v.revision}
+                    v={v}
+                    level={level}
+                    disabled={!canAct || animating}
+                    send={send}
+                  />
                 )}
                 {!combat.extra && stats.cantrip && enemy && (
                   <form
