@@ -259,6 +259,18 @@ function finish(
       return { ...f, hp: Math.max(0, f.hp - reflect) };
     return f;
   });
+  return advance(c, fighters, text, values, sides, attack, recovered);
+}
+function advance(
+  c: Combat,
+  fighters: Fighter[],
+  text: string,
+  values: number[],
+  sides: number[],
+  attack: boolean,
+  recovered: boolean,
+) {
+  const actor = c.fighters[c.index];
   const enemies = fighters.some((f) => f.seat === null && f.hp > 0);
   const conscious = fighters.some((f) => f.seat !== null && f.hp > 0);
   const saving = fighters.some((f) => !!f.dying);
@@ -274,7 +286,10 @@ function finish(
   let index = c.index,
     round = c.round;
   const extra =
-    recovered && status === "active"
+    recovered &&
+    status === "active" &&
+    eligible(fighters[index]) &&
+    fighters[index].hp > 0
       ? (c.extra ?? 0)
       : attack &&
           status === "active" &&
@@ -295,7 +310,7 @@ function finish(
   return {
     fighters: fighters.map((f, i) => {
       if (f.rage && round >= f.rage.until) f = { ...f, rage: undefined };
-      if (f.dodging && (!f.hp || (i === index && !extra)))
+      if (f.dodging && (!f.hp || (i === index && !extra && !recovered)))
         f = { ...f, dodging: false };
       return f;
     }),
@@ -308,6 +323,116 @@ function finish(
     log: [text, ...c.log].slice(0, 100),
     last: { values, sides, seat: c.fighters[c.index].seat },
   };
+}
+export type ChangeHP = {
+  kind: "damage" | "heal" | "set";
+  targets: string[];
+  amount: number;
+};
+export function adjustHealth(c: Combat, change: ChangeHP): Fighter[] {
+  const { kind, targets, amount } = change;
+  if (
+    c.waiting ||
+    !["damage", "heal", "set"].includes(kind) ||
+    !Number.isSafeInteger(amount) ||
+    amount < (kind === "set" ? 0 : 1) ||
+    amount > 999 ||
+    !Array.isArray(targets) ||
+    !targets.length ||
+    targets.length > c.fighters.length ||
+    (kind === "set" && targets.length !== 1) ||
+    new Set(targets).size !== targets.length ||
+    targets.some((id) => !c.fighters.some((f) => f.id === id))
+  )
+    throw Error("Controlla i bersagli e il valore dei PF.");
+  return c.fighters.map((f) => {
+    if (!targets.includes(f.id)) return f;
+    if (f.dead && kind !== "set")
+      throw Error("Per correggere una morte usa Imposta PF.");
+    if (kind === "set" && amount > f.maxHp)
+      throw Error("Superi i PF massimi di " + f.name + ".");
+    if (kind === "damage" && f.hp === 0 && (f.seat === null || !c.saves))
+      throw Error("Scegli un bersaglio ancora in gioco.");
+    const absorbed = kind === "damage" ? Math.min(f.temp ?? 0, amount) : 0;
+    const raw =
+      kind === "damage"
+        ? f.hp - amount + absorbed
+        : kind === "heal"
+          ? f.hp + amount
+          : amount;
+    const hp = Math.min(f.maxHp, Math.max(0, raw));
+    let dead = f.dead,
+      dying = f.dying;
+    if (hp > 0) {
+      dead = false;
+      dying = undefined;
+    } else if (c.saves && f.seat !== null && (f.hp > 0 || raw < 0)) {
+      // One ordinary hit. The DM supplies damage after resistance, before temporary HP.
+      const state = f.dying ?? { successes: 0, failures: 0 };
+      const failures = f.hp > 0 ? 0 : state.failures + 1;
+      dead = -raw >= f.maxHp || failures >= 3;
+      dying = dead ? undefined : { successes: state.successes, failures };
+    }
+    return {
+      ...f,
+      hp,
+      temp: (f.temp ?? 0) - absorbed,
+      dead,
+      dying,
+      rage: hp ? f.rage : undefined,
+      dodging: hp ? f.dodging : false,
+    };
+  });
+}
+export function adjustCombat(
+  c: Combat,
+  change: ChangeHP,
+  reason: string,
+): Combat {
+  const fighters = adjustHealth(c, change);
+  const changes: string[] = [];
+  for (const [i, f] of fighters.entries()) {
+    const old = c.fighters[i];
+    if (
+      f.hp === old.hp &&
+      (f.temp ?? 0) === (old.temp ?? 0) &&
+      !!f.dead === !!old.dead &&
+      f.dying?.failures === old.dying?.failures
+    )
+      continue;
+    const detail = f.dead
+      ? " · morto"
+      : f.dying
+        ? " · fall. " + f.dying.failures
+        : old.dead
+          ? " · in vita"
+          : "";
+    const absorbed = (old.temp ?? 0) - (f.temp ?? 0);
+    changes.push(
+      f.name.slice(0, 18) +
+        " " +
+        old.hp +
+        "→" +
+        f.hp +
+        (absorbed ? " · temp −" + absorbed : "") +
+        detail,
+    );
+  }
+  if (!changes.length) throw Error("Nessuna variazione di PF.");
+  const name = { damage: "Danni", heal: "Cura", set: "Rettifica" }[change.kind];
+  const text =
+    name +
+    " · " +
+    change.amount +
+    " PF · " +
+    reason +
+    " · " +
+    changes.join(" / ");
+  // Preserve a partial attack action unless its owner falls. A new death
+  // save is due on that character's next turn.
+  const wasActive = c.fighters[c.index].hp > 0;
+  const keepTurn = !wasActive || fighters[c.index].hp > 0;
+  return advance(c, fighters, text, [], [], false, keepTurn);
 }
 export function attackingFighter(c: Combat) {
   const f = c.fighters[c.index];

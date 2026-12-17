@@ -723,3 +723,17 @@ aside {
 .player-page form + nav {
   margin-block: 12px;
 }
+.adjust {
+  padding: 12px;
+  border: 1px solid #efc685;
+  border-radius: 12px;
+  margin: 12px 0;
+}
+.adjust button {
+  margin: 6px 0;
+}
+.adjust input[type="radio"] {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+}

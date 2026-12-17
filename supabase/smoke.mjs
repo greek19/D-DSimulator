@@ -309,11 +309,23 @@ const dodge = await call("sendPlayer", {
   command: { type: "dodge" },
 });
 assert.equal(dodge.combat.fighters.find((f) => f.seat === who).dodging, true);
-await call("sendHost", { ...h, revision: 22, command: { type: "endCombat" } });
-await call("sendHost", { ...h, revision: 23, command: { type: "end" } });
+const change = {
+  type: "adjust",
+  kind: "damage",
+  targets: ["p0", "e0"],
+  amount: 3,
+  reason: "Marea",
+};
+await call("sendPlayer", { ...active, revision: 22, command: change }, 400);
+const changed = await call("sendHost", { ...h, revision: 22, command: change });
+assert.equal(changed.combat.index, dodge.combat.index);
+assert.equal(changed.combat.fighters.find((f) => f.id === "e0").hp, 70);
+assert.equal((await call("playerGame", p)).health[0], dodge.health[0] - 3);
+await call("sendHost", { ...h, revision: 23, command: { type: "endCombat" } });
+await call("sendHost", { ...h, revision: 24, command: { type: "end" } });
 assert.equal((await call("playerGame", q)).ended, true);
 console.log(
-  "Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, XP, gear, resources, rest, opponents, initiative, dodge, end.",
+  "Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, XP, gear, resources, rest, opponents, initiative, dodge, host changes, end.",
 );
 
 const aiEndpoint = backendUrl + "/functions/v1/dd-campaign";

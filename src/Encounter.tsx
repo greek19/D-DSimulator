@@ -9,7 +9,13 @@ import {
   type Preset,
   type Opponent,
 } from "./encounters.ts";
-import { condition, d20Result, type Combat } from "./combat.ts";
+import {
+  adjustHealth,
+  condition,
+  d20Result,
+  type Combat,
+  type ChangeHP,
+} from "./combat.ts";
 import type { HostCommand } from "./party.ts";
 
 type Actions = {
@@ -278,6 +284,171 @@ export function EnemyTurn({
           </select>
         </label>
         <button>Attacco nemico</button>
+      </fieldset>
+    </form>
+  );
+}
+
+export function Adjust({
+  combat,
+  revision,
+  disabled,
+  act,
+  hold,
+}: Actions & {
+  combat: Combat;
+  revision: number;
+  hold: (value: boolean) => void;
+}) {
+  const [base, setBase] = useState<number>();
+  const [kind, pick] = useState<ChangeHP["kind"]>("damage");
+  const [targets, select] = useState<string[]>([]);
+  const [amount, write] = useState("");
+  const [reason, explain] = useState("");
+  function close() {
+    hold(false);
+    setBase(undefined);
+    select([]);
+    write("");
+    explain("");
+  }
+  if (base === undefined)
+    return (
+      <button
+        disabled={disabled}
+        onClick={() => {
+          hold(true);
+          setBase(revision);
+        }}
+      >
+        Gestisci PF in battaglia
+      </button>
+    );
+  const change = { kind, targets, amount: Number(amount) };
+  const stale = base !== revision;
+  let warning = "";
+  let preview = combat.fighters;
+  if (amount && targets.length)
+    try {
+      preview = adjustHealth(combat, change);
+    } catch (e) {
+      warning = (e as Error).message;
+    }
+  return (
+    <form
+      className="adjust"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (
+          !stale &&
+          !warning &&
+          (await act({ type: "adjust", ...change, reason }))
+        )
+          close();
+      }}
+    >
+      <fieldset disabled={disabled}>
+        <legend>Intervento del master</legend>
+        <p>Gli attacchi automatici attendono la chiusura del pannello.</p>
+        <label>
+          Intervento sui PF
+          <select
+            value={kind}
+            onChange={(e) => {
+              pick(e.target.value as ChangeHP["kind"]);
+              select([]);
+              write("");
+            }}
+          >
+            <option value="damage">Danni</option>
+            <option value="heal">Cura</option>
+            <option value="set">Imposta PF</option>
+          </select>
+        </label>
+        <p>
+          {kind === "damage"
+            ? "Indica i danni dopo le resistenze. I PF temporanei vengono scalati automaticamente. A zero PF il danno conta come un colpo normale."
+            : kind === "heal"
+              ? "La cura si ferma al massimo dei PF."
+              : "Rettifica un solo bersaglio. Un valore positivo può annullare una morte."}
+        </p>
+        {combat.fighters.map((f) => (
+          <label key={f.id}>
+            <input
+              type={kind === "set" ? "radio" : "checkbox"}
+              name="affected"
+              disabled={kind !== "set" && f.dead}
+              checked={targets.includes(f.id)}
+              onChange={(e) =>
+                select(
+                  kind === "set"
+                    ? [f.id]
+                    : e.target.checked
+                      ? [...targets, f.id]
+                      : targets.filter((id) => id !== f.id),
+                )
+              }
+            />{" "}
+            {f.name} · {f.hp}/{f.maxHp} PF
+          </label>
+        ))}
+        <label>
+          Valore PF
+          <input
+            required
+            type="number"
+            inputMode="numeric"
+            min={kind === "set" ? 0 : 1}
+            max={999}
+            value={amount}
+            onChange={(e) => write(e.target.value)}
+          />
+        </label>
+        <label>
+          Motivo intervento
+          <input
+            required
+            maxLength={120}
+            value={reason}
+            onChange={(e) => explain(e.target.value)}
+          />
+        </label>
+        {warning && <p role="alert">{warning}</p>}
+        {!warning && amount && (
+          <div aria-live="polite">
+            {preview.map(
+              (f, i) =>
+                targets.includes(f.id) && (
+                  <p className="table-tip" key={f.id}>
+                    {f.name} · {combat.fighters[i].hp} → {f.hp} PF{condition(f)}
+                    {combat.fighters[i].dead && !f.dead
+                      ? " · torna in vita"
+                      : ""}
+                  </p>
+                ),
+            )}
+          </div>
+        )}
+        {stale ? (
+          <>
+            <p role="alert">
+              Il turno è cambiato. Controlla i valori aggiornati.
+            </p>
+            <button type="button" onClick={() => setBase(revision)}>
+              Rivedi anteprima
+            </button>
+          </>
+        ) : (
+          <button
+            className="gold"
+            disabled={!reason.trim() || !!warning || !targets.length || !amount}
+          >
+            Applica ai bersagli
+          </button>
+        )}
+        <button type="button" onClick={close}>
+          Annulla intervento
+        </button>
       </fieldset>
     </form>
   );

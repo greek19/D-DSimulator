@@ -40,6 +40,12 @@ In **Combattimento e riposo** puoi avviare subito uno scontro con 1–6 predoni,
 
 Con **Tira l’iniziativa dalle schede** ciascun personaggio cosciente tira il d20, in ordine di posto, con la propria preferenza per i dadi. Inserisci solo la faccia fisica. Il gioco aggiunge Destrezza e ordina i turni. Sul tablet puoi usare **Completa i tiri mancanti** per generare solo i risultati ancora in attesa. Senza questa opzione l’ordine viene calcolato subito. Gli avversari tirano sempre in automatico. Se gestisci tu i nemici puoi scegliere un bersaglio cosciente per ogni colpo. L’automazione sceglie chi ha meno PF.
 
+### Gestire i PF in battaglia
+
+Dopo l’iniziativa, il master può aprire **Gestisci PF in battaglia**. Gli attacchi nemici automatici attendono la chiusura del pannello. Scegli **Danni** o **Cura** per applicare lo stesso valore a uno o più bersagli. Inserisci il danno dopo le resistenze. I PF temporanei assorbono i danni e le cure si fermano al massimo. Un danno ordinario a zero PF conta come un fallimento in 5e. Per colpi critici e reazioni speciali il master decide gli effetti aggiuntivi.
+
+**Imposta PF** corregge un singolo valore senza scalare i PF temporanei. Può annullare una morte assegnando PF positivi. Controlla l’anteprima, scrivi il motivo e premi **Applica ai bersagli**. Il diario registra l’intervento. Se il tavolo cambia, ricontrolla i valori prima di inviare. Il giocatore conserva il turno e gli attacchi rimasti finché può agire. Se l’effetto costa un’azione, usa anche **Passa il turno** sulla scheda.
+
 ### Dal livello 1 al 20
 
 - Sul tablet apri **Progressione del gruppo**. Scegli un traguardo per passare alla prossima soglia oppure assegna punti esperienza per personaggio. Inserisci una motivazione da riportare sul diario. L’assegnazione definitiva è disponibile tra le scene, quando non ci sono prove, proposte o incontri in corso.

@@ -202,6 +202,7 @@ function App() {
   });
   const [connectionError, setConnectionError] = useState("");
   const [commandBusy, setCommandBusy] = useState(false);
+  const [adjusting, hold] = useState(false);
   const [dmAutomatic, setDMAutomatic] = useState(false);
   const changeSettings = (settings: CampaignSettings) =>
     save((t) => ({ ...t, settings }));
@@ -418,6 +419,7 @@ function App() {
     const c = table.combat;
     if (
       !dmAutomatic ||
+      adjusting ||
       !c ||
       c.status !== "active" ||
       c.waiting ||
@@ -432,6 +434,7 @@ function App() {
     return () => clearTimeout(timer);
   }, [
     dmAutomatic,
+    adjusting,
     table.revision,
     table.combat,
     paused,
@@ -646,7 +649,7 @@ function App() {
                     act({ type: auto ? "dmResolve" : "publish", ...reply })
                   }
                 />
-                <Tools t={table} act={act} busy={busy} />
+                <Tools hold={hold} t={table} act={act} busy={busy} />
                 <details>
                   <summary>Annota un evento</summary>
                   <form

@@ -1,7 +1,7 @@
-import { EncounterSetup, EnemyTurn, Initiative } from "./Encounter";
+import { Adjust, EncounterSetup, EnemyTurn, Initiative } from "./Encounter";
 import { levelOf } from "./progression.ts";
 import { Advance } from "./Progress";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   abilities,
   inviteUrl,
@@ -87,7 +87,13 @@ export function Invitations({
     </details>
   );
 }
-export function Tools({ t, act, busy }: Props) {
+export function Tools({
+  t,
+  act,
+  busy,
+  hold,
+}: Props & { hold: (value: boolean) => void }) {
+  useEffect(() => () => hold(false), [hold, !!t.combat]);
   const [ability, choose] = useState(0),
     [kind, select] = useState("ability");
   const s = t.session!,
@@ -235,6 +241,15 @@ export function Tools({ t, act, busy }: Props) {
             {t.combat ? (
               <>
                 <Initiative combat={t.combat} />
+                {!t.combat.waiting && (
+                  <Adjust
+                    combat={t.combat}
+                    revision={t.revision!}
+                    disabled={busy}
+                    act={act}
+                    hold={hold}
+                  />
+                )}
                 <EnemyTurn combat={t.combat} disabled={busy} act={act} />
                 {t.combat.fighters.some((f) => f.dying) && (
                   <p>

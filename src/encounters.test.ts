@@ -220,3 +220,103 @@ test("combat log shows signed modifiers separately from physical dice and correc
   assert.match(next.session.log[0], /d20 17 − 1 = 16/);
   assert.match(next.session.log[0], /5 danni \(7 − 2\)/);
 });
+
+const adjust = {
+  type: "adjust" as const,
+  kind: "damage" as const,
+  targets: ["p0", "e0"],
+  amount: 3,
+  reason: "Caduta di massi",
+};
+const battle = () => host(make(), { type: "startCombat", enemies: 1 });
+test("host adjudicates a group atomically across a checkpoint and caps healing", () => {
+  const p = battle(),
+    q = host(p, adjust);
+  assert.equal(q.revision, p.revision + 1);
+  assert.equal(q.health![0], p.health![0] - 3);
+  assert.equal(q.combat?.index, p.combat?.index);
+  assert.match(q.session.log[0], /Caduta di massi/);
+  const n = host(JSON.parse(JSON.stringify(host(q, { type: "checkpoint" }))), {
+    type: "resume",
+  });
+  assert.equal(
+    playerView(n, 1).combat!.fighters.find((f) => f.id === "e0")?.hp,
+    4,
+  );
+  const healed = host(n, { ...adjust, kind: "heal", amount: 99 });
+  assert.deepEqual(healed.health, p.health);
+  assert.equal(healed.combat!.fighters.find((f) => f.id === "e0")?.hp, 7);
+});
+test("host intervention rejects stale, unauthorized, waiting, duplicate and invalid commands", () => {
+  const p = battle();
+  assert.throws(() => host(make(), adjust));
+  assert.throws(() => host(host(make(), startFight), adjust));
+  assert.throws(() => play(p, 0, adjust as unknown as PlayerCommand));
+  assert.throws(() => hostCommand(p, p.revision - 1, adjust));
+  assert.throws(() => host(host(p, { type: "pause" }), adjust));
+  for (const patch of [
+    { targets: [] },
+    { targets: ["p0", "p0"] },
+    { targets: ["p0", "missing"] },
+    { amount: -1 },
+    { amount: 1000 },
+    { amount: 0.3 },
+    { reason: " " },
+    { kind: "set" as const },
+    { kind: "set" as const, amount: 8, targets: ["e0"] },
+  ])
+    assert.throws(() => host(p, { ...adjust, ...patch }));
+});
+test("adjudication at zero HP handles failures, death and explicit correction", () => {
+  let p = host(battle(), {
+    ...adjust,
+    kind: "set",
+    amount: 0,
+    targets: ["p0"],
+  });
+  assert.equal(p.combat!.fighters[p.combat!.index].seat, 1);
+  const hit = { ...adjust, targets: ["p0"], amount: 1 };
+  for (let i = 1; i <= 3; i++) p = host(p, hit);
+  assert.equal(p.dead![0], true);
+  assert.throws(() => host(p, { ...hit, kind: "heal" }));
+  const restored = host(p, { ...hit, kind: "set" });
+  assert.equal(restored.dead![0], false);
+  assert.equal(restored.health![0], 1);
+  assert.equal(restored.combat!.fighters[0].dying, undefined);
+});
+test("an intervention preserves attacks and clears them if the active fighter falls", () => {
+  let p = host(make("Guerriero"), {
+    type: "award",
+    amount: 6500,
+    reason: "Traguardo",
+  });
+  p = host(p, { type: "startCombat", enemies: 1 });
+  p = play(p, 0, { type: "attack", target: "e0", physical: [1] });
+  const next = host(p, adjust);
+  assert.equal(next.combat?.extra, 1);
+  const fallen = host(next, {
+    ...adjust,
+    kind: "set",
+    amount: 0,
+    targets: ["p0"],
+  });
+  assert.equal(fallen.combat?.extra, undefined);
+  assert.equal(fallen.combat!.fighters[fallen.combat!.index].seat, 1);
+});
+test("manual damage consumes temporary HP without triggering melee reflection", () => {
+  const p = host(make("Warlock"), { type: "startCombat", enemies: 1 });
+  const ward = play(p, 0, { type: "cast", target: "p0", physical: [] });
+  const q = host(ward, { ...adjust, targets: ["p0"] });
+  assert.equal(q.combat!.fighters[0].temp, 2);
+  assert.equal(q.combat!.fighters.find((f) => f.id === "e0")!.hp, 7);
+  assert.deepEqual(q.health, p.health);
+});
+test("resolving the last opponent recalculates victory, a correction can reopen combat", () => {
+  const p = host(battle(), { ...adjust, targets: ["e0"], amount: 7 });
+  assert.equal(p.combat?.status, "victory");
+  assert.equal(
+    host(p, { ...adjust, kind: "set", targets: ["e0"], amount: 1 }).combat
+      ?.status,
+    "active",
+  );
+});

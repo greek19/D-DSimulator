@@ -11,6 +11,8 @@ import { equipment, type Gear } from "./gear.ts";
 import { apply, start, type Action, type Session } from "./game.ts";
 import {
   startCombat,
+  adjustCombat,
+  type ChangeHP,
   initiativeCombat,
   restoreInCombat,
   spendAction,
@@ -118,6 +120,7 @@ export type HostCommand =
       opponents?: Opponent[];
       collect?: boolean;
     }
+  | ({ type: "adjust"; reason: string } & ChangeHP)
   | { type: "completeInitiative" }
   | { type: "enemyAttack"; target?: string }
   | { type: "endCombat" }
@@ -568,6 +571,10 @@ export function hostCommand(
           : "Inizia il combattimento",
       ),
     });
+  }
+  if (a.type === "adjust") {
+    if (!p.combat) throw Error("Nessun combattimento in corso.");
+    return resolveCombat(p, adjustCombat(p.combat, a, checked(a.reason, 120)));
   }
   if (a.type === "completeInitiative") {
     if (!p.combat) throw Error("Nessun combattimento");

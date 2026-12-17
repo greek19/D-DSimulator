@@ -260,6 +260,27 @@ async function run() {
       .locator(".initiative")
       .getByText(/73\/73/)
       .waitFor();
+    const current = await p
+      .locator(".initiative [aria-current] strong")
+      .innerText();
+    await button(p, "Gestisci PF in battaglia");
+    await p.getByLabel(/Capitano del guado · 73/).check();
+    await p.getByLabel(/Esploratrice 2 · 17/).check();
+    await p.getByLabel("Valore PF").fill("9");
+    await p.getByLabel("Motivo intervento").fill("Caduta di massi");
+    await p.getByText(/73 → 64 PF/).waitFor();
+    await width(p);
+    await button(p, "Applica ai bersagli");
+    await p
+      .locator(".initiative")
+      .getByText(/64\/73/)
+      .waitFor();
+    await p.locator(".initiative").getByText(/8\/17/).waitFor();
+    assert.equal(
+      await p.locator(".initiative [aria-current] strong").innerText(),
+      current,
+    );
+    console.log("PASS multi-target damage retains initiative");
     console.log("PASS custom enemies, individual initiative and turn order");
     await button(p, "Salva e chiudi incontro");
     await p.getByText("SESSIONE IN PAUSA").waitFor({ timeout: 50000 });
@@ -315,7 +336,7 @@ async function run() {
       .waitFor();
     await p
       .locator(".initiative")
-      .getByText(/73\/73/)
+      .getByText(/64\/73/)
       .waitFor();
     await button(p, "Termina incontro");
     await button(p, "Metti in pausa");
