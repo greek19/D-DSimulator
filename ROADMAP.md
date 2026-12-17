@@ -386,3 +386,7 @@ game.ts, party.ts, Controls.tsx e PlayerGame.tsx condividono il tempo della stor
 ### R16, R17, R20, R24 · Rilascio dell’orologio
 
 4151f95 su main e Pages, dd-table v20 attiva con verifica JWT. Installazione pulita, 131 test, build riproducibile, controlli Deno e confronto dei pacchetti riusciti. CI 50016434793 con prova multiplayer reale del rifiuto del secondo riposo e dell’orario letto dal giocatore. Pages 50016431465 riuscito. File pubblicati identici alla build e prova del viaggio tra due riposi superata su Pages in Chromium e WebKit con profili locali. Prossimo intervento proposto su inventario e munizioni.
+
+### R6, R15–R17, R19 · Prova semplificata del 17 dicembre
+
+Priorità richiesta per la prova di oggi. Setup.tsx avvia Il faro delle nebbie sul solo tablet con Luna e Ivo, tutorial, dadi digitali e nessuna richiesta AI. main.tsx elimina solo il riferimento alla lobby avviata. README.md descrive un turno di esempio. tests/table.cjs con SIMPLE=1 verifica azione, spostamento, prova, cambio turno, pausa, ricarica, ripresa e riepilogo. Build e 131 test superati. Percorsi semplificato e 5e verificati in Chromium e WebKit sulla build locale. Seguono verifica Pages e percorso online con due QR. Rimane il collaudo con dispositivi reali. Il piano 5e resta invariato.

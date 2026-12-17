@@ -7,7 +7,7 @@ import {
 } from "./campaignGenerator.ts";
 import { ProceduralCampaignGenerator } from "./proceduralCampaign.ts";
 import { RemoteCampaignGenerator } from "./remoteCampaign.ts";
-import { resizePlayers } from "./sessionSetup.ts";
+import { defaultSettings, resizePlayers } from "./sessionSetup.ts";
 import { LobbyStep } from "./Lobby";
 import type { HostAccess } from "./lobby.ts";
 
@@ -93,6 +93,24 @@ export function Setup({ settings: s, change, begin }: Props) {
       setError(e instanceof Error ? e.message : String(e));
     }
   }
+  async function tryTable() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const game = await new ProceduralCampaignGenerator().generate({
+        ...defaultSettings(),
+        players: ["Luna", "Ivo"],
+        theme: "Mare",
+        hours: 2,
+      });
+      await begin(game);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   async function generate() {
     if (busy || !generation) return;
     setBusy(true);
@@ -141,6 +159,24 @@ export function Setup({ settings: s, change, begin }: Props) {
               ? "Scegli come generare la storia e la mappa. I personaggi pronti saranno mantenuti."
               : "Scegli come giocare. Non devi scrivere una storia né disegnare una mappa."}
           </p>
+          {!prompt && (
+            <>
+              <button
+                type="button"
+                className="gold"
+                disabled={busy}
+                onClick={tryTable}
+              >
+                Prova semplificata sul tablet
+              </button>
+              <p>
+                Il faro delle nebbie · 2 personaggi pronti · tutorial e dadi
+                digitali. Giocate a turno sullo stesso schermo, senza codice AI.
+                Per usare i telefoni, configura la lobby qui sotto.
+              </p>
+              {error && <p role="alert">{error}</p>}
+            </>
+          )}
         </article>
         {!prompt ? (
           <form
@@ -471,7 +507,7 @@ export function Setup({ settings: s, change, begin }: Props) {
             )}
           </article>
         )}
-        {error && (
+        {prompt && error && (
           <p className="setup-error" role="alert">
             {error}
           </p>

@@ -89,49 +89,58 @@ async function run() {
   let p = await page(1024, 768);
   try {
     await p.goto(base);
-    await click(p, "D&D 5e");
-    await click(p, "Campagna");
-    await p.getByLabel("Numero di giocatori").selectOption("2");
-    await p.getByPlaceholder(/Lascia vuoto/).fill("Mare");
-    if (process.env.PREVIEW)
-      await p.screenshot({ path: process.env.PREVIEW + "setup.png" });
-    await width(p);
-    await button(p, "Apri lobby →");
+    const simple = process.env.SIMPLE === "1";
     let players = [];
-    if (remote) {
-      const jsQR = require("jsqr"),
-        { PNG } = require("pngjs");
-      await button(p, "Crea lobby online");
-      for (let i = 0; i < 2; i++) {
-        await p.locator(".lobby-roster button").nth(i).click();
-        const svg = p.locator(".invite-qr");
-        const img = PNG.sync.read(await svg.screenshot());
-        const data = jsQR(
-          new Uint8ClampedArray(img.data),
-          img.width,
-          img.height,
-        );
-        assert.ok(
-          data &&
-            data.data === (await p.getByLabel("Link di invito").inputValue()),
-          "QR",
-        );
-        const phone = await page(i ? 360 : 390, 844);
-        await phone.goto(data.data);
-        await phone.getByLabel("Nome del personaggio").fill(["Luna", "Ivo"][i]);
-        if (!i) {
-          await phone.getByLabel("Preferenza dadi").selectOption("physical");
-          await phone.getByLabel("Classe").selectOption("Mago");
-        } else await phone.getByLabel("Classe").selectOption("Druido");
-        await phone.getByLabel("Inventario / appunti").fill("Appunti " + i);
-        await button(phone, "Sono pronto");
-        await phone.getByText(/Personaggio pronto!/).waitFor();
-        players.push(phone);
-        await width(phone);
+    if (simple && !remote) {
+      await button(p, "Prova semplificata sul tablet");
+    } else {
+      if (!simple) {
+        await click(p, "D&D 5e");
+        await click(p, "Campagna");
       }
-      await button(p, "Tutti pronti · prepara campagna →");
-    } else await button(p, "Continua senza lobby (prova locale)");
-    await button(p, "Genera e avvia la partita");
+      await p.getByLabel("Numero di giocatori").selectOption("2");
+      await p.getByPlaceholder(/Lascia vuoto/).fill("Mare");
+      if (process.env.PREVIEW)
+        await p.screenshot({ path: process.env.PREVIEW + "setup.png" });
+      await width(p);
+      await button(p, "Apri lobby →");
+      if (remote) {
+        const jsQR = require("jsqr"),
+          { PNG } = require("pngjs");
+        await button(p, "Crea lobby online");
+        for (let i = 0; i < 2; i++) {
+          await p.locator(".lobby-roster button").nth(i).click();
+          const svg = p.locator(".invite-qr");
+          const img = PNG.sync.read(await svg.screenshot());
+          const data = jsQR(
+            new Uint8ClampedArray(img.data),
+            img.width,
+            img.height,
+          );
+          assert.ok(
+            data &&
+              data.data === (await p.getByLabel("Link di invito").inputValue()),
+            "QR",
+          );
+          const phone = await page(i ? 360 : 390, 844);
+          await phone.goto(data.data);
+          await phone
+            .getByLabel("Nome del personaggio")
+            .fill(["Luna", "Ivo"][i]);
+          if (!i) {
+            await phone.getByLabel("Preferenza dadi").selectOption("physical");
+            await phone.getByLabel("Classe").selectOption("Mago");
+          } else await phone.getByLabel("Classe").selectOption("Druido");
+          await phone.getByLabel("Inventario / appunti").fill("Appunti " + i);
+          await button(phone, "Sono pronto");
+          await phone.getByText(/Personaggio pronto!/).waitFor();
+          players.push(phone);
+          await width(phone);
+        }
+        await button(p, "Tutti pronti · prepara campagna →");
+      } else await button(p, "Continua senza lobby (prova locale)");
+      await button(p, "Genera e avvia la partita");
+    }
     await p.locator(".world").waitFor();
     await width(p);
     console.log(
@@ -142,45 +151,57 @@ async function run() {
     );
     if (process.env.PREVIEW)
       await p.screenshot({ path: process.env.PREVIEW + "board.png" });
-    await click(p, "Progressione del gruppo · livello 1");
-    await p.getByLabel("Avanzamento", { exact: true }).selectOption("xp");
-    await p.getByLabel("PE per personaggio").fill("6500");
-    await p.getByLabel("Traguardo raggiunto").fill("Ponte ripristinato");
-    await button(p, "Assegna 6500 PE · livello 5");
-    await p
-      .getByText("Progressione del gruppo · livello 5", { exact: true })
-      .waitFor();
-    if (!remote) await button(p, "Scheda di turno");
-    const sheet = remote ? players[0] : p.locator("dialog");
-    await sheet
-      .getByText(/5E · LIV. 5/)
-      .first()
-      .waitFor();
-    await sheet.getByLabel("Punto 1").selectOption("2");
-    await sheet.getByLabel("Punto 2").selectOption("2");
-    await button(sheet, "Conferma aumenti");
-    await sheet.getByText("Migliora la scheda").waitFor({ state: "detached" });
-    await sheet
-      .getByText(/Competenza \+3/)
-      .first()
-      .waitFor();
-    if (remote) {
-      await players[1]
-        .getByText(/Druido · 5E · LIV. 5/)
-        .first()
-        .waitFor();
+    if (simple) {
+      assert.equal(
+        await p.getByText(/Progressione del gruppo · livello/).count(),
+        0,
+      );
+    } else {
+      await click(p, "Progressione del gruppo · livello 1");
+      await p.getByLabel("Avanzamento", { exact: true }).selectOption("xp");
+      await p.getByLabel("PE per personaggio").fill("6500");
+      await p.getByLabel("Traguardo raggiunto").fill("Ponte ripristinato");
+      await button(p, "Assegna 6500 PE · livello 5");
       await p
-        .getByText(/Luna migliora le caratteristiche/)
-        .first()
+        .getByText("Progressione del gruppo · livello 5", { exact: true })
         .waitFor();
-      await players[0].reload();
-      await players[0]
+      if (!remote) await button(p, "Scheda di turno");
+      const sheet = remote ? players[0] : p.locator("dialog");
+      await sheet
         .getByText(/5E · LIV. 5/)
         .first()
         .waitFor();
-      assert.equal(await players[0].getByText("Migliora la scheda").count(), 0);
-    } else await button(p, "Torna alla mappa");
-    console.log("PASS level 5 and personal ability increase");
+      await sheet.getByLabel("Punto 1").selectOption("2");
+      await sheet.getByLabel("Punto 2").selectOption("2");
+      await button(sheet, "Conferma aumenti");
+      await sheet
+        .getByText("Migliora la scheda")
+        .waitFor({ state: "detached" });
+      await sheet
+        .getByText(/Competenza \+3/)
+        .first()
+        .waitFor();
+      if (remote) {
+        await players[1]
+          .getByText(/Druido · 5E · LIV. 5/)
+          .first()
+          .waitFor();
+        await p
+          .getByText(/Luna migliora le caratteristiche/)
+          .first()
+          .waitFor();
+        await players[0].reload();
+        await players[0]
+          .getByText(/5E · LIV. 5/)
+          .first()
+          .waitFor();
+        assert.equal(
+          await players[0].getByText("Migliora la scheda").count(),
+          0,
+        );
+      } else await button(p, "Torna alla mappa");
+      console.log("PASS level 5 and personal ability increase");
+    }
     await p.locator(".land").nth(1).click();
     await button(p, "Sposta il gruppo");
     await p
@@ -191,6 +212,21 @@ async function run() {
     await p.locator(".tile:enabled").first().click();
     await p.locator(".tile.occupied").first().waitFor();
     await button(p, "Regione");
+    if (simple) {
+      if (!remote) await button(p, "Scheda di turno");
+      const actor = remote ? players[0] : p.locator("dialog");
+      if (remote) await actor.reload();
+      await actor
+        .getByLabel("Azione del personaggio")
+        .fill("Cerco tracce sul molo");
+      await button(actor, "Invia al tavolo");
+      await p
+        .locator("aside")
+        .getByText(/Luna vuole: Cerco tracce sul molo/)
+        .first()
+        .waitFor();
+      if (!remote) await button(p, "Torna alla mappa");
+    }
     await p.getByText("Richiedi una prova", { exact: true }).click();
     await p.getByLabel("Motivo", { exact: true }).fill("Seguire le tracce");
     await p.getByLabel("Modalità della prova").selectOption("vantaggio");
@@ -223,6 +259,21 @@ async function run() {
       await button(p, "Torna alla mappa");
     }
     await button(p, "Prossimo turno");
+    if (simple) {
+      await p.getByText("TURNO 2", { exact: true }).waitFor();
+      await button(p, "Metti in pausa");
+      await p.getByText("SESSIONE IN PAUSA", { exact: true }).waitFor();
+      await p.reload();
+      await button(p, "Riprendi la partita");
+      await p.getByText("TURNO 2", { exact: true }).waitFor();
+      await button(p, "Concludi sessione");
+      await p.getByText("RIEPILOGO", { exact: true }).waitFor();
+      assert.deepEqual(errors, []);
+      console.log(
+        "PASS simplified action, travel, roll, turn, pause, reload, resume and summary",
+      );
+      return;
+    }
     await p.getByText("Combattimento e riposo", { exact: true }).click();
     await p.locator("select[name=enemies]").selectOption("2");
     await p.getByLabel("Personalizza gli avversari").check();

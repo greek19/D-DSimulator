@@ -8,6 +8,18 @@ Apri **Prova audio e telefoni** nella schermata iniziale. Il tavolo verifica se 
 
 Inquadra il QR di prova da ciascun telefono e tocca **Prova il tocco**. Questa pagina verifica apertura e interazione senza creare una stanza e senza trasmettere credenziali. Per entrare nella partita scannerizza poi l’invito personale.
 
+## Prova semplificata in cinque minuti
+
+Sul tablet premi **Prova semplificata sul tablet**. Inizia *Il faro delle nebbie* con Luna e Ivo, tutorial e dadi digitali. È una partita locale da due ore previste che puoi concludere subito. La storia è pronta, il tavolo decide le conseguenze senza consumare richieste AI.
+
+1. Scegli **Mercato coperto** sulla mappa e premi **Sposta il gruppo**.
+2. Apri **Scheda di turno**, scrivi “Cerco un mercante che abbia visto la lanterna” e premi **Invia al tavolo**. Torna alla mappa.
+3. Apri **Richiedi una prova**, compila **Motivo** e premi **Invia prova**. Riapri la scheda e premi **Lancia dado**.
+4. Se la prova riesce, il mercante indica il sentiero. Altrimenti vuole un favore prima di parlare. Tornate alla mappa e scegliete **Prossimo turno** per far agire Ivo.
+5. Prova **Metti in pausa** e **Riprendi la partita**. Per chiudere scegli **Concludi sessione** e conferma.
+
+Per ripetere la prova con telefoni separati segui la configurazione sotto con due giocatori, tema **Mare** e **Avventura pronta**.
+
 ## Prima partita
 
 1. Apri il sito sul tablet in orizzontale. Scegli regolamento, assistenza, durata, giocatori, dadi e narrazione. Per iniziare prova **Semplificato**, **Tutorial** e una one-shot di 2–3 ore.
@@ -126,6 +138,7 @@ Le prove browser facoltative si possono installare senza modificare il lockfile.
 npm install --no-save --package-lock=false playwright@1.62.1 jsqr@1.4.0 pngjs@7.0.0
 npx playwright install chromium webkit
 node tests/table.cjs
+SIMPLE=1 node tests/table.cjs
 BROWSER=webkit node tests/table.cjs
 ONLINE=1 PAGES=1 node tests/table.cjs
 ```

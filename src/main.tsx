@@ -340,7 +340,12 @@ function App() {
     setCode(privateCode);
     setDMAutomatic(false);
     try {
-      localStorage.removeItem("dd-lobby-host-v1");
+      const key = "dd-lobby-host-v1";
+      if (
+        JSON.parse(localStorage.getItem(key) ?? "null")?.access?.id ===
+        access.id
+      )
+        localStorage.removeItem(key);
     } catch {}
     warn("");
     window.scrollTo(0, 0);
