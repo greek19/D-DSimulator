@@ -342,3 +342,127 @@ test("no illegal equipment, forged armor, oversized dice or mid-battle changes",
       }),
     );
 });
+test("second wind is a bonus, keeps an extra attack and recharges only on rest", () => {
+  let p = fight(
+    host(award(game(), 6500), {
+      type: "correct",
+      seat: 0,
+      hp: 3,
+      reason: "Ferita",
+    }),
+  );
+  p = play(p, { type: "attack", target: "e0", physical: [1] });
+  const wind = { type: "feature" as const, physical: [4] };
+  assert.throws(() => play(p, { ...wind, physical: [11] }));
+  p = play(p, wind);
+  assert.equal(p.health![0], 12);
+  assert.equal(p.combat!.extra, 1);
+  assert.equal(p.combat!.fighters[p.combat!.index].seat, 0);
+  assert.throws(() => play(p, wind));
+  p = host(JSON.parse(JSON.stringify(host(p, { type: "checkpoint" }))), {
+    type: "resume",
+  });
+  assert.throws(() => play(p, wind));
+  p = host(host(p, { type: "endCombat" }), { type: "rest", kind: "short" });
+  assert.equal(playerView(p, 0).sheet.abilityUses, 0);
+  assert.ok(!JSON.stringify(hostView(p)).includes("abilityUses"));
+  assert.ok(play(p, wind).health![0] > p.health![0]);
+});
+test("lay on hands validates points and action economy, short rest preserves spending", () => {
+  let p = host(game("Paladino"), {
+    type: "correct",
+    seat: 0,
+    hp: 1,
+    reason: "Ferita",
+  });
+  const lay = { type: "feature" as const, amount: 4, target: 0 };
+  for (const amount of [-1, 0, 1.2, 6])
+    assert.throws(() => play(p, { ...lay, amount }));
+  assert.throws(() => play(p, { ...lay, target: 10 }));
+  p = play(fight(p), lay);
+  assert.equal(p.health![0], 5);
+  assert.equal(p.combat!.fighters[p.combat!.index].seat, null);
+  p = host(host(p, { type: "endCombat" }), { type: "rest", kind: "short" });
+  assert.equal(p.sheets[0].abilityUses, 4);
+  assert.throws(() => play(p, { ...lay, amount: 2 }));
+  assert.equal(
+    host(p, { type: "rest", kind: "long" }).sheets[0].abilityUses,
+    0,
+  );
+});
+test("barbarian rage halves enemy damage and adds strength damage", () => {
+  let p = play(fight(game("Barbaro")), { type: "feature" });
+  assert.throws(() => play(p, { type: "feature" }));
+  const hp = p.health![0];
+  p = play(p, { type: "attack", physical: [15, 1], target: "e0" });
+  assert.equal(p.combat!.fighters[1].hp, 1);
+  p = host(p, { type: "enemyAttack" });
+  assert.equal(p.health![0], hp - 2);
+  assert.equal(p.combat!.fighters[0].rage?.damage, 2);
+});
+test("rogue sneak dice double on a critical hit and require a compatible weapon", () => {
+  const p = award(game("Ladro"), 6500);
+  const attack = {
+    type: "attack" as const,
+    sneak: true,
+    target: "e0",
+    physical: [20, 1, 1, 1, 1, 1, 1, 1, 1],
+  };
+  assert.throws(() => play(fight(p), attack));
+  const q = fight(
+    play(p, {
+      type: "equipment",
+      inventory: "",
+      dice: "physical",
+      gear: { weapon: "rapier", armor: "leather", shield: false },
+    }),
+  );
+  assert.throws(() => play(q, { ...attack, physical: [20, 8, 8] }));
+  assert.deepEqual(
+    play(q, attack).combat?.last?.sides,
+    [20, 8, 8, 6, 6, 6, 6, 6, 6],
+  );
+});
+test("arcane recovery restores only spent slots within the allowed combined rank once", () => {
+  let p = award(game("Mago"), 6500);
+  const use = { type: "useSlot" as const, name: "Volo", rank: 3 };
+  assert.throws(() => play(p, { ...use, rank: 4 }));
+  p = play(p, use);
+  assert.deepEqual(p.pools![0], [4, 3, 1]);
+  assert.throws(() => play(p, { type: "feature", ranks: [3] }));
+  p = host(p, { type: "rest", kind: "short" });
+  for (const ranks of [[], [1], [2, 2], [4], [3, 3]])
+    assert.throws(() => play(p, { type: "feature", ranks }));
+  p = play(p, { type: "feature", ranks: [3] });
+  assert.deepEqual(p.pools![0], [4, 3, 2]);
+  p = host(play(p, use), { type: "rest", kind: "short" });
+  assert.throws(() => play(p, { type: "feature", ranks: [3] }));
+  p = play(fight(p), use);
+  assert.equal(p.combat!.fighters[p.combat!.index].seat, null);
+  assert.equal(playerView(p, 0).ranks![2], 0);
+});
+test("manual resources, access checks and rest schedules for non-automated class effects", () => {
+  const a = { type: "feature" as const, amount: 1, detail: "Prova" };
+  for (const c of [
+    "Bardo",
+    "Monaco",
+    "Druido",
+    "Stregone",
+    "Chierico",
+  ] as const) {
+    let p = award(game(c), 6500);
+    assert.throws(() => play(p, { ...a, amount: 50 }));
+    assert.throws(() => play(p, { ...a, detail: "" }));
+    assert.throws(() => play(host(p, { type: "pause" }), a));
+    p = play(p, a);
+    assert.equal(p.sheets[0].abilityUses, 1);
+    p = host(p, { type: "rest", kind: "short" });
+    assert.equal(p.sheets[0].abilityUses, c === "Stregone" ? 1 : 0);
+    assert.equal(
+      host(p, { type: "rest", kind: "long" }).sheets[0].abilityUses,
+      0,
+    );
+  }
+  assert.throws(() => play(game("Monaco"), a));
+  assert.throws(() => play(game("Bardo", false), a));
+});

@@ -334,6 +334,16 @@ async function run() {
         .locator("dialog output")
         .filter({ hasText: "riprende conoscenza" })
         .waitFor();
+      await rescue
+        .locator("dialog summary")
+        .filter({ hasText: "Recuperare energie" })
+        .click();
+      await rescue.getByLabel("Recupero · d10").fill("4");
+      await button(rescue, "Recupera PF");
+      await rescue
+        .locator("dialog summary")
+        .filter({ hasText: "Recuperare energie · 0/1" })
+        .waitFor();
       await rescue.getByLabel("Attacco · d20").fill("20");
       const dice = rescue
         .locator("dialog form")

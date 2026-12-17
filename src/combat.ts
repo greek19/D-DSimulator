@@ -14,6 +14,8 @@ export type Fighter = {
   initiative: number;
   damageBonus?: number;
   attacks?: number;
+  rage?: { until: number; damage: number };
+  brutal?: number;
   frost?: number;
   temp?: number;
   dead?: boolean;
@@ -69,6 +71,14 @@ export function startCombat(
       damage: gear?.sides ?? 6,
       dice: gear?.count ?? 1,
       damageBonus: five ? bonus : 0,
+      brutal:
+        five && s.className === "Barbaro" && level >= 9 && gear?.strength
+          ? level >= 17
+            ? 3
+            : level >= 13
+              ? 2
+              : 1
+          : 0,
       initiative: init + dex,
     };
   });
@@ -110,6 +120,10 @@ function finish(
   recovered = false,
 ) {
   const actor = c.fighters[c.index];
+  if (attack && delta < 0 && target.rage) {
+    delta = -Math.floor(-delta / 2);
+    text += " · Ira, danni subiti " + -delta;
+  }
   const absorbed = delta < 0 ? Math.min(-delta, target.temp ?? 0) : 0;
   const reflect = attack && absorbed ? (target.frost ?? 0) : 0;
   if (absorbed) text += " · assorbiti " + absorbed + " · gelo " + reflect;
@@ -125,6 +139,7 @@ function finish(
         hp,
         temp: (f.temp ?? 0) - absorbed,
         dead: instant || f.dead,
+        rage: hp ? f.rage : undefined,
         dying:
           hp || instant
             ? undefined
@@ -152,12 +167,14 @@ function finish(
   let index = c.index,
     round = c.round;
   const extra =
-    attack &&
-    status === "active" &&
-    eligible(fighters[index]) &&
-    fighters[index].hp > 0
-      ? (c.extra ?? actor.attacks ?? 1) - 1
-      : 0;
+    recovered && status === "active"
+      ? (c.extra ?? 0)
+      : attack &&
+          status === "active" &&
+          eligible(fighters[index]) &&
+          fighters[index].hp > 0
+        ? (c.extra ?? actor.attacks ?? 1) - 1
+        : 0;
   if (
     status === "active" &&
     !extra &&
@@ -169,7 +186,9 @@ function finish(
     } while (!eligible(fighters[index]));
   }
   return {
-    fighters,
+    fighters: fighters.map((f) =>
+      f.rage && round >= f.rage.until ? { ...f, rage: undefined } : f,
+    ),
     index,
     round,
     status,
@@ -179,10 +198,14 @@ function finish(
     last: { values, sides, seat: c.fighters[c.index].seat },
   };
 }
-export function damageDice(actor: Fighter, d: number) {
-  return Array<number>((actor.dice ?? 1) * (d === 20 ? 2 : 1)).fill(
-    actor.damage,
-  );
+export function damageDice(actor: Fighter, d: number, sneak = 0) {
+  const count =
+    (actor.dice ?? 1) * (d === 20 ? 2 : 1) +
+    (d === 20 ? (actor.brutal ?? 0) : 0);
+  return [
+    ...Array<number>(count).fill(actor.damage),
+    ...Array<number>(sneak * (d === 20 ? 2 : 1)).fill(6),
+  ];
 }
 export function attackCombat(
   c: Combat,
@@ -191,6 +214,7 @@ export function attackCombat(
   r = Math.random,
   manual = false,
   physical?: number[],
+  sneak = 0,
 ): Combat {
   if (c.status !== "active") throw Error("Combattimento concluso");
   const actor = c.fighters[c.index],
@@ -212,12 +236,13 @@ export function attackCombat(
     ),
     d = Math.min(...attempts),
     hit = d === 20 || (d !== 1 && d + actor.attack >= target.ac);
-  const sides = hit ? damageDice(actor, d) : [];
+  const sides = hit ? damageDice(actor, d, sneak) : [];
+  const bonus = (actor.damageBonus ?? 0) + (actor.rage?.damage ?? 0);
   const rolls = throwDice(sides, physical?.slice(count), manual, r);
   const damage = hit
     ? Math.max(
         0,
-        rolls.reduce((sum, n) => sum + n, actor.damageBonus ?? 0),
+        rolls.reduce((sum, n) => sum + n, bonus),
       )
     : 0;
   return finish(
@@ -232,7 +257,7 @@ export function attackCombat(
     target,
     -damage,
     actor.name +
-      " attacca " +
+      (sneak ? " · Attacco furtivo contro " : " attacca ") +
       target.name +
       (actor.distracted
         ? " · svantaggio (" + attempts.join(", ") + ") · d20 "
@@ -249,7 +274,7 @@ export function attackCombat(
           " danni (" +
           rolls.join("+") +
           " " +
-          (actor.damageBonus ?? 0) +
+          bonus +
           ")"
         : "mancato"),
     [...attempts, ...rolls],
@@ -342,6 +367,7 @@ export function enemyAttack(c: Combat, r = Math.random): Combat {
 }
 
 export function condition(f: Fighter) {
+  if (f.rage) return " · in ira";
   if (f.distracted) return " · svantaggio al prossimo attacco";
   if (f.dead) return " · morto";
   if (f.dying)
@@ -499,4 +525,32 @@ export function castTrick(
         }
       : c;
   return finish(next, target, -total, msg, [d, ...damage], [20, ...sides]);
+}
+
+export function restoreInCombat(
+  c: Combat,
+  seat: number,
+  hp: number,
+  log: string,
+  bonus: boolean,
+  roll?: number,
+) {
+  const target = c.fighters.find((f) => f.seat === seat);
+  if (!target || target.dead || c.status !== "active" || (!bonus && c.extra))
+    throw Error("Cura non disponibile");
+  return finish(
+    c,
+    target,
+    hp,
+    log,
+    roll ? [roll] : [],
+    roll ? [10] : [],
+    false,
+    bonus,
+  );
+}
+export function spendAction(c: Combat, text: string) {
+  if (c.extra || c.status !== "active" || !c.fighters[c.index]?.hp)
+    throw Error("Azione già usata");
+  return finish(c, c.fighters[c.index], 0, text, [], []);
 }

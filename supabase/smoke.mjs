@@ -198,10 +198,62 @@ const improved = await call("sendPlayer", {
 assert.deepEqual(improved.ranks, [4, 3, 2]);
 assert.deepEqual(improved.sheet.boosts, [2, 2]);
 assert.ok(!JSON.stringify(await call("hostGame", h)).includes("boosts"));
-await call("sendHost", { ...h, revision: 13, command: { type: "end" } });
+const changeGear = {
+  type: "equipment",
+  inventory: "Private equipment",
+  dice: "digital",
+  gear: { weapon: "dagger", armor: "leather", shield: false },
+};
+await call(
+  "sendPlayer",
+  {
+    ...p,
+    revision: 13,
+    command: { ...changeGear, gear: { ...changeGear.gear, armor: "plate" } },
+  },
+  400,
+);
+const equipped = await call("sendPlayer", {
+  ...p,
+  revision: 13,
+  command: changeGear,
+});
+assert.equal(equipped.sheet.gear.armor, "leather");
+const hidden = JSON.stringify(await call("playerGame", q));
+assert.ok(!hidden.includes("Private equipment") && !hidden.includes("leather"));
+const spell = await call("sendPlayer", {
+  ...p,
+  revision: 14,
+  command: { type: "useSlot", rank: 3, name: "Incanto di prova" },
+});
+assert.deepEqual(spell.ranks, [0, 0, 1]);
+await call("sendHost", { ...h, revision: 15, command: { type: "next" } });
+const shape = await call("sendPlayer", {
+  ...q,
+  revision: 16,
+  command: { type: "feature", amount: 1, detail: "Lupo" },
+});
+assert.equal(shape.sheet.abilityUses, 1);
+await call(
+  "sendPlayer",
+  {
+    ...q,
+    revision: 17,
+    command: { type: "feature", amount: 2, detail: "Lupo" },
+  },
+  400,
+);
+await call("sendHost", {
+  ...h,
+  revision: 17,
+  command: { type: "rest", kind: "short" },
+});
+assert.equal((await call("playerGame", q)).sheet.abilityUses, 0);
+assert.deepEqual((await call("playerGame", p)).ranks, [0, 0, 2]);
+await call("sendHost", { ...h, revision: 18, command: { type: "end" } });
 assert.equal((await call("playerGame", q)).ended, true);
 console.log(
-  "Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, end.",
+  "Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, XP, gear, resources, rest, end.",
 );
 
 const aiEndpoint = backendUrl + "/functions/v1/dd-campaign";

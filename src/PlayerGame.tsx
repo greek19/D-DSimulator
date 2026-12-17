@@ -1,3 +1,5 @@
+import { Features } from "./ClassPanel";
+import { sneakDice } from "./features.ts";
 import { Loadout } from "./Loadout";
 import { condition, trickDice, damageDice } from "./combat.ts";
 import { Track, Improve } from "./Progress";
@@ -58,12 +60,14 @@ export function PlayerGame({
   const [target, select] = useState(""),
     [attack, setAttack] = useState(""),
     [trick, setTrick] = useState("");
+  const [sneak, ambush] = useState(false);
   const [pickedRank, pickRank] = useState(0);
   const s = v.sheet,
     level = levelOf(v.xp),
     stats = profile(s, v.five, level),
     manual = s.dice === "physical",
     pending = v.pendingCheck;
+  const extraDice = v.five ? sneakDice(s, level) : 0;
   const dieSides = pending ? 20 : sides,
     dieAbility = pending ? pending.ability : ability;
   const bonus =
@@ -98,7 +102,11 @@ export function PlayerGame({
         : enemies;
   const twice = pending?.mode && pending.mode !== "normale";
   async function send(command: PlayerCommand) {
-    if (!available || (!canAct && command.type !== "equipment")) return;
+    if (
+      !available ||
+      (!canAct && !["equipment", "improve", "feature"].includes(command.type))
+    )
+      return;
     setBusy(true);
     markSaved(false);
     setError("");
@@ -110,6 +118,8 @@ export function PlayerGame({
       );
       update(next);
       if (command.type === "equipment") markSaved(true);
+      if (command.type === "feature" || command.type === "useSlot")
+        setResult(undefined);
       if (command.type === "intent") setIntent("");
       if (
         command.type === "attack" ||
@@ -122,6 +132,7 @@ export function PlayerGame({
         const rr = next.lastRoll,
           c = next.combat?.last;
         setAttack("");
+        ambush(false);
         setTrick("");
         select("");
         if (command.type === "roll" && rr)
@@ -218,6 +229,15 @@ export function PlayerGame({
           send={send}
         />
       )}
+      {v.five && !v.ended && !dead && (
+        <Features
+          v={v}
+          seat={access.seat}
+          available={available && !animating}
+          canAct={canAct && !animating}
+          send={send}
+        />
+      )}
       {combat && (
         <article>
           <h2>Combattimento · round {combat.round}</h2>
@@ -266,6 +286,7 @@ export function PlayerGame({
                   e.preventDefault();
                   void send({
                     type: "attack",
+                    sneak: sneak && extraDice > 0,
                     target: enemy.id,
                     ...(manual ? { physical: values(e.currentTarget) } : {}),
                   });
@@ -285,6 +306,17 @@ export function PlayerGame({
                       ))}
                     </select>
                   </label>
+                  {extraDice > 0 && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={sneak}
+                        onChange={(e) => ambush(e.target.checked)}
+                      />{" "}
+                      Attacco furtivo +{extraDice}d6 · condizioni verificate dal
+                      master
+                    </label>
+                  )}
                   {manual && (
                     <>
                       <label>
@@ -300,7 +332,13 @@ export function PlayerGame({
                         />
                       </label>
                       {hit && (
-                        <Physical sides={damageDice(actor, Number(attack))} />
+                        <Physical
+                          sides={damageDice(
+                            actor,
+                            Number(attack),
+                            sneak ? extraDice : 0,
+                          )}
+                        />
                       )}
                     </>
                   )}

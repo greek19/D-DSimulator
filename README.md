@@ -51,6 +51,18 @@ In 5e, prima di combattere apri **La tua scheda**, scegli arma, armatura ed even
 
 Il profilo rapido conserva il d6 delle vecchie schede. Le note d’inventario restano private e non assegnano bonus. Il master verifica possesso, ingombro, requisiti di forza, distanza e disponibilità di munizioni. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Per movimento tattico, capacità aggiuntive, ritorno in vita, multiclasse e requisiti temporali di riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
 
+### Capacità di classe e riposi
+
+Apri la sezione con il nome del potere sulla scheda personale. Il numero vicino al nome indica gli usi rimasti. I contatori e l’equipaggiamento sono salvati insieme alla campagna. Le azioni eseguite compaiono nel diario condiviso.
+
+- **Guerriero**. Recuperare energie cura di 1d10 più il livello come azione bonus. Si ricarica al riposo breve o lungo.
+- **Paladino**. Imposizione delle mani spende una riserva di 5 PF per livello. Scegli un bersaglio ferito e quanti PF assegnare. In combattimento conclude il turno. Si ricarica con il riposo lungo.
+- **Barbaro**. Ira riduce i danni fisici dei predoni e aumenta i danni dei colpi in mischia con Forza. Negli incontri rapidi termina a zero PF, dopo dieci round o a fine incontro. Le interruzioni per inattività e gli altri tipi di danno restano al master. Il critico brutale aggiunge dadi dal livello 9.
+- **Ladro**. Per un’arma accurata o a distanza abilitata, seleziona Attacco furtivo quando il master conferma che le condizioni sono rispettate. In caso di critico raddoppiano anche questi dadi.
+- **Mago**. Dopo il riposo breve seleziona gli slot spesi da recuperare. Il motore limita il Recupero arcano a un uso tra riposi lunghi. Il master verifica che sia trascorso un giorno.
+- **Bardo, Chierico, Druido, Monaco e Stregone**. I contatori gestiscono Ispirazione bardica, Incanalare divinità, Forma selvatica, ki e punti stregoneria quando disponibili. Indica il costo e descrivi l’effetto. Il master risolve il potere e il turno. Le statistiche delle forme alternative e le conversioni non cambiano automaticamente.
+- **Incantatori**. Per un incantesimo che non rientra tra quelli automatici, usa **Altri incantesimi**. Scegli il rango, annota il nome e concorda l’effetto col master. In battaglia il lancio conclude il turno. Il motore verifica la disponibilità degli slot. Il Warlock recupera gli slot del patto anche con un riposo breve.
+
 ### A zero punti ferita
 
 In modalità semplificata il personaggio salta il turno. Nei nuovi incontri 5e, chi cade tira un d20 a inizio turno. Da 10 in su segna un successo. Tre successi stabilizzano, tre fallimenti causano la morte. Un 1 naturale vale due fallimenti. Un 20 restituisce un PF e consente di agire subito. Se il danno oltre zero raggiunge i PF massimi la morte è immediata.

@@ -1,7 +1,10 @@
+import { feature, rageBonus, sneakDice } from "./features.ts";
 import { equipment, type Gear } from "./gear.ts";
 import { apply, start, type Action, type Session } from "./game.ts";
 import {
   startCombat,
+  restoreInCombat,
+  spendAction,
   aidCombat,
   attackCombat,
   castCombat,
@@ -66,6 +69,7 @@ export type PlayerView = {
   zone: string;
   description: string;
   active: string;
+  names?: string[];
   turn: number;
   myTurn: boolean;
   paused: boolean;
@@ -113,7 +117,17 @@ export type PlayerCommand =
       target: string;
       physical?: number[];
       rank?: number;
+      sneak?: boolean;
     }
+  | {
+      type: "feature";
+      amount?: number;
+      target?: number;
+      physical?: number[];
+      ranks?: number[];
+      detail?: string;
+    }
+  | { type: "useSlot"; rank: number; name: string }
   | { type: "cantrip"; target: string; physical?: number[] }
   | { type: "deathSave"; physical?: number[] }
   | { type: "stabilize"; target: string; physical?: number[] }
@@ -185,7 +199,15 @@ export function createParty(session: Session, sheets: Sheet[]): PartyState {
   const p = {
     session: structuredClone(session),
     sheets: structuredClone(
-      sheets.map(({ boosts: _, gear: _gear, ...s }) => s),
+      sheets.map(
+        ({
+          boosts: _,
+          gear: _gear,
+          abilityUses: _a,
+          recoveryReady: _r,
+          ...s
+        }) => s,
+      ),
     ),
     paused: false,
     revision: 0,
@@ -214,6 +236,7 @@ export function playerView(p: PartyState, seat: number): PlayerView {
     zone: z.name,
     description: z.description,
     active: s.campaign.players[activeSeat],
+    names: s.campaign.players,
     turn: s.turn,
     myTurn: seat === activeSeat,
     paused: p.paused,
@@ -478,6 +501,18 @@ export function hostCommand(
       maxHealth: max,
       ...resources(refill),
       spent: used,
+      sheets: five(p)
+        ? p.sheets.map((s) => {
+            const f = feature(s, lvl);
+            if (!f) return s;
+            const abilityUses = long || f.short ? 0 : (s.abilityUses ?? 0);
+            return {
+              ...s,
+              abilityUses,
+              recoveryReady: !long && f.id === "recovery" && !abilityUses,
+            };
+          })
+        : p.sheets,
       rested: !long && !five(p),
       session: note(
         p.session,
@@ -545,6 +580,170 @@ export function hostCommand(
     ...(["next", "move", "end"].includes(a.type) ? { dmWork: undefined } : {}),
   });
 }
+function usePower(
+  p: PartyState,
+  seat: number,
+  a: Extract<PlayerCommand, { type: "feature" | "useSlot" }>,
+  random: () => number,
+) {
+  const sheet = p.sheets[seat],
+    lv = level(p),
+    f = feature(sheet, lv),
+    c = p.combat,
+    actor = c?.fighters[c.index];
+  const hp = p.health ?? limits(p);
+  const isTurn = c
+    ? actor?.seat === seat && c.status === "active"
+    : p.session.turn % p.sheets.length === seat;
+  if (
+    !five(p) ||
+    !hp[seat] ||
+    p.pendingCheck ||
+    p.dmWork ||
+    (!isTurn && !(f?.id === "recovery" && a.type === "feature" && !c))
+  )
+    throw Error("Azione non disponibile");
+  if (a.type === "useSlot") {
+    const poolsBefore = pools(p);
+    if (
+      !Number.isInteger(a.rank) ||
+      a.rank < 1 ||
+      a.rank > 9 ||
+      !poolsBefore[seat][a.rank - 1]
+    )
+      throw Error("Slot esauriti");
+    const msg =
+      sheet.characterName +
+      " · " +
+      checked(a.name, 80) +
+      " · slot " +
+      a.rank +
+      "° · effetto al master";
+    const next = c
+      ? resolveCombat(p, spendAction(c, msg))
+      : update(p, { session: note(p.session, msg) });
+    return {
+      ...next,
+      ...resources(
+        poolsBefore.map((xs, i) =>
+          i === seat ? xs.map((n, j) => (j === a.rank - 1 ? n - 1 : n)) : xs,
+        ),
+      ),
+    };
+  }
+  if (!f) throw Error("Capacità non disponibile");
+  const cost = f.id === "hands" || f.id === "record" ? (a.amount ?? 1) : 1;
+  if (
+    !Number.isSafeInteger(cost) ||
+    cost < 1 ||
+    cost > 100 ||
+    (sheet.abilityUses ?? 0) + cost > f.max
+  )
+    throw Error("Risorsa di classe insufficiente");
+  if (a.physical !== undefined && f.id !== "wind")
+    throw Error("Dadi non previsti");
+  const changed = p.sheets.map((s, i) =>
+    i !== seat
+      ? s
+      : {
+          ...s,
+          abilityUses: (s.abilityUses ?? 0) + cost,
+          recoveryReady: false,
+        },
+  );
+  const name = sheet.characterName + " · " + f.name;
+  if (f.id === "record") {
+    const msg = name + " × " + cost + " · " + checked(a.detail, 100);
+    return update(p, { sheets: changed, session: note(p.session, msg) });
+  }
+  if (f.id === "rage") {
+    const gear = stats(p, sheet).gear;
+    if (!c || !actor || actor.rage || gear?.heavy)
+      throw Error("Ira non disponibile");
+    const rage = {
+      until: c.round + 10,
+      damage: gear?.strength ? rageBonus(lv) : 0,
+    };
+    return update(p, {
+      sheets: changed,
+      session: note(p.session, name),
+      combat: {
+        ...c,
+        fighters: c.fighters.map((f) => (f.seat === seat ? { ...f, rage } : f)),
+      },
+    });
+  }
+  if (f.id === "recovery") {
+    if (
+      c ||
+      !sheet.recoveryReady ||
+      !Array.isArray(a.ranks) ||
+      !a.ranks.length ||
+      a.ranks.length > 10
+    )
+      throw Error("Serve un riposo breve");
+    const before = pools(p),
+      after = [...before[seat]],
+      max = stats(p, sheet).ranks;
+    let budget = Math.ceil(lv / 2);
+    for (const rank of a.ranks) {
+      if (
+        !Number.isInteger(rank) ||
+        rank < 1 ||
+        rank > 5 ||
+        !max[rank - 1] ||
+        budget < rank ||
+        after[rank - 1] >= max[rank - 1]
+      )
+        throw Error("Recupero non valido");
+      budget -= rank;
+      after[rank - 1]++;
+    }
+    return update(p, {
+      sheets: changed,
+      session: note(p.session, name + " · " + a.ranks.join(" + ")),
+      ...resources(before.map((xs, i) => (i === seat ? after : xs))),
+    });
+  }
+  const target = f.id === "hands" ? a.target : seat;
+  if (
+    target === undefined ||
+    !Number.isInteger(target) ||
+    target < 0 ||
+    target >= hp.length ||
+    p.dead?.[target]
+  )
+    throw Error("Bersaglio non valido");
+  const deficit = (p.maxHealth ?? limits(p))[target] - hp[target];
+  if (!deficit || (f.id === "hands" && cost > deficit))
+    throw Error("Controlla i PF mancanti");
+  const die =
+    f.id === "wind"
+      ? throwDice([10], a.physical, sheet.dice === "physical", random)[0]
+      : undefined;
+  const gain = die ? Math.min(deficit, die + lv) : cost;
+  const msg =
+    name +
+    " → " +
+    p.sheets[target].characterName +
+    " +" +
+    gain +
+    " PF" +
+    (die ? " (d10 " + die + " + " + lv + ")" : "");
+  if (c)
+    return {
+      ...resolveCombat(
+        p,
+        restoreInCombat(c, target, gain, msg, f.id === "wind", die),
+      ),
+      sheets: changed,
+    };
+  return update(p, {
+    sheets: changed,
+    health: hp.map((n, i) => (i === target ? n + gain : n)),
+    session: note(p.session, msg),
+  });
+}
 export function playerCommand(
   p: PartyState,
   seat: number,
@@ -558,6 +757,8 @@ export function playerCommand(
   if (!Number.isInteger(seat) || !sheet) throw Error("Posto non valido");
   if (p.dead?.[seat])
     throw Error("Il personaggio è morto. Serve una decisione del master.");
+  if (a.type === "feature" || a.type === "useSlot")
+    return usePower(p, seat, a, random);
   if (a.type === "improve") {
     const st = stats(p, sheet);
     if (
@@ -634,7 +835,10 @@ export function playerCommand(
         ),
       );
     }
-    if (a.type === "attack")
+    if (a.type === "attack") {
+      const sneak =
+        a.sneak === true && five(p) ? sneakDice(sheet, level(p)) : 0;
+      if (a.sneak && !sneak) throw Error("Arma non adatta all’attacco furtivo");
       return resolveCombat(
         p,
         attackCombat(
@@ -644,8 +848,10 @@ export function playerCommand(
           random,
           sheet.dice === "physical",
           a.physical,
+          sneak,
         ),
       );
+    }
     if (a.type === "cantrip" && five(p))
       return resolveCombat(
         p,
