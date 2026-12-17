@@ -17,6 +17,7 @@ for (const [name, deps] of Object.entries({
     ...new Set([
       ...deps,
       "atlas",
+      "arena",
       "game",
       "effects",
       "rules",

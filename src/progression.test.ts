@@ -740,3 +740,83 @@ test("legacy bow gets one quiver and digital attacks persist its consumption", (
   assert.equal(carried(q.sheets[0]).arrows, 19);
   assert.equal(carried(JSON.parse(JSON.stringify(q.sheets[0]))).arrows, 19);
 });
+
+const arena = (p = game()) =>
+  host(p, { type: "startCombat", enemies: 1, tactical: true });
+const go = (cell: number) => ({ type: "march" as const, cell });
+test("tactical paths exclude occupied cells, cover, wraparound and steps beyond remaining speed", () => {
+  const p = arena();
+  assert.equal(p.combat!.fighters[0].cell, 28);
+  for (const cell of [-1, 63, 29.3, 28, 31, 34, 35])
+    assert.throws(() => play(p, go(cell)));
+  assert.throws(() => play(p, miss), /portata/);
+  const q = play(p, go(33));
+  assert.equal(q.combat?.moved, 5);
+  assert.throws(() => play(q, go(29)));
+  assert.throws(() => playerCommand(q, 0, p.revision, go(32)));
+  const z = host(JSON.parse(JSON.stringify(host(q, { type: "checkpoint" }))), {
+    type: "resume",
+  });
+  assert.equal(z.combat?.moved, 5);
+  const next = play(z, miss);
+  assert.equal(next.combat?.moved, undefined);
+  assert.throws(() => play(next, go(32)));
+  assert.equal(host(next, { type: "enemyAttack" }).combat?.index, 0);
+});
+test("movement is shared by extra attacks, corrections and action surge", () => {
+  const p = play(arena(award(game(), 6500)), go(33));
+  const q = play(p, miss);
+  assert.equal(q.combat?.moved, 5);
+  const r = host(q, {
+    type: "adjust",
+    kind: "damage",
+    amount: 1,
+    targets: ["e0"],
+    reason: "Fuoco",
+  });
+  assert.equal(r.combat?.moved, 5);
+  const n = play(r, { ...miss, follow: "surge" });
+  assert.equal(n.combat?.moved, 5);
+  assert.equal(play(n, go(24)).combat?.moved, 6);
+  assert.throws(() => play(play(n, go(24)), go(33)));
+});
+test("bow shots apply cover and close range disadvantage, with one arrow spent", () => {
+  const p = arena(play(game(), bow));
+  const [archer, enemy] = p.combat!.fighters;
+  const face = enemy.ac - archer.attack;
+  const q = play(p, { ...miss, physical: [face] });
+  assert.equal(q.combat?.fighters[1].hp, enemy.hp);
+  assert.match(q.combat!.log[0], /copertura/);
+  const close = play(p, go(33));
+  assert.throws(() => play(close, miss));
+  const n = play(close, { ...miss, physical: [20, 1] });
+  assert.equal(n.sheets[0].pack?.arrows, 1);
+  assert.deepEqual(n.combat?.last?.values, [20, 1]);
+  assert.equal(n.combat?.fighters[1].hp, enemy.hp);
+});
+test("enemy pursues without attacking across the board, then closes and strikes", () => {
+  const p = play(arena(), go(27));
+  p.combat!.fighters[1].cell = 35; // Opposite edges, eight squares apart.
+  const q = host(play(p, { type: "pass" }), { type: "enemyAttack" });
+  assert.equal(q.combat?.index, 0);
+  assert.notEqual(q.combat?.fighters[1].cell, 34);
+  assert.equal(q.combat?.last?.values.length, 0);
+  const n = host(play(q, { type: "pass" }), { type: "enemyAttack" });
+  assert.ok(n.combat!.last!.values.length > 0);
+});
+test("tactics are opt-in, await initiative, and use short species speed", () => {
+  assert.throws(() => arena(game("Guerriero", false)));
+  assert.throws(() => play(fight(game()), go(29)));
+  const p = game();
+  p.sheets[0].species = "Nano";
+  const waiting = host(p, {
+    type: "startCombat",
+    enemies: 1,
+    tactical: true,
+    collect: true,
+  });
+  assert.throws(() => play(waiting, go(29)));
+  const n = play(waiting, { type: "initiative", physical: 20 });
+  assert.equal(n.combat!.fighters[0].speed, 5);
+  assert.throws(() => play(play(n, go(33)), go(32)));
+});

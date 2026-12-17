@@ -1,3 +1,4 @@
+import { aim } from "./arena.ts";
 import { worldTime } from "./game.ts";
 import { MagicPanel } from "./MagicPanel";
 import { Features } from "./ClassPanel";
@@ -70,6 +71,7 @@ export function PlayerGame({
     revision: number;
   }>();
   const [target, select] = useState(""),
+    [secondAttack, setSecondAttack] = useState(""),
     [attack, setAttack] = useState(""),
     [trick, setTrick] = useState("");
   const [sneak, ambush] = useState(false);
@@ -96,11 +98,15 @@ export function PlayerGame({
   const enemies =
       combat?.fighters.filter((f) => f.seat === null && f.hp > 0) ?? [],
     enemy = enemies.find((f) => f.id === target) ?? enemies[0];
+  const shot = combat && actor && enemy ? aim(combat, actor, enemy) : undefined;
+  const face = shot?.disadvantage
+    ? Math.min(Number(attack), Number(secondAttack))
+    : Number(attack);
   const hit =
     enemy &&
     actor &&
-    Number(attack) > 1 &&
-    (Number(attack) === 20 || Number(attack) + actor.attack >= enemy.ac);
+    face > 1 &&
+    (face === 20 || face + actor.attack >= (shot?.ac ?? enemy.ac));
   const healing = stats.spell === "Cura ferite";
   const ward = stats.spell === "Armatura di Agathys";
   const ranks = v.ranks ?? [v.slots];
@@ -145,9 +151,14 @@ export function PlayerGame({
       update(next);
       if (command.type === "equipment") markSaved(true);
       chooseSmite(0);
-      if (command.type === "pass" || command.type === "dodge") {
+      if (
+        command.type === "march" ||
+        command.type === "pass" ||
+        command.type === "dodge"
+      ) {
         setResult(undefined);
         setAttack("");
+        setSecondAttack("");
         setTrick("");
         ambush(false);
       }
@@ -168,6 +179,7 @@ export function PlayerGame({
         const rr = next.lastRoll,
           c = next.combat?.last;
         setAttack("");
+        setSecondAttack("");
         ambush(false);
         setTrick("");
         select("");
@@ -329,7 +341,14 @@ export function PlayerGame({
               </fieldset>
             </form>
           )}
-          <Initiative combat={combat} />
+          <Initiative
+            combat={combat}
+            move={
+              canAct && !animating && !combat.waiting && actor?.hp
+                ? (cell) => void send({ type: "march", cell })
+                : undefined
+            }
+          />
           {turn && actor?.dying && combat.status === "active" && (
             <form
               key={"save" + v.revision}
@@ -388,6 +407,16 @@ export function PlayerGame({
                         ))}
                       </select>
                     </label>
+                    {shot && actor.cell !== undefined && (
+                      <p role="status">
+                        {shot.steps} caselle · CA {shot.ac}
+                        {shot.cover ? " · mezza copertura +2" : ""}
+                        {!shot.allowed ? " · Avvicinati per attaccare." : ""}
+                      </p>
+                    )}
+                    {shot?.disadvantage && (
+                      <p>Svantaggio · vale il d20 più basso.</p>
+                    )}
                     {combat.follow && (
                       <p className="table-tip">
                         {technique[combat.follow]} · {combat.extra}{" "}
@@ -459,11 +488,25 @@ export function PlayerGame({
                             onChange={(e) => setAttack(e.target.value)}
                           />
                         </label>
+                        {shot?.disadvantage && (
+                          <label>
+                            Secondo d20
+                            <input
+                              type="number"
+                              name="face"
+                              min={1}
+                              max={20}
+                              required
+                              value={secondAttack}
+                              onChange={(e) => setSecondAttack(e.target.value)}
+                            />
+                          </label>
+                        )}
                         {hit && (
                           <Physical
                             sides={damageDice(
                               actor,
-                              Number(attack),
+                              face,
                               sneak ? extraDice : 0,
                               smite,
                             )}
@@ -478,7 +521,10 @@ export function PlayerGame({
                           : "Frecce esaurite. Scegli un’altra azione o passa il turno."}
                       </p>
                     )}
-                    <button disabled={arrows === 0} className="gold">
+                    <button
+                      disabled={arrows === 0 || !shot?.allowed}
+                      className="gold"
+                    >
                       Attacca
                     </button>
                   </fieldset>

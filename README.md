@@ -58,6 +58,15 @@ Dopo l’iniziativa, il master può aprire **Gestisci PF in battaglia**. Gli att
 
 **Imposta PF** corregge un singolo valore senza scalare i PF temporanei. Può annullare una morte assegnando PF positivi. Controlla l’anteprima, scrivi il motivo e premi **Applica ai bersagli**. Il diario registra l’intervento. Se il tavolo cambia, ricontrolla i valori prima di inviare. Il giocatore conserva il turno e gli attacchi rimasti finché può agire. Se l’effetto costa un’azione, usa anche **Passa il turno** sulla scheda.
 
+### Griglia tattica in 5e
+
+Prima di **Avvia incontro**, spunta **Griglia tattica**. La griglia 9×7 vale solo per lo scontro. Sul telefono, al tuo turno, tocca una casella evidenziata. Sul tablet apri **Scheda di turno** se giochi in locale. Le pedine P indicano i personaggi e le N i nemici. Un bordo dorato indica la pedina attiva.
+
+- Ogni casella misura circa 1,5 m. Il percorso più breve evita le altre pedine e le barriere, con un passo anche per le diagonali. Nano, Halfling e Gnome hanno 5 passi per turno, gli altri 6. Puoi muoverti anche tra due colpi. Una volta terminato il turno attendi il successivo.
+- Per la mischia avvicinati a una casella dal bersaglio. Gli avversari avanzano quando il tablet esegue il loro attacco. Se non arrivano a contatto, terminano il turno senza colpire.
+- Entrambi gli archi coprono tutta la griglia. Una barriera attraversata dalla linea di tiro concede +2 CA al bersaglio. Con un nemico cosciente adiacente all’arciere si tira con svantaggio. Con dadi fisici inserisci entrambi i d20.
+- Il master valuta gli effetti speciali sulla velocità, le reazioni, le aree e la distanza delle magie. Gli incontri già iniziati proseguono come prima.
+
 ### Dal livello 1 al 20
 
 - Sul tablet apri **Progressione del gruppo**. Scegli un traguardo per passare alla prossima soglia oppure assegna punti esperienza per personaggio. Inserisci una motivazione da riportare sul diario. L’assegnazione definitiva è disponibile tra le scene, quando non ci sono prove, proposte o incontri in corso.
@@ -93,7 +102,7 @@ Scegli arma, armatura ed eventuale scudo tra gli oggetti posseduti. L’anteprim
 
 Il Monaco senza armatura e senza scudo mantiene la difesa basata sulla Saggezza anche impugnando un arco. **Colpo senz’armi** usa il d4, il d6 dal livello 5, il d8 dall’11 e il d10 dal 17. Pugnale, bastone, mazza e spada corta adottano il dado delle arti marziali quando migliora quello dell’arma. La competenza elfica con la spada lunga e gli archi permette di usarli senza estendere a queste armi i benefici delle arti marziali.
 
-Il profilo rapido conserva il d6 delle vecchie schede. Le note d’inventario restano private e non assegnano bonus. Il master concorda le acquisizioni, valuta gli oggetti fuori catalogo e verifica requisiti di forza e distanza. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Per movimento tattico, capacità aggiuntive, ritorno in vita, multiclasse e interruzioni del riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
+Il profilo rapido conserva il d6 delle vecchie schede. Le note d’inventario restano private e non assegnano bonus. Il master concorda le acquisizioni, valuta gli oggetti fuori catalogo e verifica requisiti di forza e distanze fuori griglia. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Per capacità aggiuntive, ritorno in vita, multiclasse e interruzioni del riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
 
 ### Capacità di classe e riposi
 

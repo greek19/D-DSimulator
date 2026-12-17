@@ -336,6 +336,7 @@ const applyPlayer = (access, command) =>
 await applyHost({ type: "award", amount: 16500, reason: "Il passo" });
 await applyHost({
   ...encounter,
+  tactical: true,
   enemies: 2,
   opponents: ["Riva", "Monte"].map((name) => ({
     ...preset("Sentinella", 7, true),
@@ -348,6 +349,17 @@ await applyPlayer(p, { type: "initiative" });
 const firstTurn = await applyPlayer(q, { type: "initiative", physical: 20 });
 if (firstTurn.combat.fighters[firstTurn.combat.index].seat === 0)
   await applyPlayer(p, { type: "pass" });
+await call(
+  "sendPlayer",
+  { ...q, revision: rev, command: { type: "march", cell: 13 } },
+  400,
+);
+const moved = await applyPlayer(q, { type: "march", cell: 11 });
+assert.equal(moved.combat.moved, 1);
+assert.equal(
+  (await call("hostGame", h)).combat.fighters.find((f) => f.seat === 1).cell,
+  11,
+);
 const area = {
   type: "area",
   spell: "Tempesta di ghiaccio",

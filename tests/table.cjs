@@ -589,8 +589,21 @@ async function run() {
         .getByText(/Rettifica · .* · 1 PF/)
         .first()
         .waitFor();
+      await rescue.getByLabel(/Griglia tattica · movimento/).check();
       await button(rescue, "Avvia incontro");
       await button(rescue, "Scheda di turno");
+      const attackButton = rescue.getByRole("button", {
+        name: "Attacca",
+        exact: true,
+      });
+      assert.ok(await attackButton.isDisabled());
+      await button(rescue, "Muovi in G4 · 5");
+      await rescue
+        .locator("dialog")
+        .getByText(/Movimento rimasto 1\/6/)
+        .waitFor();
+      assert.ok(await attackButton.isEnabled());
+      console.log("PASS tactical movement and melee range");
       await rescue.getByLabel("Attacco · d20").fill("1");
       await button(rescue, "Attacca");
       await rescue.locator("dialog output").waitFor();

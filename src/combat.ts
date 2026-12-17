@@ -1,9 +1,13 @@
+import { aim, chase, deploy } from "./arena.ts";
 import { technique, smiteDice, type Follow } from "./features.ts";
 import { checkOpponent, preset, type Opponent } from "./encounters.ts";
 import type { Sheet } from "./lobby.ts";
 import { roll } from "./dice.ts";
 import { mod, profile, throwDice, checkBonus } from "./rules.ts";
 export type Fighter = {
+  cell?: number;
+  speed?: number;
+  bow?: boolean;
   id: string;
   name: string;
   seat: number | null;
@@ -30,6 +34,7 @@ export type Fighter = {
   dying?: { successes: number; failures: number };
 };
 export type Combat = {
+  moved?: number;
   fighters: Fighter[];
   saves?: boolean;
   index: number;
@@ -70,12 +75,15 @@ export function startCombat(
   dead?: boolean[],
   opponents?: Opponent[],
   collect = false,
+  tactical = false,
 ): Combat {
   if (
     !Number.isInteger(enemyCount) ||
     enemyCount < 1 ||
     enemyCount > 6 ||
     typeof collect !== "boolean" ||
+    typeof tactical !== "boolean" ||
+    (tactical && !five) ||
     (opponents !== undefined &&
       (!Array.isArray(opponents) || opponents.length !== enemyCount)) ||
     !sheets.length
@@ -156,7 +164,7 @@ export function startCombat(
   if (!fighters.some((f) => f.seat !== null && f.hp > 0))
     throw Error("Il gruppo deve recuperare prima di combattere");
   return {
-    fighters,
+    fighters: tactical ? fighters.map((f) => deploy(f, sheets)) : fighters,
     index: fighters.findIndex((f) => f.hp > 0),
     ...(waiting.length ? { waiting } : {}),
     round: 1,
@@ -314,6 +322,9 @@ export function advance(
         f = { ...f, dodging: false };
       return f;
     }),
+    ...(c.moved && index === c.index && round === c.round
+      ? { moved: c.moved }
+      : {}),
     ...(extra && c.follow ? { follow: c.follow } : {}),
     index,
     round,
@@ -500,7 +511,10 @@ export function attackCombat(
     (actor.seat === null) === (target.seat === null)
   )
     throw Error("Attacco non valido");
-  const count = actor.distracted || target.dodging ? 2 : 1;
+  const shot = aim(c, actor, target);
+  if (!shot.allowed)
+    throw Error("Bersaglio fuori portata. Avvicinati prima di attaccare.");
+  const count = shot.disadvantage ? 2 : 1;
   if (follow && (c.follow || (c.extra ?? actor.attacks ?? 1) !== 1))
     throw Error("Scegli una tecnica sull’ultimo attacco ordinario");
   if (follow) {
@@ -515,7 +529,7 @@ export function attackCombat(
       r,
     ),
     d = Math.min(...attempts),
-    hit = d === 20 || (d !== 1 && d + actor.attack >= target.ac);
+    hit = d === 20 || (d !== 1 && d + actor.attack >= shot.ac);
   const sides = hit ? damageDice(actor, d, sneak, smite) : [];
   const bonus = (actor.damageBonus ?? 0) + (actor.rage?.damage ?? 0);
   const rolls = throwDice(sides, physical?.slice(count), manual, r);
@@ -546,7 +560,8 @@ export function attackCombat(
       (count === 2 ? " · svantaggio (" + attempts.join(", ") + ") · " : " · ") +
       d20Result(d, actor.attack) +
       " contro CA " +
-      target.ac +
+      shot.ac +
+      (shot.cover ? " (mezza copertura +2)" : "") +
       " · " +
       (hit
         ? (d === 20 ? "critico · " : "") +
@@ -657,7 +672,19 @@ export function enemyAttack(
     )
     .sort((a, b) => a.hp - b.hp)[0];
   if (!target) throw Error("Nessun bersaglio");
-  return attackCombat(c, actor.id, target.id, r);
+  if (c.status !== "active" || !actor.hp) throw Error("Turno non valido");
+  const next = chase(c, target);
+  if (!aim(next, next.fighters[next.index], target).allowed)
+    return advance(
+      next,
+      next.fighters,
+      actor.name + " non raggiunge " + target.name,
+      [],
+      [],
+      false,
+      false,
+    );
+  return attackCombat(next, actor.id, target.id, r);
 }
 
 export function condition(f: Fighter) {

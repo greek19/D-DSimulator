@@ -1,3 +1,4 @@
+import { square, obstacles, routes, remaining } from "./arena.ts";
 import { useState } from "react";
 import {
   fields,
@@ -31,6 +32,7 @@ export function EncounterSetup({
   disabled,
 }: Actions & { level: number; five: boolean }) {
   const [count, setCount] = useState(1);
+  const [tactical, toggle] = useState(false);
   const [custom, configure] = useState(false);
   const [collect, setCollect] = useState(false);
   const [changes, edit] = useState<Record<number, Opponent>>({});
@@ -50,6 +52,7 @@ export function EncounterSetup({
           enemies: count,
           ...(custom ? { opponents: team } : {}),
           collect,
+          ...(five && tactical ? { tactical } : {}),
         });
       }}
     >
@@ -170,6 +173,16 @@ export function EncounterSetup({
           />{" "}
           Tira l’iniziativa dalle schede
         </label>
+        {five && (
+          <label>
+            <input
+              type="checkbox"
+              checked={tactical}
+              onChange={(e) => toggle(e.target.checked)}
+            />{" "}
+            Griglia tattica · movimento e portata delle armi
+          </label>
+        )}
         {collect && (
           <p>
             Un d20 per personaggio cosciente, in ordine di posto. Ogni scheda
@@ -182,7 +195,18 @@ export function EncounterSetup({
   );
 }
 
-export function Initiative({ combat: c }: { combat: Combat }) {
+export function Initiative({
+  combat: c,
+  move,
+}: {
+  combat: Combat;
+  move?: (cell: number) => void;
+}) {
+  const active = c.fighters[c.index];
+  const paths = move ? routes(c) : undefined;
+  const available = remaining(c);
+  const label = (f: Combat["fighters"][number]) =>
+    (f.seat === null ? "N" : "P") + (Number(f.id.slice(1)) + 1);
   return (
     <section aria-label="Ordine di iniziativa">
       <p role="status">
@@ -197,6 +221,72 @@ export function Initiative({ combat: c }: { combat: Combat }) {
                 ? "Vittoria"
                 : "Sconfitta")}
       </p>
+      {active.cell !== undefined && (
+        <section aria-label="Griglia tattica">
+          <small>1 casella · 1,5 m · ◆ mezza copertura</small>
+          <div className="battle-grid">
+            {Array.from({ length: 63 }, (_, i) => {
+              const occupant = c.fighters.find((f) => f.cell === i);
+              const cost = paths?.get(i)?.length;
+              const open = cost !== undefined && cost <= available;
+              const wall = obstacles.includes(i);
+              const text = occupant ? label(occupant) : wall ? "◆" : square(i);
+              const title = occupant
+                ? square(i) + " · " + occupant.name
+                : wall
+                  ? square(i) + " · barriera"
+                  : square(i);
+              return open ? (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={"Muovi in " + square(i) + " · " + cost}
+                  onClick={() => move?.(i)}
+                >
+                  {text}
+                </button>
+              ) : (
+                <span
+                  key={i}
+                  title={title}
+                  aria-label={title}
+                  className={
+                    occupant
+                      ? occupant.hp
+                        ? occupant.seat === null
+                          ? "enemy"
+                          : "ally"
+                        : "fallen"
+                      : wall
+                        ? "cover"
+                        : ""
+                  }
+                  aria-current={occupant === active ? "step" : undefined}
+                >
+                  {text}
+                </span>
+              );
+            })}
+          </div>
+          {!c.waiting && c.status === "active" && (
+            <p>
+              {label(active)} · {active.name} · Movimento rimasto {available}/
+              {active.speed}
+              {move ? " · Tocca una casella illuminata per muoverti." : ""}
+            </p>
+          )}
+          <details>
+            <summary>Regole della griglia</summary>
+            <p>
+              Ogni passo, anche diagonale, costa una casella. Le pedine e le
+              barriere bloccano il passaggio. Per colpire in mischia devi essere
+              adiacente. Una barriera attraversata dal tiro con l’arco dà +2 CA
+              al bersaglio. Un nemico adiacente impone svantaggio all’arciere.
+              Il master valuta magie e attacchi di opportunità.
+            </p>
+          </details>
+        </section>
+      )}
       <ol className="initiative">
         {c.fighters.map((f, i) => {
           const pending = f.seat !== null && c.waiting?.includes(f.seat);
@@ -204,7 +294,11 @@ export function Initiative({ combat: c }: { combat: Combat }) {
           return (
             <li key={f.id} aria-current={active ? "step" : undefined}>
               <div>
-                <strong>{f.name}</strong>
+                <strong>
+                  {f.cell !== undefined &&
+                    label(f) + " · " + square(f.cell) + " · "}
+                  {f.name}
+                </strong>
                 <span>
                   {pending ? "In attesa" : "Iniziativa " + f.initiative}
                 </span>

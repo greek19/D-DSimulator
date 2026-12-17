@@ -1,3 +1,4 @@
+import { march } from "./arena.ts";
 import { groupAction, type GroupCommand } from "./groupMagic.ts";
 import { roster, type Opponent } from "./encounters.ts";
 import {
@@ -137,6 +138,7 @@ export type HostCommand =
       enemies: number;
       opponents?: Opponent[];
       collect?: boolean;
+      tactical?: boolean;
     }
   | ({ type: "adjust"; reason: string } & ChangeHP)
   | { type: "completeInitiative" }
@@ -149,6 +151,7 @@ export type HostCommand =
   | { type: "resume" }
   | { type: "correct"; seat: number; hp: number; reason: string };
 export type PlayerCommand =
+  | { type: "march"; cell: number }
   | GroupCommand
   | { type: "pass" | "dodge" }
   | { type: "initiative"; physical?: number }
@@ -626,6 +629,7 @@ export function hostCommand(
         p.dead,
         a.opponents,
         a.collect,
+        a.tactical,
       ),
       session: note(
         p.session,
@@ -948,6 +952,8 @@ export function playerCommand(
   if (p.combat) {
     const actor = p.combat.fighters[p.combat.index];
     if (actor.seat !== seat) throw Error("Non è il tuo turno di combattimento");
+    if (a.type === "march")
+      return update(p, { combat: march(p.combat, a.cell) });
     if (a.type === "deathSave" || a.type === "stabilize") {
       if (a.type === "stabilize" && typeof a.target !== "string")
         throw Error("Bersaglio non valido");

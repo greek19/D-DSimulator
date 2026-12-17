@@ -737,3 +737,28 @@ aside {
   width: 20px;
   height: 20px;
 }
+.battle-grid {
+  display:grid;
+  grid-template-columns:repeat(9,minmax(0,1fr));
+  gap:2px;
+  margin:10px 0;
+  max-width:490px;
+}
+.battle-grid > span, .battle-grid > button {
+  display:grid;
+  place-items:center;
+  min-width:0;
+  min-height:32px;
+  padding:0;
+  margin:0;
+  border-radius:5px;
+  font:600 clamp(10px,2.7vw,13px) system-ui;
+  color:#aec2bc;
+  background:#132b2c;
+}
+.battle-grid > button {color:#fff4cf;background:#396057;border:1px solid #83b9a2;}
+.battle-grid .enemy {background:#943e34;color:white}
+.battle-grid .ally {background:#206785;color:white}
+.battle-grid .cover {background:#69543b;color:#ffe0a2}
+.battle-grid .fallen {text-decoration:line-through}
+.battle-grid [aria-current] {box-shadow:inset 0 0 0 2px #ffd376}
