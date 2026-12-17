@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { basicGear, choices, loadout } from "./gear.ts";
+import { basicGear, choices, loadout, martialArtsDie } from "./gear.ts";
 import type { Sheet } from "./lobby.ts";
 
 export function Loadout({
@@ -15,6 +15,8 @@ export function Loadout({
 }) {
   const [value, set] = useState(sheet.gear ?? basicGear);
   const allowed = choices(sheet);
+  const monk =
+    sheet.className === "Monaco" && value.armor === "none" && !value.shield;
   const two = !!allowed.weapons.find((w) => w.id === value.weapon)?.two;
   const info = loadout({ ...sheet, gear: value }, scores, level);
   const sign = (n: number) => (n >= 0 ? "+" + n : String(n));
@@ -39,7 +41,8 @@ export function Loadout({
         >
           {allowed.weapons.map((w) => (
             <option key={w.id} value={w.id}>
-              {w.name} · {w.count ?? 1}d{w.sides}
+              {w.name} · {w.count ?? 1}d
+              {Math.max(w.sides, martialArtsDie(w, monk, level))}
               {w.two ? " · 2 mani" : ""}
             </option>
           ))}
@@ -77,6 +80,13 @@ export function Loadout({
         {sign(info.bonus)}
         {info.noisy ? " · Svantaggio in Furtività" : ""}
       </p>
+      {monk && (
+        <p>
+          Difesa senza armatura include la Saggezza anche con l’arco. Per le
+          arti marziali scegli colpo senz’armi, pugnale, bastone, mazza o spada
+          corta.
+        </p>
+      )}
       <p>
         Scegli solo gli oggetti posseduti. Il master verifica disponibilità e
         ingombro.

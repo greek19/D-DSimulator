@@ -466,3 +466,61 @@ test("manual resources, access checks and rest schedules for non-automated class
   assert.throws(() => play(game("Monaco"), a));
   assert.throws(() => play(game("Bardo", false), a));
 });
+test("an unarmored monk keeps Wisdom AC with bows and does not apply martial arts to elven weapons", () => {
+  const monk: Sheet = {
+    ...game("Monaco").sheets[0],
+    species: "Elfo",
+    scores: [8, 15, 13, 12, 14, 10],
+  };
+  for (const [weapon, sides, bonus] of [
+    ["shortbow", 6, 3],
+    ["longbow", 8, 3],
+    ["longsword", 8, -1],
+    ["shortsword", 10, 3],
+    ["staff", 10, 3],
+  ] as const) {
+    const stats = profile(
+      {
+        ...monk,
+        gear: { weapon, shield: false, armor: "none" },
+      },
+      true,
+      17,
+    );
+    assert.equal(stats.ac, 15, weapon);
+    assert.equal(stats.gear?.sides, sides, weapon);
+    assert.equal(stats.gear?.bonus, bonus, weapon);
+  }
+});
+test("monk unarmed damage follows martial arts, with the same physical dice in combat", () => {
+  const equip = {
+    type: "equipment" as const,
+    inventory: "",
+    dice: "physical" as const,
+    gear: { weapon: "unarmed", armor: "none", shield: false },
+  };
+  const room = play(game("Monaco"), equip);
+  for (const [level, sides] of [
+    [1, 4],
+    [4, 4],
+    [5, 6],
+    [10, 6],
+    [11, 8],
+    [16, 8],
+    [17, 10],
+    [20, 10],
+  ]) {
+    const p = fight(level === 1 ? room : award(room, thresholds[level - 1]));
+    assert.equal(p.combat!.fighters[0].damage, sides);
+    const action = {
+      type: "attack" as const,
+      target: "e0",
+      physical: [20, sides, sides],
+    };
+    assert.throws(() =>
+      play(p, { ...action, physical: [20, sides, sides + 1] }),
+    );
+    assert.deepEqual(play(p, action).combat?.last?.sides, [20, sides, sides]);
+  }
+  assert.throws(() => play(game("Guerriero"), equip));
+});

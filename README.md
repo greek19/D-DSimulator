@@ -49,6 +49,8 @@ Una volta finiti gli slot, restano disponibili i trucchetti. Mago e Stregone han
 
 In 5e, prima di combattere apri **La tua scheda**, scegli arma, armatura ed eventuale scudo e premi **Salva modifiche**. L’anteprima mostra classe armatura, modificatore di attacco e dadi danno. I profili limitano le opzioni alle competenze supportate. Le armi pesanti sono escluse per i personaggi piccoli. Alcune armature impongono svantaggio in Furtività, che annulla un eventuale vantaggio.
 
+Il Monaco senza armatura e senza scudo mantiene la difesa basata sulla Saggezza anche impugnando un arco. **Colpo senz’armi** usa il d4, il d6 dal livello 5, il d8 dall’11 e il d10 dal 17. Pugnale, bastone, mazza e spada corta adottano il dado delle arti marziali quando migliora quello dell’arma. La competenza elfica con la spada lunga e gli archi permette di usarli senza estendere a queste armi i benefici delle arti marziali.
+
 Il profilo rapido conserva il d6 delle vecchie schede. Le note d’inventario restano private e non assegnano bonus. Il master verifica possesso, ingombro, requisiti di forza, distanza e disponibilità di munizioni. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Per movimento tattico, capacità aggiuntive, ritorno in vita, multiclasse e requisiti temporali di riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
 
 ### Capacità di classe e riposi

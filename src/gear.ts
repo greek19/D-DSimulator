@@ -21,6 +21,7 @@ type Armor = {
 };
 const weapons: Weapon[] = [
   { id: "base", name: "Profilo rapido", sides: 6, stat: "migliore" },
+  { id: "unarmed", name: "Colpo senz’armi", sides: 4, stat: "migliore" },
   { id: "dagger", name: "Pugnale", sides: 4, stat: "migliore" },
   { id: "staff", name: "Bastone", sides: 6, stat: "FOR" },
   { id: "mace", name: "Mazza", sides: 6, stat: "FOR" },
@@ -85,6 +86,7 @@ export function choices(s: Sheet) {
     ),
     shield: max >= 2,
     weapons: weapons.filter((w) => {
+      if (w.id === "unarmed") return name === "Monaco";
       if (small && w.heavy) return false;
       if (martial || ["base", "dagger", "staff"].includes(w.id)) return true;
       if (
@@ -115,16 +117,30 @@ export function equipment(s: Sheet, gear: Gear) {
     throw Error("Equipaggiamento non compatibile con il profilo");
   return { weapon: w, armor: a, shield: gear.shield };
 }
+export function martialArtsDie(
+  weapon: Weapon,
+  unarmoredMonk: boolean,
+  level: number,
+) {
+  if (
+    !unarmoredMonk ||
+    !["base", "unarmed", "dagger", "staff", "mace", "shortsword"].includes(
+      weapon.id,
+    )
+  )
+    return 0;
+  return level >= 17 ? 10 : level >= 11 ? 8 : level >= 5 ? 6 : 4;
+}
 export function loadout(s: Sheet, scores: number[], level: number) {
   const { weapon, armor, shield } = equipment(s, s.gear ?? basicGear);
   const [str, dex, con, , wis] = scores.map((n) => Math.floor((n - 10) / 2));
-  const monk =
-    s.className === "Monaco" && !armor.weight && !shield && !weapon.two;
+  const unarmoredMonk = s.className === "Monaco" && !armor.weight && !shield;
+  const martialDie = martialArtsDie(weapon, unarmoredMonk, level);
   const extra = armor.weight
     ? 0
     : s.className === "Barbaro"
       ? Math.max(0, con)
-      : monk
+      : unarmoredMonk
         ? Math.max(0, wis)
         : 0;
   const ac =
@@ -135,18 +151,9 @@ export function loadout(s: Sheet, scores: number[], level: number) {
   const bonus =
     weapon.stat === "DES"
       ? dex
-      : weapon.stat === "FOR" && !monk
+      : weapon.stat === "FOR" && !martialDie
         ? str
         : Math.max(str, dex);
-  const martialDie = monk
-    ? level >= 17
-      ? 10
-      : level >= 11
-        ? 8
-        : level >= 5
-          ? 6
-          : 4
-    : 0;
   return {
     ac,
     bonus,

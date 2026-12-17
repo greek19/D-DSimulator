@@ -40,7 +40,7 @@ async function run() {
     p.setDefaultTimeout(30000);
     p.on("pageerror", (e) => errors.push(e.message));
     if (!live)
-      await p.route(base + "**", async (route) => {
+      await context.route(base + "**", async (route) => {
         const path =
           new URL(route.request().url()).pathname.slice(
             "/D-DSimulator/".length,
@@ -292,8 +292,38 @@ async function run() {
     await button(p, "Nuova campagna");
     await button(p, "Apri lobby →");
     await width(p);
-    // Exercise the UI contract, without sending any code to an external provider.
-    if (!remote && !live) {
+    if (!remote) {
+      const tablet = await page(1024, 768);
+      await tablet.goto(base);
+      await click(tablet, "D&D 5e");
+      await tablet.getByLabel("Numero di giocatori").selectOption("1");
+      await button(tablet, "Apri lobby →");
+      await button(tablet, "Prova locale");
+      const monk = await tablet.context().newPage();
+      pages.push(monk);
+      monk.on("pageerror", (e) => errors.push(e.message));
+      await monk.setViewportSize({ width: 360, height: 800 });
+      await monk.goto(await tablet.getByLabel("Link di invito").inputValue());
+      await monk.getByLabel("Nome del personaggio").fill("Riva");
+      await monk.getByLabel("Classe").selectOption("Monaco");
+      await monk.getByLabel("SAG", { exact: true }).selectOption("15");
+      await button(monk, "Sono pronto");
+      await button(tablet, "Tutti pronti · prepara campagna →");
+      await button(tablet, "Genera e avvia la partita");
+      const weapon = monk.locator("select[name=weapon]");
+      await weapon.selectOption("shortbow");
+      await monk.getByText(/CA 15 · Attacco .*Danni 1d6/).waitFor();
+      await weapon.selectOption("unarmed");
+      await monk.getByText(/CA 15 · Attacco .*Danni 1d4/).waitFor();
+      await button(monk, "Salva modifiche");
+      await monk.getByText("Scheda aggiornata").waitFor();
+      await monk.reload();
+      await monk.getByText(/CA 15 · Attacco .*Danni 1d4/).waitFor();
+      assert.equal(await weapon.inputValue(), "unarmed");
+      await width(monk);
+      await tablet.context().close();
+      console.log("PASS monk defense, unarmed die and saved phone loadout");
+
       const rescue = await page(1024, 768);
       await rescue.addInitScript(() => {
         Math.random = () => 0.5;
@@ -368,6 +398,9 @@ async function run() {
       console.log("PASS equipped greatsword and four physical damage dice");
       await rescue.close();
       console.log("PASS physical death save and resumption");
+    }
+    // Exercise the UI contract, without sending any code to an external provider.
+    if (!remote && !live) {
       const fixture = await page(1024, 768);
       const testCode = "synthetic-form-value-for-the-test-only";
       const calls = [];
