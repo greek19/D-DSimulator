@@ -4,19 +4,19 @@
 
 [Apri il tavolo](https://greek19.github.io/D-DSimulator/) · [Uso e prove](README.md) · [Gestione del servizio](supabase/README.md)
 
-Versione applicativa verificata [18609a0](https://github.com/greek19/D-DSimulator/commit/18609a0e2508d77b4ef22668e1df19387fbd6ac2) su main/docs. Questa tabella sostituisce le indicazioni di stato dei prototipi riportate più avanti. Gli accordi, le proposte e le motivazioni precedenti restano nel registro storico. Fonti dei requisiti R1–R13 nelle rispettive sezioni del registro e R14–R25 nella roadmap consolidata. Indicazioni aggiuntive del 16 dicembre da parte dell’utente per sviluppo autonomo, costo aggiuntivo zero e salvataggi frequenti su GitHub.
+Versione applicativa verificata [4151f95](https://github.com/greek19/D-DSimulator/commit/4151f95b02d186b6b34565e73e80c77974cdf127) su main/docs. Questa tabella sostituisce le indicazioni di stato dei prototipi riportate più avanti. Gli accordi, le proposte e le motivazioni precedenti restano nel registro storico. Fonti dei requisiti R1–R13 nelle rispettive sezioni del registro e R14–R25 nella roadmap consolidata. Indicazioni aggiuntive del 16 dicembre da parte dell’utente per sviluppo autonomo, costo aggiuntivo zero e salvataggi frequenti su GitHub.
 
 | Requisiti e fase | Risultato, dipendenze e criterio | Evidenza e stato |
 |---|---|---|
 | R1–R3 · 0–1 | Conservare accordi e avanzamento nel repository. La cronologia chiarisce tablet, pannelli, telefoni e ordine del gioco. | Commit iniziali da 4d71ccd, consolidamento 9d65c5d, salvataggi d9d8a00, 1d88f69, 384a631, 6e6e01e e 633e2b8. R2 parziale per mancanza della registrazione integrale della prima sessione. Nessuna trascrizione privata pubblicata. |
 | R4–R5 · 2 | La cripta dimostrativa del commit 4385e2c è stata superata da R11. Restano scelte libere, guida e dadi fisici o digitali. | R4 storico, R5 verificato da dice.test.ts, party.test.ts, continuity.test.ts e tests/table.cjs. |
 | R6, R8–R9, R15 · 3 | Dal tablet al riepilogo, con lobby, inviti individuali, personaggi, azioni, mappa e diario. Dipende da Setup.tsx, Lobby.tsx, main.tsx, Controls.tsx, PlayerGame.tsx e servizio dd-table. | tests/table.cjs locale e online, due QR decodificati da immagini, tre profili isolati. Restano i dispositivi fisici. |
-| R7, R10, R24 · 4 | React e TypeScript in src/, build Vite versionata in docs/, pubblicazione da main/docs. | [CI 50015476874](https://github.com/greek19/D-DSimulator/actions/runs/50015476874) e [Pages 50015473981](https://github.com/greek19/D-DSimulator/actions/runs/50015473981) riusciti. 128 test superati al rilascio delle magie di gruppo. Pagina, JavaScript, CSS e attribuzione SRD verificati byte per byte su Pages. |
+| R7, R10, R24 · 4 | React e TypeScript in src/, build Vite versionata in docs/, pubblicazione da main/docs. | [CI 50016434793](https://github.com/greek19/D-DSimulator/actions/runs/50016434793) e [Pages 50016431465](https://github.com/greek19/D-DSimulator/actions/runs/50016431465) riusciti. 131 test superati, nessun errore o test saltato. Pagina, JavaScript, CSS e attribuzione SRD verificati byte per byte su Pages. |
 | R11–R12, R18 · 3 | Partita indipendente dall’avventura. Grafo estendibile con passaggi alternativi, paesaggi SVG per ambiente, zoom, griglia locale 9×7, nebbia persistente e pedine. Il gruppo condivide la macrozona. | game.ts, atlas.ts, Relief.tsx e Map.tsx. game.test.ts e continuity.test.ts per collegamenti, percorsi e coordinate. L’host vede la mappa, il telefono solo la sua zona e posizione. |
 | R13, R21 · 3 | Dadi animati d4–d20, movimento ridotto, preferenza individuale, modificatori e log. Valori fisici verificati anche per prove doppie, attacchi, danni e magie. | Die.tsx, dice.ts, poly.ts, rules.ts e combat.ts. Test del motore e prova browser. Iniziativa automatica o dalle schede. Tiri degli avversari e recupero al riposo automatici. |
 | R14 · 3 | AI opzionale su server, personaggi non giocanti, azioni libere, note cifrate, memoria cumulativa, conseguenze strutturate e approvazione manuale oppure automatica. Dipende da dd-campaign, dm.ts, DMPanel.tsx, effects.ts e party.ts. | Generazione e narrazione Groq reali verificate sul server con dati sintetici. Test automaticCampaign, dm, party e continuity per validazione, memoria, esito e scarto delle risposte obsolete. Test browser separato con risposte simulate. Il tablet deve restare aperto per l’automazione. |
 | R16 · 3 | Modalità semplificata oppure 12 profili 5e SRD 5.1 con livelli 1–20. Tutorial interattivo, suggerimenti, modalità libera e guida. Il motore risolve prove, competenze, vantaggio, salvezze, incontri personalizzabili, tecniche, stabilizzazione e recupero. | progression.ts, rules.ts, gear.ts, features.ts, combat.ts, encounters.ts, Encounter.tsx, Progress.tsx, Controls.tsx e test progression, encounters, continuity e combat. Copertura parziale del regolamento 5e. Perimetro e decisioni da arbitrare nel README. |
-| R17 · 3 | Pausa, incontri, tempo previsto, ripresa dopo ricarica e su un altro tablet tramite credenziale host. Stato condiviso con PF, slot, inventario, posizioni, diario recente, combattimento e missioni. | timing.ts, sessionSetup.ts, party.ts, main.tsx e continuity.sql. Verifica transazionale oltre 24 ore, salvataggio e ripresa del combattimento da un altro profilo Chromium su Pages. Scadenza mobile di 90 giorni per le campagne. |
+| R17 · 3 | Orologio 5e condiviso con riposi e viaggi, pausa, incontri, tempo previsto, ripresa dopo ricarica e su un altro tablet tramite credenziale host. Stato condiviso con PF, slot, inventario, posizioni, diario recente, combattimento e missioni. | timing.ts, sessionSetup.ts, party.ts, main.tsx e continuity.sql. Verifica transazionale oltre 24 ore, salvataggio e ripresa del combattimento da un altro profilo Chromium su Pages. Scadenza mobile di 90 giorni per le campagne. |
 | R19–R20 · 3 | Scheda privata, inventario modificabile, equipaggiamento e risorse di classe. Il server valida i comandi e rifiuta i conflitti. L’host sospende, annulla prove, rettifica i PF anche durante lo scontro, applica danni o cure di gruppo e rinnova gli inviti. | lobbyTransport.ts, invitation.ts, dd-table, continuity.sql, verify-continuity.sql, smoke.mjs e tests/table.cjs. Verifiche HTTP e browser con identità distinte. Una risposta persa durante il salvataggio produce un solo avanzamento. Resta la prova con fotocamera e due telefoni reali. |
 | R22 · 3 | Voce facoltativa con testo, velocità, pausa, ripresa e ripetizione. | Narrator.tsx, DeviceCheck.tsx e tests/table.cjs. Comandi controllati con sintesi simulata in Chromium e WebKit. Audio su Safari iPad ancora da ascoltare. |
 | R23, R25 · 4 | Solo servizi già configurati, nessun nuovo piano. Aggiornare questa tabella e salvare su GitHub con ogni rilascio verificato. | Limiti e scadenze in supabase/README.md. Advisor di sicurezza dopo le modifiche con quattro INFO sulle tabelle private senza policy pubbliche, nessun avviso di livello superiore. |
@@ -26,6 +26,20 @@ Versione applicativa verificata [18609a0](https://github.com/greek19/D-DSimulato
 La cronologia conserva anche le caselle aperte e i passi successivi dei prototipi. Per riprendere il lavoro usare la tabella qui sopra. Il profilo 5e applica le regole del sottoinsieme documentato, con dodici classi singole, nove incantesimi con slot e cinque trucchetti. Le altre opzioni del regolamento richiedono l’arbitraggio del master. I limiti di conservazione e di utilizzo dei servizi gratuiti sono scelte tecniche modificabili.
 
 R2 resta limitato alle fonti disponibili. L’audio integrale iniziale non è stato recuperato. Nuove decisioni ricavate da quella fonte andranno confrontate con le conferme successive prima di modificare il gioco.
+
+### Stima del lavoro residuo al 17 dicembre 2026
+
+Stima tecnica in ore effettive per estendere il profilo SRD 5.1. Le voci sotto sono proposte di implementazione di R16 e R19. Il perimetro esclude la codifica integrale dei manuali e di tutti gli incantesimi.
+
+| Prossimi interventi | Criterio di verifica | Ore |
+|---|---|---:|
+| Inventario e munizioni | Quantità e peso persistenti, equipaggiamento posseduto, consumo una sola volta per attacco anche dopo riconnessione | 5–8 |
+| Movimento tattico | Posizioni degli avversari, movimento per turno, gittata e copertura verificati anche dal server | 8–12 |
+| Capacità e magie | Ulteriori capacità delle classi singole, concentrazione e durata degli effetti con salvataggi e interruzioni | 8–14 |
+| Multiclasse opzionale | Controlli sui prerequisiti, livelli separati, slot condivisi e conservazione delle vecchie schede | 8–14 |
+| Integrazione e rilascio | Regressioni su salvataggi, convalida dei comandi, prova multiplayer e confronto con Pages | 4–6 |
+
+Totale 25–40 ore per le classi singole, 33–54 ore includendo il multiclasse. Aggiungere 1–2 ore per il collaudo fisico sotto descritto, salvo difetti specifici dei dispositivi. Le attese di disponibilità dei dispositivi e delle quote gratuite non sono conteggiate. La fonte mancante di R2 resta indipendente da questi sviluppi.
 
 ### Verifica che richiede dispositivi fisici
 
@@ -368,3 +382,7 @@ Estensione del sottoinsieme SRD in src/groupMagic.ts, MagicPanel.tsx, PlayerGame
 ### R16, R17 · Tempo di gioco
 
 game.ts, party.ts, Controls.tsx e PlayerGame.tsx condividono il tempo della storia e distanziano i benefici dei riposi lunghi. encounters.test.ts verifica il confine al minuto, la ripresa, i permessi e la modalità semplificata. 131 test locali e build riusciti. tests/table.cjs superato in Chromium e WebKit. Da verificare il rilascio e lo scambio online in smoke.mjs.
+
+### R16, R17, R20, R24 · Rilascio dell’orologio
+
+4151f95 su main e Pages, dd-table v20 attiva con verifica JWT. Installazione pulita, 131 test, build riproducibile, controlli Deno e confronto dei pacchetti riusciti. CI 50016434793 con prova multiplayer reale del rifiuto del secondo riposo e dell’orario letto dal giocatore. Pages 50016431465 riuscito. File pubblicati identici alla build e prova del viaggio tra due riposi superata su Pages in Chromium e WebKit con profili locali. Prossimo intervento proposto su inventario e munizioni.
