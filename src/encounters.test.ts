@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { defaultSheet, type Sheet } from "./lobby.ts";
-import { start } from "./game.ts";
+import { start, worldTime, restWait } from "./game.ts";
 import {
   hostCommand,
   playerCommand,
@@ -434,4 +434,46 @@ test("preserve life uses the shared channel resource, limits healing and rejects
   assert.equal(q.sheets[0].abilityUses, 1);
   assert.equal(q.combat!.fighters[1].dying, undefined);
   assert.throws(() => play(magicBattle(), 0, a));
+});
+
+const longRest = { type: "rest", kind: "long" } as const;
+const trip = { type: "elapse", minutes: 899, reason: "Viaggio" } as const;
+test("long rest benefits are a day apart across checkpoints and midnight", () => {
+  let p = make();
+  assert.equal(worldTime(p.session.worldMinutes), "Giorno 1 · 08:00");
+  p = host(p, longRest);
+  assert.equal(restWait(p.session), 960);
+  assert.throws(() => host(p, longRest));
+  p = host(p, { type: "rest", kind: "short" });
+  assert.equal(restWait(p.session), 900);
+  p = host(p, trip);
+  const paused = host(p, { type: "checkpoint" });
+  assert.throws(() => host(paused, trip));
+  p = host(JSON.parse(JSON.stringify(paused)), { type: "resume" });
+  assert.equal(worldTime(playerView(p, 1).worldMinutes), "Giorno 2 · 07:59");
+  assert.throws(() => host(p, longRest));
+  p = host(p, { ...trip, minutes: 1 });
+  p = host(p, longRest);
+  assert.equal(worldTime(p.session.worldMinutes), "Giorno 2 · 16:00");
+});
+test("only host advances bounded, documented game time between scenes", () => {
+  const p = make();
+  for (const minutes of [0, -1, 1.3, 10081, NaN])
+    assert.throws(() => host(p, { ...trip, minutes }));
+  assert.throws(() => host(p, { ...trip, reason: " " }));
+  assert.throws(() => play(p, 0, trip as unknown as PlayerCommand));
+  assert.throws(() => host(host(p, startFight), trip));
+  assert.equal(
+    host(p, { ...trip, minutes: 10080 }).session.worldMinutes,
+    10080,
+  );
+});
+test("simplified games keep their rest policy", () => {
+  const p = make();
+  p.session.rules = "simplified";
+  assert.throws(() => host(p, trip));
+  assert.equal(
+    host(host(p, longRest), longRest).session.worldMinutes,
+    undefined,
+  );
 });

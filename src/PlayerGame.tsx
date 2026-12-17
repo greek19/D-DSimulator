@@ -1,3 +1,4 @@
+import { worldTime } from "./game.ts";
 import { MagicPanel } from "./MagicPanel";
 import { Features } from "./ClassPanel";
 import {
@@ -228,6 +229,7 @@ export function PlayerGame({
                 : "TURNO DI " + (actor?.name ?? v.active)}
         </small>
         <h2>{v.zone}</h2>
+        {v.five && <p>{worldTime(v.worldMinutes)}</p>}
         <p>{v.description}</p>
         <p>{v.goal}</p>
         {v.log[0] && (

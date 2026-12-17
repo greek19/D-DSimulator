@@ -53,6 +53,12 @@ Dopo l’iniziativa, il master può aprire **Gestisci PF in battaglia**. Gli att
 - Per ogni riposo breve il motore usa un dado vita per ciascun personaggio ferito che ne dispone. Il Warlock recupera gli slot del patto. Il riposo lungo ripristina i PF e gli slot, oltre a metà dei dadi vita totali arrotondata per difetto, minimo uno.
 - Durante un incontro scegli uno slot disponibile. Dardo incantato e Cura ferite crescono di potenza al salire del rango. Armatura di Agathys concede al Warlock PF temporanei e infligge danni da gelo durante l’incontro. Guerriero, Barbaro, Monaco, Paladino e Ranger ottengono attacchi extra. Le altre capacità di classe richiedono l’arbitraggio del master.
 
+### Tempo di gioco in modalità 5e
+
+Apri **Combattimento e riposo → Tempo di gioco** sul tablet. Anche le vecchie campagne partono dal giorno 1 alle 08:00, senza ricostruire riposi precedenti. Il tempo della storia è indipendente dal timer della sessione. Tra due scene puoi aggiungere da un minuto a sette giorni e annotare il motivo nel diario. I telefoni mostrano lo stesso orario.
+
+Un riposo breve aggiunge un’ora e uno lungo otto. Dopo il risveglio devono passare altre 16 ore di gioco prima di iniziare un nuovo riposo lungo. Per esempio, se ti svegli alle 16:00, puoi iniziare il prossimo riposo dalle 08:00 del giorno dopo. Il master valuta le interruzioni. La modalità semplificata resta invariata.
+
 ### Magie di gruppo
 
 In combattimento apri **Magie di gruppo** sulla scheda personale. Scegli incantesimo, slot e bersagli, poi lancia. Il Mago e lo Stregone possono usare Mani brucianti, Palla di fuoco, Fulmine e Tempesta di ghiaccio. Anche il Druido può usare Tempesta di ghiaccio. Il Chierico dispone di Colpo infuocato. Bardo, Druido e Chierico hanno Cura ferite di massa. La sezione compare quando ci sono slot compatibili.

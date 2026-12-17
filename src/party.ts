@@ -9,7 +9,14 @@ import {
   sneakDice,
 } from "./features.ts";
 import { equipment, type Gear } from "./gear.ts";
-import { apply, start, type Action, type Session } from "./game.ts";
+import {
+  worldTime,
+  restWait,
+  apply,
+  start,
+  type Action,
+  type Session,
+} from "./game.ts";
 import {
   startCombat,
   adjustCombat,
@@ -101,6 +108,7 @@ export type PlayerView = {
   slots: number;
   ranks?: number[];
   xp?: number;
+  worldMinutes?: number;
   diceLeft?: number;
   cell: number;
   quests: Session["quests"];
@@ -114,6 +122,7 @@ export type Story = {
 export type HostCommand =
   | Action
   | { type: "award"; amount: number; reason: string }
+  | { type: "elapse"; minutes: number; reason: string }
   | { type: "rest"; kind: "short" | "long" }
   | {
       type: "startCombat";
@@ -239,6 +248,8 @@ export function createParty(session: Session, sheets: Sheet[]): PartyState {
     revision: 0,
   };
   delete p.session.xp;
+  delete p.session.worldMinutes;
+  delete p.session.lastLongRest;
   return {
     ...p,
     health: limits(p),
@@ -281,6 +292,7 @@ export function playerView(p: PartyState, seat: number): PlayerView {
     slots: pools(p)[seat].reduce((a, b) => a + b, 0),
     ranks: pools(p)[seat],
     xp: p.session.xp ?? 0,
+    worldMinutes: p.session.worldMinutes,
     diceLeft: level(p) - spent(p)[seat],
     cell: position(s, seat),
     quests: s.quests,
@@ -484,6 +496,29 @@ export function hostCommand(
       ),
     });
   }
+  if (a.type === "elapse") {
+    if (
+      !five(p) ||
+      p.combat ||
+      p.pendingCheck ||
+      p.dmWork ||
+      !Number.isSafeInteger(a.minutes) ||
+      a.minutes < 1 ||
+      a.minutes > 10080
+    )
+      throw Error("Avanza da un minuto a sette giorni tra due scene.");
+    const worldMinutes = (p.session.worldMinutes ?? 0) + a.minutes;
+    return update(p, {
+      session: note(
+        { ...p.session, worldMinutes },
+        worldTime(worldMinutes) +
+          " · +" +
+          a.minutes +
+          " min · " +
+          checked(a.reason, 100),
+      ),
+    });
+  }
   if (a.type === "rest") {
     if (
       p.combat ||
@@ -498,6 +533,16 @@ export function hostCommand(
       long = a.kind === "long",
       used = spent(p).slice(),
       lvl = level(p);
+    if (five(p) && long && restWait(p.session) > 0)
+      throw Error("Non puoi ancora iniziare un altro riposo lungo.");
+    const worldMinutes = (p.session.worldMinutes ?? 0) + (long ? 480 : 60);
+    const after = five(p)
+      ? {
+          ...p.session,
+          worldMinutes,
+          ...(long ? { lastLongRest: worldMinutes } : {}),
+        }
+      : p.session;
     const health = max.map((n, i) => {
       const hp = p.health?.[i] ?? n;
       if (p.dead?.[i]) return 0;
@@ -543,10 +588,11 @@ export function hostCommand(
         : p.sheets,
       rested: !long && !five(p),
       session: note(
-        p.session,
-        long
+        after,
+        (long
           ? "Riposo lungo · PF e slot recuperati"
-          : "Riposo breve · PF " + health.join(", "),
+          : "Riposo breve · PF " + health.join(", ")) +
+          (five(p) ? " · " + worldTime(worldMinutes) : ""),
       ),
     });
   }

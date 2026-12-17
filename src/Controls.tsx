@@ -1,3 +1,4 @@
+import { worldTime, restWait } from "./game.ts";
 import { Adjust, EncounterSetup, EnemyTurn, Initiative } from "./Encounter";
 import { levelOf } from "./progression.ts";
 import { Advance } from "./Progress";
@@ -287,6 +288,77 @@ export function Tools({
                   disabled={blocked || !!t.dmWork}
                   act={act}
                 />
+                {s.rules === "5e" && (
+                  <details>
+                    <summary>
+                      Tempo di gioco · {worldTime(s.worldMinutes)}
+                    </summary>
+                    <p>
+                      Durante la partita il master fa avanzare il tempo della
+                      storia. Il riposo breve aggiunge un’ora e quello lungo
+                      otto. Tra due risvegli dopo un riposo lungo devono passare
+                      almeno 24 ore.
+                    </p>
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const form = e.currentTarget;
+                        const data = new FormData(form);
+                        if (
+                          await act({
+                            type: "elapse",
+                            minutes:
+                              Number(data.get("hours")) * 60 +
+                              Number(data.get("minutes")),
+                            reason: String(data.get("why")),
+                          })
+                        )
+                          form.reset();
+                      }}
+                    >
+                      <fieldset disabled={blocked || !!t.dmWork}>
+                        <label>
+                          Ore di gioco
+                          <input
+                            name="hours"
+                            type="number"
+                            defaultValue="0"
+                            min="0"
+                            max="168"
+                            required
+                          />
+                        </label>
+                        <label>
+                          Minuti di gioco
+                          <input
+                            name="minutes"
+                            type="number"
+                            defaultValue="0"
+                            min="0"
+                            max="59"
+                            required
+                          />
+                        </label>
+                        <label>
+                          Evento trascorso
+                          <input
+                            name="why"
+                            maxLength={100}
+                            required
+                            placeholder="Viaggio verso il guado"
+                          />
+                        </label>
+                        <button>Avanza nel tempo</button>
+                      </fieldset>
+                    </form>
+                  </details>
+                )}
+                {s.rules === "5e" && restWait(s) > 0 && (
+                  <p className="table-tip">
+                    Prossimo riposo lungo da{" "}
+                    {worldTime((s.worldMinutes ?? 0) + restWait(s))}
+                  </p>
+                )}
                 <nav>
                   <button
                     disabled={
@@ -297,7 +369,11 @@ export function Tools({
                     Riposo breve
                   </button>
                   <button
-                    disabled={blocked || !!t.dmWork}
+                    disabled={
+                      blocked ||
+                      !!t.dmWork ||
+                      (s.rules === "5e" && restWait(s) > 0)
+                    }
                     onClick={() => void act({ type: "rest", kind: "long" })}
                   >
                     Riposo lungo
@@ -411,7 +487,7 @@ export function Rules() {
         Ogni riposo breve spende un dado vita per personaggio ferito se
         disponibile e recupera gli slot del Warlock. Un riposo lungo ripristina
         PF, slot e metà dei dadi vita totali arrotondata per difetto, minimo
-        uno. Il master verifica i tempi.
+        uno. Il master registra il tempo tra le scene.
       </p>
       <p>
         Iniziativa automatica o d20 sulle schede, più Destrezza. Attacco con d20

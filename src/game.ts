@@ -32,6 +32,8 @@ export type Session = {
   quests?: { text: string; done: boolean }[];
   chapter?: number;
   xp?: number;
+  worldMinutes?: number;
+  lastLongRest?: number;
   memory?: string; // Opaque authenticated ciphertext. Never sent to player views.
 };
 export function generateMap(zones: Zone[]) {
@@ -220,4 +222,22 @@ export function apply(s: Session, a: Action): Session {
     }
   }
   return { ...next, log: [msg, ...s.log].slice(0, 300) };
+}
+
+export function worldTime(minutes = 0) {
+  const t = minutes + 480;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    "Giorno " +
+    (1 + Math.floor(t / 1440)) +
+    " · " +
+    pad(Math.floor(t / 60) % 24) +
+    ":" +
+    pad(t % 60)
+  );
+}
+export function restWait(s: Session) {
+  return s.lastLongRest === undefined
+    ? 0
+    : Math.max(0, s.lastLongRest + 1440 - 480 - (s.worldMinutes ?? 0));
 }

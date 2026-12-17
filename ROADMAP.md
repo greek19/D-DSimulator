@@ -4,14 +4,14 @@
 
 [Apri il tavolo](https://greek19.github.io/D-DSimulator/) · [Uso e prove](README.md) · [Gestione del servizio](supabase/README.md)
 
-Versione applicativa verificata [cd5872b](https://github.com/greek19/D-DSimulator/commit/cd5872bbb3bab1a4a54bdabc852e398b39bda474) su main/docs. Questa tabella sostituisce le indicazioni di stato dei prototipi riportate più avanti. Gli accordi, le proposte e le motivazioni precedenti restano nel registro storico. Fonti dei requisiti R1–R13 nelle rispettive sezioni del registro e R14–R25 nella roadmap consolidata. Indicazioni aggiuntive del 16 dicembre da parte dell’utente per sviluppo autonomo, costo aggiuntivo zero e salvataggi frequenti su GitHub.
+Versione applicativa verificata [18609a0](https://github.com/greek19/D-DSimulator/commit/18609a0e2508d77b4ef22668e1df19387fbd6ac2) su main/docs. Questa tabella sostituisce le indicazioni di stato dei prototipi riportate più avanti. Gli accordi, le proposte e le motivazioni precedenti restano nel registro storico. Fonti dei requisiti R1–R13 nelle rispettive sezioni del registro e R14–R25 nella roadmap consolidata. Indicazioni aggiuntive del 16 dicembre da parte dell’utente per sviluppo autonomo, costo aggiuntivo zero e salvataggi frequenti su GitHub.
 
 | Requisiti e fase | Risultato, dipendenze e criterio | Evidenza e stato |
 |---|---|---|
 | R1–R3 · 0–1 | Conservare accordi e avanzamento nel repository. La cronologia chiarisce tablet, pannelli, telefoni e ordine del gioco. | Commit iniziali da 4d71ccd, consolidamento 9d65c5d, salvataggi d9d8a00, 1d88f69, 384a631, 6e6e01e e 633e2b8. R2 parziale per mancanza della registrazione integrale della prima sessione. Nessuna trascrizione privata pubblicata. |
 | R4–R5 · 2 | La cripta dimostrativa del commit 4385e2c è stata superata da R11. Restano scelte libere, guida e dadi fisici o digitali. | R4 storico, R5 verificato da dice.test.ts, party.test.ts, continuity.test.ts e tests/table.cjs. |
 | R6, R8–R9, R15 · 3 | Dal tablet al riepilogo, con lobby, inviti individuali, personaggi, azioni, mappa e diario. Dipende da Setup.tsx, Lobby.tsx, main.tsx, Controls.tsx, PlayerGame.tsx e servizio dd-table. | tests/table.cjs locale e online, due QR decodificati da immagini, tre profili isolati. Restano i dispositivi fisici. |
-| R7, R10, R24 · 4 | React e TypeScript in src/, build Vite versionata in docs/, pubblicazione da main/docs. | [CI 50013545774](https://github.com/greek19/D-DSimulator/actions/runs/50013545774) e [Pages 50013543501](https://github.com/greek19/D-DSimulator/actions/runs/50013543501) riusciti. 122 test superati, nessun errore o test saltato. Pagina, JavaScript, CSS e attribuzione SRD verificati byte per byte su Pages. |
+| R7, R10, R24 · 4 | React e TypeScript in src/, build Vite versionata in docs/, pubblicazione da main/docs. | [CI 50015476874](https://github.com/greek19/D-DSimulator/actions/runs/50015476874) e [Pages 50015473981](https://github.com/greek19/D-DSimulator/actions/runs/50015473981) riusciti. 128 test superati al rilascio delle magie di gruppo. Pagina, JavaScript, CSS e attribuzione SRD verificati byte per byte su Pages. |
 | R11–R12, R18 · 3 | Partita indipendente dall’avventura. Grafo estendibile con passaggi alternativi, paesaggi SVG per ambiente, zoom, griglia locale 9×7, nebbia persistente e pedine. Il gruppo condivide la macrozona. | game.ts, atlas.ts, Relief.tsx e Map.tsx. game.test.ts e continuity.test.ts per collegamenti, percorsi e coordinate. L’host vede la mappa, il telefono solo la sua zona e posizione. |
 | R13, R21 · 3 | Dadi animati d4–d20, movimento ridotto, preferenza individuale, modificatori e log. Valori fisici verificati anche per prove doppie, attacchi, danni e magie. | Die.tsx, dice.ts, poly.ts, rules.ts e combat.ts. Test del motore e prova browser. Iniziativa automatica o dalle schede. Tiri degli avversari e recupero al riposo automatici. |
 | R14 · 3 | AI opzionale su server, personaggi non giocanti, azioni libere, note cifrate, memoria cumulativa, conseguenze strutturate e approvazione manuale oppure automatica. Dipende da dd-campaign, dm.ts, DMPanel.tsx, effects.ts e party.ts. | Generazione e narrazione Groq reali verificate sul server con dati sintetici. Test automaticCampaign, dm, party e continuity per validazione, memoria, esito e scarto delle risposte obsolete. Test browser separato con risposte simulate. Il tablet deve restare aperto per l’automazione. |
@@ -23,7 +23,7 @@ Versione applicativa verificata [cd5872b](https://github.com/greek19/D-DSimulato
 
 ### Perimetro della verifica
 
-La cronologia conserva anche le caselle aperte e i passi successivi dei prototipi. Per riprendere il lavoro usare la tabella qui sopra. Il profilo 5e applica le regole del sottoinsieme documentato, con dodici classi singole, tre incantesimi con slot e cinque trucchetti. Le altre opzioni del regolamento richiedono l’arbitraggio del master. I limiti di conservazione e di utilizzo dei servizi gratuiti sono scelte tecniche modificabili.
+La cronologia conserva anche le caselle aperte e i passi successivi dei prototipi. Per riprendere il lavoro usare la tabella qui sopra. Il profilo 5e applica le regole del sottoinsieme documentato, con dodici classi singole, nove incantesimi con slot e cinque trucchetti. Le altre opzioni del regolamento richiedono l’arbitraggio del master. I limiti di conservazione e di utilizzo dei servizi gratuiti sono scelte tecniche modificabili.
 
 R2 resta limitato alle fonti disponibili. L’audio integrale iniziale non è stato recuperato. Nuove decisioni ricavate da quella fonte andranno confrontate con le conferme successive prima di modificare il gioco.
 
@@ -360,3 +360,11 @@ Il limite delle rettifiche a incontro chiuso è superato. In src/Encounter.tsx, 
 Estensione del sottoinsieme SRD in src/groupMagic.ts, MagicPanel.tsx, PlayerGame.tsx, party.ts e combat.ts. Sei magie aggiuntive, salvezze individuali sul danno comune, slot superiori e ripartizione delle cure del Chierico con costo condiviso. Scelta tecnica per gli incontri rapidi, il giocatore seleziona i nemici nell’area e il master verifica geometria ed effetti aggiuntivi. Guida nel README. Il dominio della Vita va concordato al tavolo.
 
 128 test superati, compresi sei in encounters.test.ts sulle nuove azioni. In tests/table.cjs Chromium e WebKit hanno verificato Mani brucianti con tre d6 fisici contro due nemici e uno slot residuo dopo ricarica. Build e Deno riusciti. Aggiornati supabase/stage.mjs e smoke.mjs per verificare nel rilascio Tempesta di ghiaccio con bersagli multipli e rifiuto dei duplicati. Prossimo controllo su server e Pages.
+
+### R16, R19–R21 · Magie di gruppo
+
+18609a0 su main e Pages, dd-table v19. groupMagic.ts, MagicPanel.tsx, combat.ts e party.ts gestiscono sei incantesimi aggiuntivi e Preservare la vita. Il tavolo decide area e bersagli. CI 50015476874 e Pages 50015473981 riusciti. Chromium e WebKit hanno verificato su Pages il tiro fisico, due bersagli e un solo slot consumato dopo la ricarica.
+
+### R16, R17 · Tempo di gioco
+
+game.ts, party.ts, Controls.tsx e PlayerGame.tsx condividono il tempo della storia e distanziano i benefici dei riposi lunghi. encounters.test.ts verifica il confine al minuto, la ripresa, i permessi e la modalità semplificata. 131 test locali e build riusciti. tests/table.cjs superato in Chromium e WebKit. Da verificare il rilascio e lo scambio online in smoke.mjs.

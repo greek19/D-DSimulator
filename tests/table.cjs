@@ -339,6 +339,26 @@ async function run() {
       .getByText(/64\/73/)
       .waitFor();
     await button(p, "Termina incontro");
+    if (!remote) {
+      const rest = p.getByRole("button", { name: "Riposo lungo", exact: true });
+      if (!(await rest.isVisible()))
+        await p.getByText("Combattimento e riposo", { exact: true }).click();
+      await rest.click();
+      await p.getByText(/Prossimo riposo lungo da Giorno 2/).waitFor();
+      assert.equal(await rest.isDisabled(), true);
+      await p
+        .locator("summary")
+        .filter({ hasText: "Tempo di gioco · Giorno 1 · 16:00" })
+        .click();
+      await p.getByLabel("Ore di gioco").fill("16");
+      await p.getByLabel("Evento trascorso").fill("Viaggio");
+      await button(p, "Avanza nel tempo");
+      await p
+        .getByText("Tempo di gioco · Giorno 2 · 08:00", { exact: true })
+        .waitFor();
+      assert.equal(await rest.isDisabled(), false);
+      console.log("PASS game clock and rest interval");
+    }
     await button(p, "Metti in pausa");
     await button(p, "Nuova partita");
     await p.getByRole("button", { name: /Il faro delle nebbie/ }).click();

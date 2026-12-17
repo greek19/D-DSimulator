@@ -362,6 +362,22 @@ assert.ok(
     .every((f) => [30, 50].includes(f.hp)),
 );
 await applyHost({ type: "endCombat" });
+const rested = await applyHost({ type: "rest", kind: "long" });
+assert.ok(rested.session.worldMinutes >= 480);
+await call(
+  "sendHost",
+  { ...h, revision: rev, command: { type: "rest", kind: "long" } },
+  400,
+);
+const clock = await applyHost({
+  type: "elapse",
+  minutes: 960,
+  reason: "Viaggio",
+});
+assert.equal(
+  (await call("playerGame", p)).worldMinutes,
+  clock.session.worldMinutes,
+);
 await applyHost({ type: "end" });
 assert.equal((await call("playerGame", q)).ended, true);
 console.log(
