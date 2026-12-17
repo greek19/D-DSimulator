@@ -1,3 +1,4 @@
+import { savingFocus } from "./focus.ts";
 import { DeviceCheck, TestPhone } from "./DeviceCheck";
 import { timing, minutesLeft } from "./timing.ts";
 import { useState, useEffect, useRef } from "react";
@@ -424,6 +425,7 @@ function App() {
     const c = table.combat;
     if (
       !dmAutomatic ||
+      savingFocus(c) ||
       adjusting ||
       !c ||
       c.status !== "active" ||
@@ -736,6 +738,7 @@ function App() {
         {panel === "sheet" && table.party && s ? (
           (() => {
             const seat =
+              savingFocus(table.combat)?.seat ??
               table.combat?.fighters[table.combat.index].seat ??
               s.turn % settings.players.length;
             return (

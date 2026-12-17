@@ -4,14 +4,14 @@
 
 [Apri il tavolo](https://greek19.github.io/D-DSimulator/) · [Uso e prove](README.md) · [Gestione del servizio](supabase/README.md)
 
-Versione applicativa verificata [04158f4](https://github.com/greek19/D-DSimulator/commit/04158f48c2c53d0f6d18f6fd3774416b77bf40ae) su main/docs. Questa tabella sostituisce le indicazioni di stato dei prototipi riportate più avanti. Gli accordi, le proposte e le motivazioni precedenti restano nel registro storico. Fonti dei requisiti R1–R13 nelle rispettive sezioni del registro e R14–R25 nella roadmap consolidata. Indicazioni aggiuntive del 16 dicembre da parte dell’utente per sviluppo autonomo, costo aggiuntivo zero e salvataggi frequenti su GitHub.
+Versione applicativa verificata [8db5185](https://github.com/greek19/D-DSimulator/commit/8db518524eefcba8e7f960d12c688af3edb21482) su main/docs. Questa tabella sostituisce le indicazioni di stato dei prototipi riportate più avanti. Gli accordi, le proposte e le motivazioni precedenti restano nel registro storico. Fonti dei requisiti R1–R13 nelle rispettive sezioni del registro e R14–R25 nella roadmap consolidata. Indicazioni aggiuntive del 16 dicembre da parte dell’utente per sviluppo autonomo, costo aggiuntivo zero e salvataggi frequenti su GitHub.
 
 | Requisiti e fase | Risultato, dipendenze e criterio | Evidenza e stato |
 |---|---|---|
 | R1–R3 · 0–1 | Conservare accordi e avanzamento nel repository. La cronologia chiarisce tablet, pannelli, telefoni e ordine del gioco. | Commit iniziali da 4d71ccd, consolidamento 9d65c5d, salvataggi d9d8a00, 1d88f69, 384a631, 6e6e01e e 633e2b8. R2 parziale per mancanza della registrazione integrale della prima sessione. Nessuna trascrizione privata pubblicata. |
 | R4–R5 · 2 | La cripta dimostrativa del commit 4385e2c è stata superata da R11. Restano scelte libere, guida e dadi fisici o digitali. | R4 storico, R5 verificato da dice.test.ts, party.test.ts, continuity.test.ts e tests/table.cjs. |
 | R6, R8–R9, R15 · 3 | Dal tablet al riepilogo, con lobby, inviti individuali, personaggi, azioni, mappa e diario. Dipende da Setup.tsx, Lobby.tsx, main.tsx, Controls.tsx, PlayerGame.tsx e servizio dd-table. | tests/table.cjs locale e online, due QR decodificati da immagini, tre profili isolati. Restano i dispositivi fisici. |
-| R7, R10, R24 · 4 | React e TypeScript in src/, build Vite versionata in docs/, pubblicazione da main/docs. | [CI 50019124830](https://github.com/greek19/D-DSimulator/actions/runs/50019124830) e [Pages 50019121718](https://github.com/greek19/D-DSimulator/actions/runs/50019121718) riusciti. 136 test superati al rilascio dello zaino. Pagina, JavaScript, CSS e attribuzione SRD verificati byte per byte su Pages. |
+| R7, R10, R24 · 4 | React e TypeScript in src/, build Vite versionata in docs/, pubblicazione da main/docs. | [CI 50019951468](https://github.com/greek19/D-DSimulator/actions/runs/50019951468) e [Pages 50019948966](https://github.com/greek19/D-DSimulator/actions/runs/50019948966) riusciti. 141 test superati al rilascio tattico. Pagina, JavaScript, CSS e attribuzione SRD verificati byte per byte su Pages. |
 | R11–R12, R18 · 3 | Partita indipendente dall’avventura. Grafo estendibile con passaggi alternativi, paesaggi SVG per ambiente, zoom, griglia locale 9×7, nebbia persistente e pedine. Il gruppo condivide la macrozona. | game.ts, atlas.ts, Relief.tsx e Map.tsx. game.test.ts e continuity.test.ts per collegamenti, percorsi e coordinate. L’host vede la mappa, il telefono solo la sua zona e posizione. |
 | R13, R21 · 3 | Dadi animati d4–d20, movimento ridotto, preferenza individuale, modificatori e log. Valori fisici verificati anche per prove doppie, attacchi, danni e magie. | Die.tsx, dice.ts, poly.ts, rules.ts e combat.ts. Test del motore e prova browser. Iniziativa automatica o dalle schede. Tiri degli avversari e recupero al riposo automatici. |
 | R14 · 3 | AI opzionale su server, personaggi non giocanti, azioni libere, note cifrate, memoria cumulativa, conseguenze strutturate e approvazione manuale oppure automatica. Dipende da dd-campaign, dm.ts, DMPanel.tsx, effects.ts e party.ts. | Generazione e narrazione Groq reali verificate sul server con dati sintetici. Test automaticCampaign, dm, party e continuity per validazione, memoria, esito e scarto delle risposte obsolete. Test browser separato con risposte simulate. Il tablet deve restare aperto per l’automazione. |
@@ -23,7 +23,7 @@ Versione applicativa verificata [04158f4](https://github.com/greek19/D-DSimulato
 
 ### Perimetro della verifica
 
-La cronologia conserva anche le caselle aperte e i passi successivi dei prototipi. Per riprendere il lavoro usare la tabella qui sopra. Il profilo 5e applica le regole del sottoinsieme documentato, con dodici classi singole, nove incantesimi con slot e cinque trucchetti. Le altre opzioni del regolamento richiedono l’arbitraggio del master. I limiti di conservazione e di utilizzo dei servizi gratuiti sono scelte tecniche modificabili.
+La cronologia conserva anche le caselle aperte e i passi successivi dei prototipi. Per riprendere il lavoro usare la tabella qui sopra. Il profilo 5e applica le regole del sottoinsieme documentato, con dodici classi singole, dieci incantesimi con slot e cinque trucchetti. Le altre opzioni del regolamento richiedono l’arbitraggio del master. I limiti di conservazione e di utilizzo dei servizi gratuiti sono scelte tecniche modificabili.
 
 R2 resta limitato alle fonti disponibili. L’audio integrale iniziale non è stato recuperato. Nuove decisioni ricavate da quella fonte andranno confrontate con le conferme successive prima di modificare il gioco.
 
@@ -33,12 +33,11 @@ Stima tecnica in ore effettive per estendere il profilo SRD 5.1. Le voci sotto s
 
 | Prossimi interventi | Criterio di verifica | Ore |
 |---|---|---:|
-| Movimento tattico | Posizioni degli avversari, movimento per turno, gittata e copertura verificati anche dal server | 8–12 |
 | Capacità e magie | Ulteriori capacità delle classi singole, concentrazione e durata degli effetti con salvataggi e interruzioni | 8–14 |
 | Multiclasse opzionale | Controlli sui prerequisiti, livelli separati, slot condivisi e conservazione delle vecchie schede | 8–14 |
 | Integrazione e rilascio | Regressioni su salvataggi, convalida dei comandi, prova multiplayer e confronto con Pages | 4–6 |
 
-Zaino e munizioni verificati con 04158f4. Stima residua 20–32 ore per le classi singole, 28–46 ore includendo il multiclasse. Aggiungere 1–2 ore per il collaudo fisico sotto descritto, salvo difetti specifici dei dispositivi. Le attese di disponibilità dei dispositivi e delle quote gratuite non sono conteggiate. La fonte mancante di R2 resta indipendente da questi sviluppi.
+Zaino e munizioni verificati con 04158f4 e griglia tattica con 8db5185. Stima residua 12–20 ore per le classi singole, 20–34 ore includendo il multiclasse. Aggiungere 1–2 ore per il collaudo fisico sotto descritto, salvo difetti specifici dei dispositivi. Le attese di disponibilità dei dispositivi e delle quote gratuite non sono conteggiate. La fonte mancante di R2 resta indipendente da questi sviluppi.
 
 ### Verifica che richiede dispositivi fisici
 
@@ -405,3 +404,11 @@ gear.ts, lobby.ts, party.ts, Loadout.tsx e PlayerGame.tsx aggiungono quantità, 
 ### R16, R18–R21 · Griglia tattica per le armi
 
 arena.ts, combat.ts, party.ts, Encounter.tsx, PlayerGame.tsx e style.css gestiscono una griglia opzionale separata dalla mappa di esplorazione. Velocità base per specie, ostacoli, mischia, mezza copertura e svantaggio degli archi, avvicinamento dei nemici. Area e gittata delle magie e reazioni restano al master. 141 test e build riusciti, inclusi progression.test.ts e le prove locali in Chromium e WebKit. Seguono verifica delle coordinate sul server con smoke.mjs e controllo Pages.
+
+### R16, R18–R21 · Verifica della griglia
+
+8db5185 su main, dd-table v22. CI 50019951468 riuscita con rifiuto di movimento su barriera e controllo della posizione da parte del master. Pages 50019948966 riuscito. Build pubblicata identica e attacco in mischia sbloccato dopo il movimento in Chromium e WebKit.
+
+### R16, R19–R21 · Concentrazione in combattimento
+
+focus.ts, arena.ts, combat.ts, party.ts, ClassPanel.tsx, main.tsx, Controls.tsx, Encounter.tsx e PlayerGame.tsx gestiscono Sfocatura, durata, interruzione e tiri su Costituzione anche fuori turno. Effetti personalizzati e persistenza fuori incontro al master. Vite separa React per riusare la cache. 146 test locali inclusi progression.test.ts ed encounters.test.ts, build, prove del telefono ricaricato e prova semplificata in Chromium e WebKit superati. Seguono verifica delle API in smoke.mjs e controllo Pages.

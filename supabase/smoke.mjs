@@ -396,6 +396,21 @@ assert.equal(
   (await call("playerGame", p)).worldMinutes,
   clock.session.worldMinutes,
 );
+await applyHost(encounter);
+await applyPlayer(p, { type: "initiative" });
+const initiative = await applyPlayer(q, { type: "initiative", physical: 20 });
+if (initiative.combat.fighters[initiative.combat.index].seat === 0)
+  await applyPlayer(p, { type: "pass" });
+await applyPlayer(q, { type: "useSlot", name: "Vento", rounds: 10, rank: 1 });
+const impact = await applyHost({ ...change, targets: ["p1"], amount: 1 });
+assert.equal(impact.combat.fighters.find((f) => f.seat === 1).focus.dc, 10);
+const saved = await applyPlayer(q, { type: "focusSave", physical: 20 });
+assert.equal(
+  saved.combat.fighters.find((f) => f.seat === 1).focus.name,
+  "Vento",
+);
+await applyPlayer(q, { type: "focusStop" });
+await applyHost({ type: "endCombat" });
 await applyHost({ type: "end" });
 assert.equal((await call("playerGame", q)).ended, true);
 console.log(

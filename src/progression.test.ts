@@ -820,3 +820,90 @@ test("tactics are opt-in, await initiative, and use short species speed", () => 
   assert.equal(n.combat!.fighters[0].speed, 5);
   assert.throws(() => play(play(n, go(33)), go(32)));
 });
+
+const blur = {
+  type: "useSlot" as const,
+  blur: true,
+  rank: 2,
+  name: "Sfocatura",
+};
+const castFocus = {
+  type: "useSlot" as const,
+  rank: 1,
+  name: "Luce",
+  rounds: 10,
+};
+const damageCaster = (p: PartyState, amount = 1) =>
+  host(p, {
+    type: "adjust",
+    kind: "damage",
+    targets: ["p0"],
+    amount,
+    reason: "Prova",
+  });
+const focusOf = (p: PartyState) =>
+  p.combat?.fighters.find((f) => f.seat === 0)?.focus;
+test("blur consumes a slot, forces disadvantage, and expires at caster turn", () => {
+  const p = play(fight(award(game("Mago"), 900)), blur);
+  assert.equal(focusOf(p)?.until, 11);
+  assert.equal(p.pools![0][1], 1);
+  const q = hostCommand(p, p.revision, { type: "enemyAttack" }, () => 0);
+  assert.deepEqual(q.combat?.last?.values, [1, 1]);
+  assert.throws(() => play(fight(award(game("Druido"), 900)), blur));
+  assert.throws(() => play(fight(game("Mago")), { ...blur, rank: 1 }));
+  const n = play(fight(game("Mago")), { ...castFocus, rounds: 1 });
+  assert.equal(
+    focusOf(hostCommand(n, n.revision, { type: "enemyAttack" }, () => 0)),
+    undefined,
+  );
+});
+test("physical concentration blocks enemy actions and survives checkpoint until resolved", () => {
+  const p = damageCaster(play(fight(game("Mago")), castFocus));
+  assert.equal(focusOf(p)?.dc, 10);
+  assert.throws(() => host(p, { type: "enemyAttack" }));
+  assert.throws(() => host(p, { type: "endCombat" }));
+  assert.throws(() => play(p, { type: "focusSave", physical: 21 }));
+  const q = host(JSON.parse(JSON.stringify(host(p, { type: "checkpoint" }))), {
+    type: "resume",
+  });
+  const n = play(q, { type: "focusSave", physical: 20 });
+  assert.equal(n.combat?.index, p.combat?.index);
+  assert.equal(focusOf(n)?.name, "Luce");
+  assert.equal(focusOf(n)?.dc, undefined);
+  assert.throws(() => play(n, { type: "focusSave", physical: 20 }));
+  assert.equal(focusOf(play(n, { type: "focusStop" })), undefined);
+  assert.equal(focusOf(play(p, { type: "focusSave", physical: 1 })), undefined);
+  assert.equal(focusOf(damageCaster(n, 99)), undefined);
+});
+test("concentration checks use damage, ignore HP corrections and reject spoofed digital rolls", () => {
+  const room = award(game("Stregone"), 225000);
+  room.sheets[0].dice = "digital";
+  const p = play(fight(room), blur);
+  const fixed = host(p, {
+    type: "adjust",
+    kind: "set",
+    targets: ["p0"],
+    amount: 50,
+    reason: "Rettifica",
+  });
+  assert.equal(focusOf(fixed)?.dc, undefined);
+  const q = damageCaster(fixed, 31);
+  assert.equal(focusOf(q)?.dc, 15);
+  assert.throws(() => play(q, { type: "focusSave", physical: 20 }));
+  assert.equal(
+    focusOf(playerCommand(q, 0, q.revision, { type: "focusSave" }, () => 0.99))
+      ?.blur,
+    true,
+  );
+});
+test("concentration duration and replacement are controlled by the engine", () => {
+  const p = game("Mago");
+  assert.throws(() => play(p, castFocus));
+  for (const rounds of [-1, 0, 1.1, 14401, NaN])
+    assert.throws(() => play(fight(p), { ...castFocus, rounds }));
+  const q = play(fight(p), castFocus);
+  const again = hostCommand(q, q.revision, { type: "enemyAttack" }, () => 0);
+  const n = play(again, { ...castFocus, name: "Vento", rounds: 4 });
+  assert.equal(focusOf(n)?.name, "Vento");
+  assert.equal(focusOf(n)?.until, 6);
+});

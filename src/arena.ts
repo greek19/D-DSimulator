@@ -110,7 +110,12 @@ export function aim(c: Combat, actor: Fighter, target: Fighter) {
     steps,
     cover,
     ac: target.ac + cover,
-    disadvantage: !!(actor.distracted || target.dodging || close),
+    disadvantage: !!(
+      actor.distracted ||
+      target.dodging ||
+      target.focus?.blur ||
+      close
+    ),
     allowed: steps <= (actor.bow ? 16 : 1),
   };
 }

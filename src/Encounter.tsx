@@ -1,3 +1,4 @@
+import { savingFocus } from "./focus.ts";
 import { square, obstacles, routes, remaining } from "./arena.ts";
 import { useState } from "react";
 import {
@@ -287,6 +288,12 @@ export function Initiative({
           </details>
         </section>
       )}
+      {savingFocus(c) && (
+        <p role="status">
+          Concentrazione in attesa · {savingFocus(c)?.name} deve tirare dalla
+          scheda o interrompere l’incantesimo.
+        </p>
+      )}
       <ol className="initiative">
         {c.fighters.map((f, i) => {
           const pending = f.seat !== null && c.waiting?.includes(f.seat);
@@ -306,6 +313,12 @@ export function Initiative({
               <div>
                 PF {f.hp}/{f.maxHp} · CA {f.ac}
                 {condition(f)}
+                {f.focus && (
+                  <small>
+                    {" "}
+                    · {f.focus.name} fino al turno del round {f.focus.until}
+                  </small>
+                )}
               </div>
               {f.initiativeRoll && (
                 <small className="initiative-roll">

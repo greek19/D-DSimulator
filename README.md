@@ -80,6 +80,14 @@ Apri **Combattimento e riposo → Tempo di gioco** sul tablet. Anche le vecchie 
 
 Un riposo breve aggiunge un’ora e uno lungo otto. Dopo il risveglio devono passare altre 16 ore di gioco prima di iniziare un nuovo riposo lungo. Per esempio, se ti svegli alle 16:00, puoi iniziare il prossimo riposo dalle 08:00 del giorno dopo. Il master valuta le interruzioni. La modalità semplificata resta invariata.
 
+### Concentrazione in combattimento
+
+Per Mago e Stregone dal livello 3, **Sfocatura** spende lo slot disponibile più basso dal 2° e impone svantaggio agli attacchi contro il personaggio per 10 round. Il simulatore presume che i nemici usino la vista. Per un incantesimo arbitrato dal master apri **Altri incantesimi** e indica i round di concentrazione. Lascia il campo vuoto se la magia non richiede concentrazione. Un minuto equivale a 10 round.
+
+Dopo un danno il gioco attende il tiro salvezza su Costituzione della scheda indicata, anche fuori turno. La CD è il maggiore tra 10 e metà del danno arrotondata per difetto, compresi i danni assorbiti dai PF temporanei. In locale apri **Scheda di turno**. Puoi anche interrompere la concentrazione senza tirare. Se più personaggi devono effettuare il tiro, segui l’ordine indicato. Per una semplice rettifica usa **Imposta PF**.
+
+La concentrazione termina se fallisci il tiro, raggiungi zero PF, inizi un altro effetto a concentrazione, raggiungi il turno di scadenza o chiudi l’incontro. Il master tiene conto di eventuali effetti che proseguono fuori combattimento.
+
 ### Magie di gruppo
 
 In combattimento apri **Magie di gruppo** sulla scheda personale. Scegli incantesimo, slot e bersagli, poi lancia. Il Mago e lo Stregone possono usare Mani brucianti, Palla di fuoco, Fulmine e Tempesta di ghiaccio. Anche il Druido può usare Tempesta di ghiaccio. Il Chierico dispone di Colpo infuocato. Bardo, Druido e Chierico hanno Cura ferite di massa. La sezione compare quando ci sono slot compatibili.

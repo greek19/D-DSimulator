@@ -1,3 +1,4 @@
+import { updateFocus, type Focus } from "./focus.ts";
 import { aim, chase, deploy } from "./arena.ts";
 import { technique, smiteDice, type Follow } from "./features.ts";
 import { checkOpponent, preset, type Opponent } from "./encounters.ts";
@@ -5,6 +6,7 @@ import type { Sheet } from "./lobby.ts";
 import { roll } from "./dice.ts";
 import { mod, profile, throwDice, checkBonus } from "./rules.ts";
 export type Fighter = {
+  focus?: Focus;
   cell?: number;
   speed?: number;
   bow?: boolean;
@@ -277,6 +279,7 @@ export function advance(
   sides: number[],
   attack: boolean,
   recovered: boolean,
+  damageCheck = true,
 ) {
   const actor = c.fighters[c.index];
   const enemies = fighters.some((f) => f.seat === null && f.hp > 0);
@@ -317,6 +320,7 @@ export function advance(
   }
   return {
     fighters: fighters.map((f, i) => {
+      f = updateFocus(c, f, i, round, index, damageCheck);
       if (f.rage && round >= f.rage.until) f = { ...f, rage: undefined };
       if (f.dodging && (!f.hp || (i === index && !extra && !recovered)))
         f = { ...f, dodging: false };
@@ -443,7 +447,16 @@ export function adjustCombat(
   // save is due on that character's next turn.
   const wasActive = c.fighters[c.index].hp > 0;
   const keepTurn = !wasActive || fighters[c.index].hp > 0;
-  return advance(c, fighters, text, [], [], false, keepTurn);
+  return advance(
+    c,
+    fighters,
+    text,
+    [],
+    [],
+    false,
+    keepTurn,
+    change.kind === "damage",
+  );
 }
 export function attackingFighter(c: Combat) {
   const f = c.fighters[c.index];

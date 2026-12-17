@@ -554,6 +554,40 @@ async function run() {
       console.log(
         "PASS physical area spell, two opponents, one slot after reload",
       );
+      await button(master, "Termina incontro");
+      await click(master, "Combattimento e riposo");
+      await master.locator("select[name=enemies]").selectOption("1");
+      await button(master, "Avvia incontro");
+      await mage.getByText(/Round 1 · Turno di Nora/).waitFor();
+      await mage
+        .locator("summary")
+        .filter({ hasText: "Altri incantesimi" })
+        .click();
+      await mage.getByLabel("Nome incantesimo").fill("Luce guida");
+      await mage.getByLabel("Round di concentrazione").fill("10");
+      await button(mage, "Consuma slot e annota");
+      await master.getByText(/Round 1 · Turno di Predone/).waitFor();
+      await button(master, "Gestisci PF in battaglia");
+      await master.getByRole("checkbox", { name: /Nora · [0-9]/ }).check();
+      await master.getByLabel("Valore PF").fill("1");
+      await master.getByLabel("Motivo intervento").fill("Schegge");
+      await button(master, "Applica ai bersagli");
+      await master.getByText(/Concentrazione in attesa/).waitFor();
+      await mage.reload();
+      await mage.getByLabel("Concentrazione · d20").fill("20");
+      await button(mage, "Tira per mantenere la concentrazione");
+      await mage
+        .locator("output")
+        .filter({ hasText: "concentrazione mantenuta" })
+        .waitFor();
+      await button(mage, "Interrompi concentrazione");
+      await master
+        .getByText(/concentrazione interrotta/)
+        .first()
+        .waitFor();
+      console.log(
+        "PASS concentration on phone across reload outside active turn",
+      );
       await master.context().close();
       const rescue = await page(1024, 768);
       await rescue.addInitScript(() => {

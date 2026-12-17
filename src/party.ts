@@ -1,3 +1,4 @@
+import { savingFocus, beginFocus, endOrSave, canBlur } from "./focus.ts";
 import { march } from "./arena.ts";
 import { groupAction, type GroupCommand } from "./groupMagic.ts";
 import { roster, type Opponent } from "./encounters.ts";
@@ -172,7 +173,14 @@ export type PlayerCommand =
       ranks?: number[];
       detail?: string;
     }
-  | { type: "useSlot"; rank: number; name: string }
+  | {
+      type: "useSlot";
+      rank: number;
+      name: string;
+      rounds?: number;
+      blur?: boolean;
+    }
+  | { type: "focusSave" | "focusStop"; physical?: number }
   | { type: "cantrip"; target: string; physical?: number[] }
   | { type: "deathSave"; physical?: number[] }
   | { type: "stabilize"; target: string; physical?: number[] }
@@ -467,6 +475,11 @@ export function hostCommand(
   if (p.paused) throw Error("Sessione in pausa");
   if (a.type === "checkpoint")
     return update(p, { paused: true, session: apply(p.session, a) });
+  if (
+    savingFocus(p.combat) &&
+    ["enemyAttack", "adjust", "endCombat"].includes(a.type)
+  )
+    throw Error("Risolvi prima la concentrazione dalla scheda.");
   if (a.type === "award") {
     if (
       !five(p) ||
@@ -720,15 +733,34 @@ function usePower(
       !poolsBefore[seat][a.rank - 1]
     )
       throw Error("Slot esauriti");
+    const blur = a.blur === true;
+    if (blur && (!canBlur(sheet) || a.rank < 2 || a.rounds !== undefined))
+      throw Error("Sfocatura non disponibile");
+    const duration = blur ? 10 : a.rounds;
+    const spell = blur ? "Sfocatura" : checked(a.name, 80);
+    if (duration !== undefined && !c)
+      throw Error("La concentrazione richiede un incontro");
     const msg =
       sheet.characterName +
       " · " +
-      checked(a.name, 80) +
+      spell +
       " · slot " +
       a.rank +
-      "° · effetto al master";
+      "°" +
+      (duration !== undefined
+        ? " · concentrazione " + duration + " round"
+        : "") +
+      (blur
+        ? " · svantaggio agli attacchi contro di te"
+        : " · effetto al master");
     const next = c
-      ? resolveCombat(p, spendAction(c, msg))
+      ? resolveCombat(
+          p,
+          spendAction(
+            duration === undefined ? c : beginFocus(c, spell, duration, blur),
+            msg,
+          ),
+        )
       : update(p, { session: note(p.session, msg) });
     return {
       ...next,
@@ -879,6 +911,26 @@ export function playerCommand(
       ),
     );
   }
+  const required = savingFocus(p.combat);
+  if (
+    required &&
+    (!(a.type === "focusStop" || a.type === "focusSave") ||
+      required.seat !== seat)
+  )
+    throw Error("Attendi il tiro di concentrazione.");
+  if ((a.type === "focusStop" || a.type === "focusSave") && p.combat && five(p))
+    return resolveCombat(
+      p,
+      endOrSave(
+        p.combat,
+        seat,
+        sheet,
+        level(p),
+        a.type === "focusStop",
+        a.physical,
+        random,
+      ),
+    );
   if (a.type === "feature" || a.type === "useSlot")
     return usePower(p, seat, a, random);
   if (a.type === "improve") {

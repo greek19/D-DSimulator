@@ -18,6 +18,7 @@ for (const [name, deps] of Object.entries({
       ...deps,
       "atlas",
       "arena",
+      "focus",
       "game",
       "effects",
       "rules",

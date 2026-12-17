@@ -1,3 +1,4 @@
+import { canBlur, savingFocus } from "./focus.ts";
 import { feature } from "./features.ts";
 import type { PlayerCommand, PlayerView } from "./party.ts";
 import { levelOf } from "./progression.ts";
@@ -37,6 +38,80 @@ export function Features({
   );
   return (
     <>
+      {self?.focus && (
+        <article>
+          <b>Concentrazione · {self.focus.name}</b>
+          <p>
+            Fino al tuo turno nel round {self.focus.until}, al massimo fino alla
+            fine dello scontro. Un nuovo incantesimo a concentrazione lo
+            sostituisce.
+          </p>
+          {self.focus.dc && savingFocus(v.combat)?.seat === seat && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send({
+                  type: "focusSave",
+                  ...(s.dice === "physical"
+                    ? {
+                        physical: Number(
+                          new FormData(e.currentTarget).get("cos"),
+                        ),
+                      }
+                    : {}),
+                });
+              }}
+            >
+              <p>Salvezza su Costituzione · CD {self.focus.dc}</p>
+              {s.dice === "physical" && (
+                <label>
+                  Concentrazione · d20
+                  <input type="number" min={1} max={20} name="cos" required />
+                </label>
+              )}
+              <button className="gold" disabled={blocked}>
+                Tira per mantenere la concentrazione
+              </button>
+            </form>
+          )}
+          <button
+            disabled={
+              blocked ||
+              (!!savingFocus(v.combat) && savingFocus(v.combat)?.seat !== seat)
+            }
+            onClick={() => void send({ type: "focusStop" })}
+          >
+            Interrompi concentrazione
+          </button>
+        </article>
+      )}
+      {v.combat && canBlur(s) && st.ranks.length >= 2 && (
+        <details>
+          <summary>Sfocatura · concentrazione</summary>
+          <p>
+            Gli attacchi contro di te hanno svantaggio per 10 round. Consuma lo
+            slot disponibile più basso dal secondo livello.
+          </p>
+          <button
+            disabled={
+              blocked ||
+              !canAct ||
+              !!v.combat.extra ||
+              !ranks.slice(1).some(Boolean)
+            }
+            onClick={() =>
+              void send({
+                type: "useSlot",
+                name: "Sfocatura",
+                blur: true,
+                rank: ranks.findIndex((n, i) => i >= 1 && n > 0) + 1,
+              })
+            }
+          >
+            Lancia Sfocatura
+          </button>
+        </details>
+      )}
       {f && (
         <details>
           <summary>
@@ -196,6 +271,9 @@ export function Features({
               void send({
                 type: "useSlot",
                 name: String(data.get("spell")),
+                ...(data.get("rounds")
+                  ? { rounds: Number(data.get("rounds")) }
+                  : {}),
                 rank: Number(data.get("rank")),
               });
             }}
@@ -219,6 +297,18 @@ export function Features({
                   )}
                 </select>
               </label>
+              {v.combat && (
+                <label>
+                  Round di concentrazione
+                  <input
+                    type="number"
+                    name="rounds"
+                    min={1}
+                    max={14400}
+                    placeholder="Lascia vuoto se non richiesta"
+                  />
+                </label>
+              )}
               <button>Consuma slot e annota</button>
             </fieldset>
           </form>

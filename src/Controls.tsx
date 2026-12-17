@@ -1,3 +1,4 @@
+import { savingFocus } from "./focus.ts";
 import { worldTime, restWait } from "./game.ts";
 import { Adjust, EncounterSetup, EnemyTurn, Initiative } from "./Encounter";
 import { levelOf } from "./progression.ts";
@@ -242,7 +243,7 @@ export function Tools({
             {t.combat ? (
               <>
                 <Initiative combat={t.combat} />
-                {!t.combat.waiting && (
+                {!t.combat.waiting && !savingFocus(t.combat) && (
                   <Adjust
                     combat={t.combat}
                     revision={t.revision!}
@@ -251,7 +252,11 @@ export function Tools({
                     hold={hold}
                   />
                 )}
-                <EnemyTurn combat={t.combat} disabled={busy} act={act} />
+                <EnemyTurn
+                  combat={t.combat}
+                  disabled={busy || !!savingFocus(t.combat)}
+                  act={act}
+                />
                 {t.combat.fighters.some((f) => f.dying) && (
                   <p>
                     Completa le salvezze contro morte o soccorri gli alleati
@@ -259,7 +264,11 @@ export function Tools({
                   </p>
                 )}
                 <button
-                  disabled={busy || t.combat.fighters.some((f) => f.dying)}
+                  disabled={
+                    busy ||
+                    !!savingFocus(t.combat) ||
+                    t.combat.fighters.some((f) => f.dying)
+                  }
                   onClick={() => void act({ type: "endCombat" })}
                 >
                   Termina incontro

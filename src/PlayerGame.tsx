@@ -1,3 +1,4 @@
+import { savingFocus } from "./focus.ts";
 import { aim } from "./arena.ts";
 import { worldTime } from "./game.ts";
 import { MagicPanel } from "./MagicPanel";
@@ -94,7 +95,11 @@ export function PlayerGame({
     turn = actor ? actor.seat === access.seat : v.myTurn;
   const dead = !!v.dead?.[access.seat];
   const available = !dead && !v.paused && !v.ended && !connectionError && !busy;
-  const canAct = available && turn && (!combat || combat.status === "active");
+  const canAct =
+    available &&
+    !savingFocus(combat) &&
+    turn &&
+    (!combat || combat.status === "active");
   const enemies =
       combat?.fighters.filter((f) => f.seat === null && f.hp > 0) ?? [],
     enemy = enemies.find((f) => f.id === target) ?? enemies[0];
@@ -136,7 +141,10 @@ export function PlayerGame({
   async function send(command: PlayerCommand) {
     if (
       !available ||
-      (!canAct && !["equipment", "improve", "feature"].includes(command.type))
+      (!canAct &&
+        !["equipment", "improve", "feature", "focusSave", "focusStop"].includes(
+          command.type,
+        ))
     )
       return;
     setBusy(true);
@@ -166,6 +174,8 @@ export function PlayerGame({
         setResult(undefined);
       if (command.type === "intent") setIntent("");
       if (
+        command.type === "focusSave" ||
+        command.type === "focusStop" ||
         command.type === "initiative" ||
         command.type === "area" ||
         command.type === "preserve" ||

@@ -477,3 +477,31 @@ test("simplified games keep their rest policy", () => {
     undefined,
   );
 });
+
+test("group damage queues concentration saves in initiative order across devices", () => {
+  const room = make();
+  const p = host(room, { type: "startCombat", enemies: 1 });
+  const order = p.combat!.fighters.filter((f) => f.seat !== null);
+  for (const f of order) f.focus = { name: "Vento", until: 10 };
+  const q = host(p, {
+    type: "adjust",
+    kind: "damage",
+    targets: ["p0", "p1"],
+    amount: 1,
+    reason: "Grandine",
+  });
+  const save = (i: number) => ({
+    type: "focusSave" as const,
+    ...(i === 0 ? { physical: 20 } : {}),
+  });
+  const [first, second] = order.map((f) => f.seat!);
+  assert.throws(() => play(q, second, save(second)));
+  const r = play(q, first, save(first), 0.99);
+  assert.throws(() => host(r, { type: "endCombat" }));
+  const n = play(r, second, save(second), 0.99);
+  assert.equal(
+    n.combat!.fighters.filter((f) => f.focus && !f.focus.dc).length,
+    2,
+  );
+  assert.equal(n.combat?.index, p.combat?.index);
+});
