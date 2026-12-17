@@ -25,7 +25,7 @@ deno check ../dd-stage/dd-table/index.ts ../dd-stage/dd-campaign/index.ts
 
 Per ciascuna funzione distribuisci i file adiacenti della cartella corrispondente con entrypoint `index.ts` e verifica JWT attiva. Usa il progetto dedicato. Il CORS del sito è limitato a https://greek19.github.io. Non cambiare l’origine di produzione per le prove locali.
 
-Esegui `node supabase/smoke.mjs` con Node 24. Crea una stanza temporanea, verifica due identità, tiri, rotazione, ripresa e rifiuto delle chiamate AI prive di codice. Per verificare l’inferenza reale usa una campagna di prova con dati di fantasia e il codice privato del tavolo. Controlla che l’esito di una prova produca una conseguenza senza una seconda prova. Non pubblicare dati di gioco, codici o file di accesso.
+Esegui `node supabase/smoke.mjs` con Node 24. Il test usa due stanze temporanee. Nella prima verifica due identità, tiri, rotazione e ripresa. Nella seconda verifica il Talento affidabile del Ladro ai livelli 10 e 11 con dadi fisici e ripresa da checkpoint. Controlla anche il rifiuto delle chiamate AI prive di codice. Per verificare l’inferenza reale usa una campagna di prova con dati di fantasia e il codice privato del tavolo. Controlla che l’esito di una prova produca una conseguenza senza una seconda prova. Non pubblicare dati di gioco, codici o file di accesso.
 
 ## Connessioni lente
 

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { backendUrl, backendAnonKey } from "../src/backendConfig.ts";
 import { createAccess, defaultSheet } from "../src/lobby.ts";
 import { start } from "../src/game.ts";
+import { thresholds } from "../src/progression.ts";
 const endpoint = backendUrl + "/functions/v1/dd-table";
 async function call(op, body, expected = 200) {
   const r = await fetch(endpoint, {
@@ -416,6 +417,128 @@ assert.equal((await call("playerGame", q)).ended, true);
 console.log(
   "Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, XP, gear, resources, rest, opponents, initiative, dodge, host changes, area magic, end.",
 );
+
+async function prepareReliableTalent() {
+  const access = createAccess(2, "remote");
+  const host = { id: access.id, secret: access.secret };
+  const rogue = { id: access.id, seat: 0, token: access.invites[0] };
+  const companion = { id: access.id, seat: 1, token: access.invites[1] };
+  await call("create", { ...host, invites: access.invites, names });
+  await Promise.all([
+    call("save", {
+      ...rogue,
+      sheet: { ...s1, className: "Ladro", species: "Umano", dice: "physical" },
+    }),
+    call("save", { ...companion, sheet: { ...s2, className: "Warlock" } }),
+  ]);
+  const game = await call("startGame", { ...host, session });
+  const check = {
+    type: "check",
+    ability: 1,
+    skill: "Furtività",
+    reason: "Nascondersi",
+    narration: "Ombre",
+    mode: "svantaggio",
+    dc: 20,
+  };
+  const roll = { type: "roll", sides: 20, ability: 1, physical: 9, second: 18 };
+  const levelTen = await call("sendHost", {
+    ...host,
+    revision: game.revision,
+    command: { type: "award", amount: thresholds[10] - 1, reason: "Il ponte" },
+  });
+  const pending = await call("sendHost", {
+    ...host,
+    revision: levelTen.revision,
+    command: check,
+  });
+  const before = await call("sendPlayer", {
+    ...rogue,
+    revision: pending.revision,
+    command: roll,
+  });
+  assert.equal(before.lastRoll.value, 9);
+  assert.equal(before.lastRoll.success, false);
+  const resolved = await call("sendHost", {
+    ...host,
+    revision: before.revision,
+    command: {
+      type: "dmResolve",
+      narration: "La guardia si avvicina",
+      effect: null,
+      check: null,
+    },
+  });
+  const levelEleven = await call("sendHost", {
+    ...host,
+    revision: resolved.revision,
+    command: { type: "award", amount: 1, reason: "Il passo" },
+  });
+  const checkpoint = await call("sendHost", {
+    ...host,
+    revision: levelEleven.revision,
+    command: { type: "checkpoint" },
+  });
+  assert.equal(checkpoint.paused, true);
+  return { host, rogue, companion, checkpoint, check, roll };
+}
+
+async function verifyReliableTalent({
+  host, rogue, companion, checkpoint, check, roll,
+}) {
+  const restored = await call("hostGame", host);
+  assert.equal(restored.revision, checkpoint.revision);
+  assert.equal(restored.session.xp, thresholds[10]);
+  assert.equal(restored.session.chapter, checkpoint.session.chapter);
+  assert.equal(restored.paused, true);
+  const resumed = await call("sendHost", {
+    ...host,
+    revision: restored.revision,
+    command: { type: "resume" },
+  });
+  const other = await call("playerGame", companion);
+  assert.equal(other.revision, resumed.revision);
+  assert.equal(other.myTurn, true);
+  assert.equal(other.sheet.className, "Warlock");
+  const next = await call("sendHost", {
+    ...host,
+    revision: resumed.revision,
+    command: { type: "next" },
+  });
+  const player = await call("playerGame", rogue);
+  assert.equal(player.revision, next.revision);
+  assert.equal(player.myTurn, true);
+  assert.equal(player.sheet.className, "Ladro");
+  const pending = await call("sendHost", {
+    ...host,
+    revision: next.revision,
+    command: check,
+  });
+  const after = await call("sendPlayer", {
+    ...rogue,
+    revision: pending.revision,
+    command: roll,
+  });
+  assert.equal(after.lastRoll.rawValue, 9);
+  assert.deepEqual(after.lastRoll.values, [9, 18]);
+  assert.equal(after.lastRoll.value, 10);
+  assert.equal(after.lastRoll.total, 20);
+  assert.equal(after.lastRoll.success, true);
+  const saved = await call("hostGame", host);
+  assert.ok(
+    saved.session.log.some((entry) => entry.includes("Talento affidabile (9 → 10)")),
+  );
+  await call("sendHost", {
+    ...host,
+    revision: saved.revision,
+    command: { type: "end" },
+  });
+  console.log(
+    "Reliable Talent smoke passed: level 10/11, checkpoint, resume, physical roll and log.",
+  );
+}
+
+await verifyReliableTalent(await prepareReliableTalent());
 
 const aiEndpoint = backendUrl + "/functions/v1/dd-campaign";
 const aiHeaders = {
