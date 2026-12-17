@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'public/**'
       - 'supabase/smoke.mjs'
       - 'package.json'
       - 'package-lock.json'
@@ -36,6 +37,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      - name: Verify authored documentation survives the build
+        run: git diff --exit-code HEAD -- docs/skills docs/decisions
       - name: Keep Pages compatible with main/docs
         run: touch docs/.nojekyll
       - name: Commit verified build
