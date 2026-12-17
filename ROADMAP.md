@@ -11,7 +11,7 @@ Stati: TODO, IN_PROGRESS, BLOCKED, DONE. P0 indica un prerequisito immediato, P1
 | M0 / OPS-02 | P0 | DONE | OPS-01 | Ripresa da handoff e conservazione delle guide durante la build | Verifica automatica CI e SHA remoto, vedi handoff |
 | M1 / SRD-01 | P1 | DONE | R16, R19 | Sfocatura, durata, interruzione e salvezza fuori turno dopo riconnessione | c22fcd6, CI 50021041986 |
 | M1 / SRD-02 | P1 | DONE | SRD-01 | Talento affidabile del Ladro dal livello 11 in 5e. Fonte, costo, durata e limiti del master nel README | 5510b0f, 147 test e [CI 50070386885](https://github.com/greek19/D-DSimulator/actions/runs/50070386885). Caso nominale, limite, vecchia scheda e modalità semplificata verificati |
-| M2 / REL-01 | P1 | TODO | SRD-02 | Integrare e rilasciare il blocco classi singole R16/R19 senza perdere sessioni | Unit, build, comandi online, multiplayer e confronto con asset Pages |
+| M2 / REL-01 | P1 | IN_PROGRESS | SRD-02 | Integrare e rilasciare il blocco classi singole R16/R19 senza perdere sessioni | Unit, build, comandi online, multiplayer e confronto con asset Pages |
 | M3 / DEV-01 | P2 | BLOCKED | Safari iPad e due telefoni reali | Eseguire il protocollo fisico nel registro, inclusi voce, QR separati, cambio rete e ripresa | Modelli, versioni ed esiti anonimizzati registrati |
 | M4 / SRC-01 | P2 | BLOCKED | Fonte originale R2 | Confrontare accordi mancanti con conferme successive | Decisioni attribuite o conflitti espliciti, nessuna trascrizione privata |
 
