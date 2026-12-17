@@ -795,6 +795,35 @@ async function run() {
       assert.equal(await art.count(), 63);
       await button(fixture, "Nascondi zone");
       assert.equal(await art.count(), 9);
+      const readArt = () => art.first().evaluate((el) => ({
+        position: el.style.backgroundPosition,
+        size: el.style.backgroundSize,
+        rotation: el.style.transform,
+      }));
+      const initialArt = await readArt();
+      const occupied = fixture.locator(".tile.occupied");
+      const initialCoord = await occupied.getAttribute("aria-label");
+      assert.equal(initialArt.rotation, "rotate(0deg)");
+      for (const [rotation, x, y, size] of [
+        [90, 100 / 3, 62.5, "700% 900%"],
+        [180, 62.5, 200 / 3, "900% 700%"],
+        [270, 200 / 3, 37.5, "700% 900%"],
+      ]) {
+        await button(fixture, "Ruota illustrazione");
+        const rotated = await readArt();
+        assert.equal(rotated.rotation, `rotate(${rotation}deg)`);
+        assert.equal(rotated.size, size);
+        const [actualX, actualY] = rotated.position.split(" ").map(parseFloat);
+        assert.ok(Math.abs(actualX - x) < 0.001 && Math.abs(actualY - y) < 0.001);
+        assert.equal(await occupied.getAttribute("aria-label"), initialCoord);
+        assert.equal(await fixture.locator(".tile.unexplored .local-terrain").count(), 0);
+      }
+      await button(fixture, "Regione");
+      assert.equal(await fixture.getByRole("button", { name: "Ruota illustrazione" }).count(), 0);
+      await button(fixture, "Mappa locale");
+      assert.equal((await readArt()).rotation, "rotate(270deg)");
+      await button(fixture, "Ruota illustrazione");
+      assert.deepEqual(await readArt(), initialArt);
       await button(fixture, "Ingrandisci");
       await fixture.locator(".tile.occupied").waitFor();
       assert.equal(await fixture.locator(".tile.occupied").evaluate((cell) => {

@@ -1,11 +1,12 @@
 # Checkpoint · 17 dicembre 2026
 
-**Branch** main. **Ultima milestone software chiusa** M5 / MAP-02. **Collaudo fisico da riprendere** M3 / DEV-01 (BLOCKED).
+**Branch** main. **Ultimo intervento software chiuso** M5 / MAP-03. **Collaudo fisico da riprendere** M3 / DEV-01 (BLOCKED).
 
 ## Mappa master
 - Schermo intero esteso alla finestra, con zoom, navigazione e chat del Dungeon Master AI a scomparsa. La stessa chat conserva la bozza quando chiude. Escape chiude la chat se il focus è al suo interno, altrimenti torna alla vista normale.
-- La griglia locale ritaglia un'illustrazione continua per zona dalle otto scene WebP nei sorgenti. La scena si sceglie dal nome della zona e dal terreno esistente, con orientamento deterministico. Le caselle inesplorate restano coperte e le scene sono decorative. La pedina attiva viene centrata all'ingresso nella griglia e allo zoom.
+- La griglia locale ritaglia un'illustrazione continua per zona dalle otto scene WebP nei sorgenti. La scena si sceglie dal nome della zona e dal terreno esistente e parte dal suo orientamento originale. **Ruota illustrazione** la gira di 90° a ogni tocco, anche a schermo intero. La vista del master conserva l'angolo per zona finché la mappa è montata. Nebbia, coordinate e pedine rimangono ancorate alla griglia. La pedina attiva viene centrata all'ingresso nella griglia e allo zoom.
 - `npm test`: 147/147. `npm run build` superato. `tests/table.cjs` passato su Chromium e WebKit, percorso 5e e prova semplificata. Il caso con fixture verifica schermo intero a 360 px, bozza chat, zoom con centratura, interni, caricamento della foresta e nebbia. Costa ispezionata visivamente con e senza nebbia. Safari su iPad reale resta da provare.
+- MAP-03 verificato con `npm test`, `npm run build` e `tests/table.cjs` su Chromium e WebKit in 5e e semplificato. La fixture a 360 px verifica i quattro orientamenti, la continuità dei ritagli, la posizione della pedina, la copertura della nebbia e il mantenimento dell'angolo passando dalla regione alla vista locale.
 - M6 / AUTH-01 richiede configurazione Google OAuth e una decisione sulla protezione dell'hosting e sugli ospiti via QR. Il portale e gli inviti usano ancora l'accesso esistente.
 
 ## Rilascio backend M2 e verifiche

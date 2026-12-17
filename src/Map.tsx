@@ -4,7 +4,6 @@ import { generateMap, adjacent, type Session } from "./game.ts";
 import {
   cols,
   rows,
-  seed,
   position,
   near,
   revealed,
@@ -130,6 +129,7 @@ export function MapBoard({
     [local, level] = useState(false),
     [master, reveal] = useState(false);
   const [seat, select] = useState(s.turn % s.campaign.players.length);
+  const [rotations, setRotations] = useState<Record<number, number>>({});
   const focus = useRef<HTMLButtonElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const activeCell = useRef<HTMLButtonElement>(null);
@@ -154,9 +154,10 @@ export function MapBoard({
     : /palud|acquitrin|torbier|pantan/.test(here.name.toLowerCase())
       ? "marsh"
       : kind;
-  const sceneSeed = seed(here.name);
-  const flipX = (sceneSeed & 1) !== 0;
-  const flipY = (sceneSeed & 2) !== 0;
+  const rotation = rotations[s.current] ?? 0;
+  const quarterTurn = rotation === 90 || rotation === 270;
+  const artCols = quarterTurn ? rows : cols;
+  const artRows = quarterTurn ? cols : rows;
 
   useEffect(() => {
     const pane = viewport.current;
@@ -216,7 +217,21 @@ export function MapBoard({
             +
           </button>
         </div>
-        <div>{viewControls}</div>
+        <div>
+          {local && (
+            <button
+              onClick={() =>
+                setRotations((previous) => ({
+                  ...previous,
+                  [s.current]: ((previous[s.current] ?? 0) + 90) % 360,
+                }))
+              }
+            >
+              Ruota illustrazione
+            </button>
+          )}
+          {viewControls}
+        </div>
       </nav>
       {notice && <p role="alert">{notice}</p>}
       <div ref={viewport} className="viewport" aria-label="Mappa scorrevole">
@@ -238,8 +253,19 @@ export function MapBoard({
                   y = Math.floor(i / cols),
                   coord = String.fromCharCode(65 + x) + (y + 1),
                   open = seen.includes(i) || master || s.ended;
-                const artX = (flipX ? cols - 1 - x : x) * 100 / (cols - 1);
-                const artY = (flipY ? rows - 1 - y : y) * 100 / (rows - 1);
+                // Find the source tile by undoing the rotation of the scene.
+                let artX = x;
+                let artY = y;
+                if (rotation === 90) {
+                  artX = y;
+                  artY = cols - 1 - x;
+                } else if (rotation === 180) {
+                  artX = cols - 1 - x;
+                  artY = rows - 1 - y;
+                } else if (rotation === 270) {
+                  artX = rows - 1 - y;
+                  artY = x;
+                }
                 const chars = s.campaign.players
                   .map((n, j) => ({ n, j }))
                   .filter(({ j }) => position(s, j) === i);
@@ -259,9 +285,9 @@ export function MapBoard({
                         className="local-terrain"
                         style={{
                           backgroundImage: `url("${sceneArt[scene]}")`,
-                          backgroundSize: `${cols * 100}% ${rows * 100}%`,
-                          backgroundPosition: `${artX}% ${artY}%`,
-                          transform: `scale(${flipX ? -1 : 1}, ${flipY ? -1 : 1})`,
+                          backgroundSize: `${artCols * 100}% ${artRows * 100}%`,
+                          backgroundPosition: `${(artX * 100) / (artCols - 1)}% ${(artY * 100) / (artRows - 1)}%`,
+                          transform: `rotate(${rotation}deg)`,
                         }}
                       />
                     )}
