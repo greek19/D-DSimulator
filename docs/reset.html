@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ripristina D-DSimulator</title>
+    <style>
+      :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+      body { background: #102023; color: #fff3da; margin: 0; }
+      main { max-width: 32rem; margin: 10vh auto; padding: 1.5rem; }
+      h1 { font-family: Georgia, serif; }
+      p { line-height: 1.6; }
+      nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+      button { min-height: 44px; padding: 0.6rem 1rem; font: inherit; color: #102023; background: #f6c680; border: 0; border-radius: 0.4rem; cursor: pointer; }
+      a { color: #fff3da; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Ripristina D-DSimulator</h1>
+      <p>Elimina definitivamente le partite salvate, l’archivio e le lobby di D-DSimulator in questo browser. Chiudi le altre schede del simulatore prima di continuare.</p>
+      <nav>
+        <button id="reset" type="button">Cancella i dati locali</button>
+        <a href="./">Annulla</a>
+      </nav>
+      <p id="status" role="alert"></p>
+    </main>
+    <script>
+      document.getElementById("reset").addEventListener("click", () => {
+        const savedKeys = new Set(["table-v1", "table-v2", "dd-shelf", "dd-lobby-host-v1"]);
+        try {
+          for (const key of Object.keys(localStorage)) {
+            if (savedKeys.has(key) || /^dd-lobby-[a-f0-9]{12}$/.test(key)) {
+              localStorage.removeItem(key);
+            }
+          }
+        } catch {
+          document.getElementById("status").textContent =
+            "Ripristino non completato. Consenti il salvataggio dei dati per questo sito e riprova.";
+          return;
+        }
+        location.replace("./");
+      });
+    </script>
+  </body>
+</html>

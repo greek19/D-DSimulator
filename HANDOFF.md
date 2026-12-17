@@ -17,5 +17,6 @@
 - `node supabase/smoke.mjs` superato sulle API in produzione. Il caso del Ladro è ora parte dello smoke test in 5237106 e della [CI 50072525070](https://github.com/greek19/D-DSimulator/actions/runs/50072525070).
 
 ## Ripresa
+- Per tornare alla schermata iniziale sul dispositivo usato per il test, aprire [`reset.html`](https://greek19.github.io/D-DSimulator/reset.html) e scegliere **Cancella i dati locali**. La pagina elimina le partite, l’archivio e le lobby di questo browser. Per le stanze online, il 17 dicembre è stata eseguita una pulizia operativa autorizzata sul progetto D-DSimulator.
 - M3 / DEV-01 richiede Safari su iPad e due telefoni reali. Usare il protocollo nel [registro della roadmap](ROADMAP-HISTORY.md) e registrare modelli, versioni, voce, QR separati, cambio rete e ripresa. Per registrare il collaudo è sufficiente un modello di sviluppo con livello Medium.
 - M4 / SRC-01 richiede la fonte originale R2. La riconciliazione è indipendente dal collaudo dei dispositivi.

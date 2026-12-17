@@ -9,6 +9,7 @@ Stati: TODO, IN_PROGRESS, BLOCKED, DONE. P0 indica un prerequisito immediato, P1
 |---|---|---|---|---|---|
 | M0 / OPS-01 | P0 | DONE | HEAD main | Protocollo, architettura, ADR, guide selettive e roadmap tracciabile | Registro originario conservato integralmente, percorsi verificati |
 | M0 / OPS-02 | P0 | DONE | OPS-01 | Ripresa da handoff e conservazione delle guide durante la build | Verifica automatica CI e SHA remoto, vedi handoff |
+| M0 / OPS-03 | P2 | DONE | OPS-02 | Pulizia delle stanze di prova e ripristino locale selettivo su richiesta | Database verificato con zero stanze e posti. Ripristino, annullamento e conservazione dei dati estranei verificati su Chromium e WebKit |
 | M1 / SRD-01 | P1 | DONE | R16, R19 | Sfocatura, durata, interruzione e salvezza fuori turno dopo riconnessione | c22fcd6, CI 50021041986 |
 | M1 / SRD-02 | P1 | DONE | SRD-01 | Talento affidabile del Ladro dal livello 11 in 5e. Fonte, costo, durata e limiti del master nel README | 5510b0f, 147 test e [CI 50070386885](https://github.com/greek19/D-DSimulator/actions/runs/50070386885). Caso nominale, limite, vecchia scheda e modalità semplificata verificati |
 | M2 / REL-01 | P1 | DONE | SRD-02 | Integrare e rilasciare il blocco classi singole R16/R19 senza perdere sessioni | dd-table v25, ripresa da v24, 147 test, build e asset Pages identici, multiplayer online e [CI 50072525070](https://github.com/greek19/D-DSimulator/actions/runs/50072525070) |
