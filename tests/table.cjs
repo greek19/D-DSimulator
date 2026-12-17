@@ -228,6 +228,15 @@ async function run() {
     await p.getByText(/Round 1/).waitFor();
     await button(p, "Salva e chiudi incontro");
     await p.getByText("SESSIONE IN PAUSA").waitFor({ timeout: 50000 });
+    // Polling can display the committed pause while the retry is still in flight.
+    // Wait until the host command settles before inspecting both requests.
+    await p
+      .getByRole("button", {
+        name: "Riprendi la partita",
+        exact: true,
+        disabled: false,
+      })
+      .waitFor({ timeout: 50000 });
     if (dropAck) {
       assert.ok(lostId);
       assert.deepEqual(acknowledgements, [lostId, lostId]);
