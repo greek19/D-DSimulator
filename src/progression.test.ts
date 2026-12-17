@@ -524,3 +524,137 @@ test("monk unarmed damage follows martial arts, with the same physical dice in c
   }
   assert.throws(() => play(game("Guerriero"), equip));
 });
+
+const miss = { type: "attack" as const, target: "e0", physical: [1] };
+test("a monk can add one unarmed d4 but not another action or chain", () => {
+  const monk = fight(game("Monaco"));
+  const p = play(monk, { ...miss, follow: "martial" });
+  assert.equal(p.combat?.extra, 1);
+  assert.equal(p.combat?.follow, "martial");
+  assert.equal(p.sheets[0].abilityUses, undefined);
+  assert.throws(() => play(monk, { ...miss, follow: "flurry" }));
+  assert.throws(() => play(p, { ...miss, follow: "martial" }));
+  assert.throws(() => play(p, { type: "dodge" }));
+  assert.throws(() => play(p, { ...miss, physical: [20, 5, 5] }));
+  const q = play(p, { ...miss, physical: [20, 1, 1] });
+  assert.deepEqual(q.combat?.last?.sides, [20, 4, 4]);
+  assert.equal(q.combat?.follow, undefined);
+  assert.equal(q.combat?.fighters[q.combat!.index].id, "e0");
+});
+test("flurry costs one ki only with a continuing encounter, persists and refreshes on short rest", () => {
+  const monk = fight(award(game("Monaco"), 300));
+  const move = { ...miss, follow: "flurry" as const };
+  const victory = play(monk, { ...move, physical: [20, 6, 6] });
+  assert.equal(victory.combat?.status, "victory");
+  assert.equal(victory.sheets[0].abilityUses, undefined);
+  const p = play(monk, move);
+  assert.equal(p.combat?.extra, 2);
+  assert.equal(p.sheets[0].abilityUses, 1);
+  const resumed = host(
+    JSON.parse(JSON.stringify(host(p, { type: "checkpoint" }))),
+    { type: "resume" },
+  );
+  const n = play(resumed, miss);
+  assert.equal(n.combat?.extra, 1);
+  assert.equal(n.combat?.follow, "flurry");
+  assert.throws(() => play(n, move));
+  assert.equal(play(n, { type: "pass" }).combat?.extra, undefined);
+  const q = play(n, miss);
+  assert.equal(q.sheets[0].abilityUses, 1);
+  const end = host(q, { type: "endCombat" });
+  const rested = host(end, { type: "rest", kind: "short" });
+  assert.equal(rested.sheets[0].abilityUses, 0);
+  const exhausted = play(award(game("Monaco"), 300), {
+    type: "feature",
+    amount: 2,
+    detail: "Tecnica",
+  });
+  assert.throws(() => play(fight(exhausted), move));
+});
+test("fighter action surge grants a full extra attack action once per turn, separate from second wind", () => {
+  const move = { ...miss, follow: "surge" as const };
+  assert.throws(() => play(fight(game()), move));
+  assert.throws(() => play(fight(award(game("Barbaro"), 300)), move));
+  const fighter = fight(award(game(), 6500));
+  assert.throws(() => play(fighter, move));
+  const p = play(play(fighter, miss), move);
+  assert.equal(p.combat?.extra, 2);
+  assert.equal(p.sheets[0].surges, 1);
+  assert.equal(p.sheets[0].abilityUses, undefined);
+  const n = play(p, miss);
+  assert.throws(() => play(n, move));
+  const next = host(play(n, miss), { type: "enemyAttack" });
+  assert.throws(() => play(play(next, miss), move));
+  const close = host(next, { type: "endCombat" });
+  const rested = host(close, { type: "rest", kind: "short" });
+  assert.equal(rested.sheets[0].surges, 0);
+  assert.equal(play(play(fight(rested), miss), move).combat?.extra, 2);
+});
+test("level 17 fighter has two surges per rest but cannot chain on the same turn", () => {
+  const move = { ...miss, follow: "surge" as const };
+  const spend = (p: PartyState) => play(play(play(p, miss), miss), move);
+  const p = spend(fight(award(game(), 225000)));
+  assert.equal(p.combat?.extra, 3);
+  assert.throws(() => spend(p));
+  const q = spend(host(play(p, { type: "pass" }), { type: "enemyAttack" }));
+  assert.equal(q.sheets[0].surges, 2);
+  assert.throws(() =>
+    spend(host(play(q, { type: "pass" }), { type: "enemyAttack" })),
+  );
+});
+test("divine smite doubles all dice on a critical and only spends a slot on a hit", () => {
+  const p = fight(award(game("Paladino"), 300));
+  const move = { ...miss, smite: 1 };
+  const q = play(p, move);
+  assert.equal(q.slots?.[0], p.slots?.[0]);
+  assert.throws(() => play(p, { ...move, physical: [20, 1, 1, 1, 1] }));
+  const hit = play(p, { ...move, physical: [20, 1, 1, 1, 1, 1, 1] });
+  assert.equal(hit.slots![0], p.slots![0] - 1);
+  assert.deepEqual(hit.combat?.last?.sides, [20, 6, 6, 8, 8, 8, 8]);
+  assert.match(hit.session.log[0], /Punizione divina/);
+  const strong = play(fight(award(game("Paladino"), 225000)), {
+    ...move,
+    smite: 5,
+    physical: [18, 1, 1, 1, 1, 1, 1],
+  });
+  assert.deepEqual(strong.combat?.last?.sides, [20, 6, 8, 8, 8, 8, 8]);
+});
+test("ranged, invalid, exhausted or wrong-class smites cannot spend slots", () => {
+  const pal = award(game("Paladino"), 300);
+  const move = { ...miss, smite: 1 };
+  const ranged = play(pal, {
+    type: "equipment",
+    inventory: "",
+    dice: "physical",
+    gear: { weapon: "shortbow", armor: "none", shield: false },
+  });
+  for (const p of [
+    game("Paladino"),
+    game("Mago"),
+    ranged,
+    game("Paladino", false),
+  ])
+    assert.throws(() => play(fight(p), move));
+  for (const smite of [0, -1, 1.3, 2, Infinity])
+    assert.throws(() => play(fight(pal), { ...move, smite }));
+  const spend = { type: "useSlot" as const, rank: 1, name: "Benedizione" };
+  assert.throws(() => play(fight(play(play(pal, spend), spend)), move));
+});
+test("dodge forces the lower enemy attack through the round, passing does not", () => {
+  const p = fight(game());
+  const dodge = play(p, { type: "dodge" });
+  assert.throws(() => play(dodge, { type: "dodge" }));
+  const rolls = [0.99, 0];
+  const q = hostCommand(
+    dodge,
+    dodge.revision,
+    { type: "enemyAttack" },
+    () => rolls.shift()!,
+  );
+  assert.equal(q.health![0], p.health![0]);
+  assert.deepEqual(q.combat!.last!.values, [20, 1]);
+  assert.equal(q.combat!.fighters[0].dodging, false);
+  const n = host(play(q, { type: "pass" }), { type: "enemyAttack" });
+  assert.equal(n.combat?.last?.sides.filter((d) => d === 20).length, 1);
+  assert.throws(() => play(game(), { type: "pass" }));
+});

@@ -1,3 +1,4 @@
+import { preset } from "../src/encounters.ts";
 import assert from "node:assert/strict";
 import { backendUrl, backendAnonKey } from "../src/backendConfig.ts";
 import { createAccess, defaultSheet } from "../src/lobby.ts";
@@ -250,10 +251,69 @@ await call("sendHost", {
 });
 assert.equal((await call("playerGame", q)).sheet.abilityUses, 0);
 assert.deepEqual((await call("playerGame", p)).ranks, [0, 0, 2]);
-await call("sendHost", { ...h, revision: 18, command: { type: "end" } });
+const encounter = {
+  type: "startCombat",
+  enemies: 1,
+  collect: true,
+  opponents: [
+    { ...preset("Sentinella", 5, true), name: "La guardiana", hp: 73, dex: -5 },
+  ],
+};
+await call(
+  "sendHost",
+  { ...h, revision: 18, command: { ...encounter, enemies: 2 } },
+  400,
+);
+const waiting = await call("sendHost", {
+  ...h,
+  revision: 18,
+  command: encounter,
+});
+assert.deepEqual(waiting.combat.waiting, [0, 1]);
+await call(
+  "sendPlayer",
+  { ...q, revision: 19, command: { type: "initiative", physical: 20 } },
+  400,
+);
+await call("sendPlayer", {
+  ...p,
+  revision: 19,
+  command: { type: "initiative" },
+});
+const order = await call("sendPlayer", {
+  ...q,
+  revision: 20,
+  command: { type: "initiative", physical: 20 },
+});
+assert.ok(!order.combat.waiting);
+assert.equal(order.combat.fighters.find((f) => f.id === "e0").hp, 73);
+assert.equal(
+  order.combat.fighters.find((f) => f.seat === 1).initiativeRoll,
+  20,
+);
+const who = order.combat.fighters[order.combat.index].seat;
+assert.notEqual(who, null);
+const active = who === 0 ? p : q;
+await call(
+  "sendPlayer",
+  {
+    ...active,
+    revision: 21,
+    command: { type: "attack", target: "e0", follow: "flurry" },
+  },
+  400,
+);
+const dodge = await call("sendPlayer", {
+  ...active,
+  revision: 21,
+  command: { type: "dodge" },
+});
+assert.equal(dodge.combat.fighters.find((f) => f.seat === who).dodging, true);
+await call("sendHost", { ...h, revision: 22, command: { type: "endCombat" } });
+await call("sendHost", { ...h, revision: 23, command: { type: "end" } });
 assert.equal((await call("playerGame", q)).ended, true);
 console.log(
-  "Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, XP, gear, resources, rest, end.",
+  "Remote smoke passed: create, isolation, concurrent saves, start, dice, revision, turn, pause, resume, XP, gear, resources, rest, opponents, initiative, dodge, end.",
 );
 
 const aiEndpoint = backendUrl + "/functions/v1/dd-campaign";

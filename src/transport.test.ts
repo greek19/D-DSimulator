@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RemoteLobby } from "./lobbyTransport.ts";
+import { RemoteLobby, watchRoom } from "./lobbyTransport.ts";
 import { createAccess } from "./lobby.ts";
 
 const room = new RemoteLobby("https://test.invalid", "fixture");
@@ -75,6 +75,78 @@ test("a hidden document never retransmits during a reload", async (t) => {
     await assert.rejects(room.hostGame(h), /Unavailable/);
     assert.equal(requests, 2);
   } finally {
+    delete browser.document;
+  }
+});
+
+test("watchRoom synchronizes local tabs immediately and only reads visible rooms", async () => {
+  const doc = Object.assign(new EventTarget(), { hidden: true });
+  const win = new EventTarget();
+  const browser = globalThis as {
+    window?: EventTarget;
+    document?: EventTarget;
+  };
+  browser.window = win;
+  browser.document = doc;
+  let reads = 0;
+  const stop = watchRoom({ id: "live", mode: "local" }, async () => {
+    reads++;
+    return 60_000;
+  });
+  const event = (key: string) =>
+    win.dispatchEvent(Object.assign(new Event("storage"), { key }));
+  try {
+    assert.equal(reads, 0);
+    doc.hidden = false;
+    doc.dispatchEvent(new Event("visibilitychange"));
+    await Promise.resolve();
+    assert.equal(reads, 1);
+    event("dd-lobby-other");
+    assert.equal(reads, 1);
+    event("dd-lobby-live");
+    await Promise.resolve();
+    assert.equal(reads, 2);
+    doc.hidden = true;
+    event("dd-lobby-live");
+    assert.equal(reads, 2);
+    doc.hidden = false;
+    win.dispatchEvent(new Event("online"));
+    await Promise.resolve();
+    assert.equal(reads, 3);
+    stop();
+    event("dd-lobby-live");
+    assert.equal(reads, 3);
+  } finally {
+    stop();
+    delete browser.window;
+    delete browser.document;
+  }
+});
+test("watchRoom coalesces network wakeups during an active read and stops at end of game", async () => {
+  const doc = Object.assign(new EventTarget(), { hidden: false });
+  const win = new EventTarget();
+  const browser = globalThis as {
+    window?: EventTarget;
+    document?: EventTarget;
+  };
+  browser.window = win;
+  browser.document = doc;
+  let reads = 0;
+  const stop = watchRoom({ id: "live", mode: "remote" }, async () =>
+    ++reads === 1 ? 60_000 : undefined,
+  );
+  try {
+    win.dispatchEvent(new Event("online"));
+    doc.dispatchEvent(new Event("visibilitychange"));
+    assert.equal(reads, 1);
+    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(reads, 2);
+    win.dispatchEvent(new Event("online"));
+    assert.equal(reads, 2);
+  } finally {
+    stop();
+    delete browser.window;
     delete browser.document;
   }
 });

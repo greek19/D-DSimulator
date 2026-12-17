@@ -134,3 +134,48 @@ export function transport(mode: "local" | "remote"): LocalLobby | RemoteLobby {
     throw Error("Backend remoto non configurato in questa build.");
   return new RemoteLobby(endpoint, publicKey);
 }
+
+// Wake up on a local write or when the browser is visible/online again. Only
+// one read may be in flight. A wakeup during a read requests one fresh view.
+export function watchRoom(
+  access: Pick<HostAccess, "mode" | "id">,
+  read: () => Promise<number | undefined>,
+) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let live = true,
+    running = false,
+    again = false;
+  async function refresh() {
+    clearTimeout(timer);
+    if (!live || document.hidden) return;
+    if (running) {
+      again = true;
+      return;
+    }
+    running = true;
+    const delay = await read();
+    running = false;
+    if (delay === undefined) {
+      stop();
+      return;
+    }
+    if (!live || document.hidden) return;
+    timer = setTimeout(refresh, again ? 0 : delay);
+    again = false;
+  }
+  function changed(e: StorageEvent) {
+    if (e.key === "dd-lobby-" + access.id) void refresh();
+  }
+  function stop() {
+    live = false;
+    clearTimeout(timer);
+    window.removeEventListener("storage", changed);
+    window.removeEventListener("online", refresh);
+    document.removeEventListener("visibilitychange", refresh);
+  }
+  if (access.mode === "local") window.addEventListener("storage", changed);
+  window.addEventListener("online", refresh);
+  document.addEventListener("visibilitychange", refresh);
+  void refresh();
+  return stop;
+}

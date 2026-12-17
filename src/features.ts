@@ -120,3 +120,31 @@ export function sneakDice(s: Sheet, level: number) {
     ? Math.ceil(level / 2)
     : 0;
 }
+
+export type Follow = "martial" | "flurry" | "surge";
+export const technique = {
+  martial: "Arti marziali",
+  flurry: "Raffica di colpi",
+  surge: "Azione impetuosa",
+};
+export function surges(level: number) {
+  return level >= 17 ? 2 : level >= 2 ? 1 : 0;
+}
+export function followOptions(s: Sheet, level: number): Follow[] {
+  if (s.className === "Guerriero" && (s.surges ?? 0) < surges(level))
+    return ["surge"];
+  if (s.className !== "Monaco" || !profile(s, true, level).gear?.martialDie)
+    return [];
+  return level >= 2 && (s.abilityUses ?? 0) < level
+    ? ["martial", "flurry"]
+    : ["martial"];
+}
+export function canSmite(s: Sheet) {
+  return (
+    s.className === "Paladino" &&
+    !["shortbow", "longbow"].includes(s.gear?.weapon ?? "base")
+  );
+}
+export function smiteDice(rank: number) {
+  return rank ? Math.min(5, rank + 1) : 0;
+}

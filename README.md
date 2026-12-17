@@ -18,7 +18,7 @@ Inquadra il QR di prova da ciascun telefono e tocca **Prova il tocco**. Questa p
 6. Durante un incontro segui l’iniziativa. Ogni giocatore può attaccare o lanciare una magia disponibile. Il tablet gestisce gli avversari e può chiudere l’incontro, correggere i PF con motivazione o iniziare un riposo. I turni nemici avanzano automaticamente con il DM automatico.
 7. Per una pausa breve scegli **Metti in pausa**. Per interrompere una campagna fino al prossimo incontro usa **Salva e chiudi incontro**. **Concludi campagna** è definitivo e mostra il riepilogo.
 
-Per giocare solo sul tablet scegli **Continua senza lobby**. Il gioco crea schede locali precompilate che apri con **Scheda di turno**. **Prova locale** consente anche di provare la lobby con più schede dello stesso browser. Le due modalità locali dipendono dai dati del browser e dai Web Locks. Solo la lobby online collega telefoni separati.
+Per giocare solo sul tablet scegli **Continua senza lobby**. Il gioco crea schede locali precompilate che apri con **Scheda di turno**. **Prova locale** consente anche di provare la lobby con più schede dello stesso browser. Le schede locali si aggiornano anche al salvataggio in un’altra scheda e quando il browser torna in primo piano. Le due modalità locali dipendono dai dati del browser e dai Web Locks. Solo la lobby online collega telefoni separati.
 
 ## Ripresa e riservatezza
 
@@ -70,6 +70,16 @@ Apri la sezione con il nome del potere sulla scheda personale. Il numero vicino 
 - **Mago**. Dopo il riposo breve seleziona gli slot spesi da recuperare. Il motore limita il Recupero arcano a un uso tra riposi lunghi. Il master verifica che sia trascorso un giorno.
 - **Bardo, Chierico, Druido, Monaco e Stregone**. I contatori gestiscono Ispirazione bardica, Incanalare divinità, Forma selvatica, ki e punti stregoneria quando disponibili. Indica il costo e descrivi l’effetto. Il master risolve il potere e il turno. Le statistiche delle forme alternative e le conversioni non cambiano automaticamente.
 - **Incantatori**. Per un incantesimo che non rientra tra quelli automatici, usa **Altri incantesimi**. Scegli il rango, annota il nome e concorda l’effetto col master. In battaglia il lancio conclude il turno. Il motore verifica la disponibilità degli slot. Il Warlock recupera gli slot del patto anche con un riposo breve.
+
+### Azioni in combattimento
+
+Puoi **passare il turno** o rinunciare agli attacchi rimasti. Con **Schivare** usi l’azione e gli avversari tirano due d20 contro di te, tenendo il più basso fino al tuo turno successivo o alla perdita di coscienza. Nel combattimento rapido si considerano visibili gli avversari. I tiri salvezza su Destrezza fuori dall’incontro sono gestiti dal master.
+
+In 5e, prima di confermare l’ultimo attacco ordinario usa **Dopo questo attacco** per scegliere una tecnica. Se lo scontro termina con il colpo ordinario, la tecnica non consuma risorse. Se prosegue, per ogni attacco aggiuntivo puoi scegliere di nuovo il bersaglio.
+
+- **Monaco** con arma da monaco o a mani nude. Arti marziali aggiunge un colpo senz’armi. Dal livello 2, Raffica di colpi aggiunge invece due colpi senz’armi per 1 ki. Il motore usa il dado del Monaco anche se l’attacco precedente usava un’arma. Il costo viene scalato anche dal contatore della scheda.
+- **Guerriero** dal livello 2. Azione impetuosa permette una seconda azione Attaccare, inclusi gli attacchi extra. Si ricarica al riposo breve o lungo. Dal livello 17 è disponibile due volte per riposo, al massimo una per turno. Gli altri usi dell’azione richiedono l’arbitraggio del master.
+- **Paladino** dal livello 2. Per un attacco in mischia seleziona lo slot in **Punizione divina**. Con dadi digitali prenoti la punizione prima di tirare. Con quelli fisici puoi scegliere dopo il d20. Solo se colpisci spendi lo slot e aggiungi da 2d8 a 5d8. Il critico raddoppia anche questi dadi. L’eventuale dado aggiuntivo contro non morti e immondi resta al master.
 
 ### A zero punti ferita
 

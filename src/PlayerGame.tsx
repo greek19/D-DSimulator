@@ -1,8 +1,16 @@
 import { Features } from "./ClassPanel";
-import { sneakDice } from "./features.ts";
+import {
+  canSmite,
+  followOptions,
+  technique,
+  smiteDice,
+  surges,
+  type Follow,
+  sneakDice,
+} from "./features.ts";
 import { Loadout } from "./Loadout";
 import { Initiative } from "./Encounter";
-import { trickDice, damageDice } from "./combat.ts";
+import { attackingFighter, trickDice, damageDice } from "./combat.ts";
 import { Track, Improve } from "./Progress";
 import { levelOf } from "./progression.ts";
 import { useState } from "react";
@@ -63,6 +71,7 @@ export function PlayerGame({
     [trick, setTrick] = useState("");
   const [sneak, ambush] = useState(false);
   const [pickedRank, pickRank] = useState(0);
+  const [smiteRank, chooseSmite] = useState(0);
   const s = v.sheet,
     level = levelOf(v.xp),
     stats = profile(s, v.five, level),
@@ -74,7 +83,7 @@ export function PlayerGame({
   const bonus =
     dieAbility === null ? 0 : checkBonus(s, v.five, dieAbility, pending, level);
   const combat = v.combat,
-    actor = combat?.fighters[combat.index],
+    actor = combat ? attackingFighter(combat) : undefined,
     turn = actor ? actor.seat === access.seat : v.myTurn;
   const dead = !!v.dead?.[access.seat];
   const available = !dead && !v.paused && !v.ended && !connectionError && !busy;
@@ -90,6 +99,17 @@ export function PlayerGame({
   const healing = stats.spell === "Cura ferite";
   const ward = stats.spell === "Armatura di Agathys";
   const ranks = v.ranks ?? [v.slots];
+  const options =
+    combat &&
+    actor &&
+    turn &&
+    v.five &&
+    !combat.follow &&
+    (combat.extra ?? actor.attacks ?? 1) === 1
+      ? followOptions(s, level)
+      : [];
+  const paladin = v.five && canSmite(s) && v.slots > 0;
+  const smite = paladin && ranks[smiteRank - 1] ? smiteRank : 0;
   const rank = ranks[pickedRank - 1]
     ? pickedRank
     : Math.max(1, ranks.findIndex((n) => n > 0) + 1);
@@ -119,6 +139,13 @@ export function PlayerGame({
       );
       update(next);
       if (command.type === "equipment") markSaved(true);
+      chooseSmite(0);
+      if (command.type === "pass" || command.type === "dodge") {
+        setResult(undefined);
+        setAttack("");
+        setTrick("");
+        ambush(false);
+      }
       if (command.type === "feature" || command.type === "useSlot")
         setResult(undefined);
       if (command.type === "intent") setIntent("");
@@ -231,6 +258,17 @@ export function PlayerGame({
           send={send}
         />
       )}
+      {v.five &&
+        !v.ended &&
+        !dead &&
+        s.className === "Guerriero" &&
+        level >= 2 && (
+          <p className="table-tip">
+            Azione impetuosa · {surges(level) - (s.surges ?? 0)}/{surges(level)}
+            . Selezionala sull’ultimo attacco per un’altra azione Attaccare.
+            Recupero con riposo breve o lungo.
+          </p>
+        )}
       {v.five && !v.ended && !dead && !combat?.waiting && (
         <Features
           v={v}
@@ -315,8 +353,13 @@ export function PlayerGame({
                   key={"attack" + v.revision}
                   onSubmit={(e) => {
                     e.preventDefault();
+                    const follow = new FormData(e.currentTarget).get(
+                      "technique",
+                    ) as Follow | null;
                     void send({
                       type: "attack",
+                      ...(follow ? { follow } : {}),
+                      ...(smite ? { smite } : {}),
                       sneak: sneak && extraDice > 0,
                       target: enemy.id,
                       ...(manual ? { physical: values(e.currentTarget) } : {}),
@@ -337,6 +380,52 @@ export function PlayerGame({
                         ))}
                       </select>
                     </label>
+                    {combat.follow && (
+                      <p className="table-tip">
+                        {technique[combat.follow]} · {combat.extra}{" "}
+                        {combat.extra === 1
+                          ? "colpo disponibile"
+                          : "colpi disponibili"}{" "}
+                        · {actor.dice ?? 1}d{actor.damage} per colpo
+                      </p>
+                    )}
+                    {!!options.length && (
+                      <label>
+                        Dopo questo attacco
+                        <select name="technique" defaultValue="">
+                          <option value="">Concludi il turno</option>
+                          {options.map((o) => (
+                            <option key={o} value={o}>
+                              {technique[o]} ·{" "}
+                              {o === "flurry"
+                                ? "2 colpi, 1 ki"
+                                : o === "martial"
+                                  ? "1 colpo senz’armi"
+                                  : "altra azione Attaccare"}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {paladin && (
+                      <label>
+                        Punizione divina
+                        <select
+                          value={smite}
+                          onChange={(e) => chooseSmite(Number(e.target.value))}
+                        >
+                          <option value={0}>Nessuno slot</option>
+                          {ranks.map((n, i) =>
+                            n > 0 ? (
+                              <option key={i} value={i + 1}>
+                                {i + 1}° · +{smiteDice(i + 1)}d8 · {n} disp.
+                              </option>
+                            ) : null,
+                          )}
+                        </select>
+                        <small>Consumi lo slot solo se colpisci.</small>
+                      </label>
+                    )}
                     {extraDice > 0 && (
                       <label>
                         <input
@@ -368,6 +457,7 @@ export function PlayerGame({
                               actor,
                               Number(attack),
                               sneak ? extraDice : 0,
+                              smite,
                             )}
                           />
                         )}
@@ -376,6 +466,30 @@ export function PlayerGame({
                     <button className="gold">Attacca</button>
                   </fieldset>
                 </form>
+                <nav>
+                  {!combat.extra && (
+                    <button
+                      disabled={!canAct || animating}
+                      onClick={() => void send({ type: "dodge" })}
+                    >
+                      Schivare
+                    </button>
+                  )}
+                  <button
+                    disabled={!canAct || animating}
+                    onClick={() => void send({ type: "pass" })}
+                  >
+                    {combat.extra
+                      ? "Rinuncia ai colpi rimasti"
+                      : "Passa il turno"}
+                  </button>
+                </nav>
+                {!combat.extra && (
+                  <p>
+                    Schivare dà svantaggio agli attacchi nemici contro di te
+                    fino al tuo prossimo turno.
+                  </p>
+                )}
                 {!combat.extra && combat.fighters.some((f) => f.dying) && (
                   <form
                     key={"aid" + v.revision}

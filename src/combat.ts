@@ -1,3 +1,4 @@
+import { technique, smiteDice, type Follow } from "./features.ts";
 import { checkOpponent, preset, type Opponent } from "./encounters.ts";
 import type { Sheet } from "./lobby.ts";
 import { roll } from "./dice.ts";
@@ -24,6 +25,8 @@ export type Fighter = {
   temp?: number;
   dead?: boolean;
   distracted?: boolean;
+  dodging?: boolean;
+  martialDie?: number;
   dying?: { successes: number; failures: number };
 };
 export type Combat = {
@@ -34,8 +37,14 @@ export type Combat = {
   status: "active" | "victory" | "defeat";
   log: string[];
   extra?: number;
+  follow?: Follow;
   waiting?: number[];
-  last?: { values: number[]; sides: number[]; seat: number | null };
+  last?: {
+    values: number[];
+    sides: number[];
+    seat: number | null;
+    smite?: number;
+  };
 };
 const die = (n: number, r: () => number) => roll(1, n, 0, r).total;
 export const maxHealth = (s: Sheet) => profile(s, false).hp;
@@ -80,6 +89,7 @@ export function startCombat(
       attacks,
       attack: prof + bonus,
       damage: gear?.sides ?? 6,
+      ...(gear?.martialDie ? { martialDie: gear.martialDie } : {}),
       dice: gear?.count ?? 1,
       damageBonus: five ? bonus : 0,
       brutal:
@@ -272,9 +282,13 @@ function finish(
     } while (!eligible(fighters[index]));
   }
   return {
-    fighters: fighters.map((f) =>
-      f.rage && round >= f.rage.until ? { ...f, rage: undefined } : f,
-    ),
+    fighters: fighters.map((f, i) => {
+      if (f.rage && round >= f.rage.until) f = { ...f, rage: undefined };
+      if (f.dodging && (!f.hp || (i === index && !extra)))
+        f = { ...f, dodging: false };
+      return f;
+    }),
+    ...(extra && c.follow ? { follow: c.follow } : {}),
     index,
     round,
     status,
@@ -284,13 +298,47 @@ function finish(
     last: { values, sides, seat: c.fighters[c.index].seat },
   };
 }
-export function damageDice(actor: Fighter, d: number, sneak = 0) {
+export function attackingFighter(c: Combat) {
+  const f = c.fighters[c.index];
+  return c.follow && c.follow !== "surge" && f.martialDie
+    ? { ...f, damage: f.martialDie, dice: 1 }
+    : f;
+}
+export function passCombat(c: Combat, dodge: boolean) {
+  const actor = c.fighters[c.index];
+  if (
+    c.status !== "active" ||
+    c.waiting ||
+    actor.seat === null ||
+    !actor.hp ||
+    (dodge && c.extra)
+  )
+    throw Error("Azione non disponibile");
+  const next = dodge
+    ? {
+        ...c,
+        fighters: c.fighters.map((f) =>
+          f.id === actor.id ? { ...f, dodging: true } : f,
+        ),
+      }
+    : c;
+  return finish(
+    next,
+    actor,
+    0,
+    actor.name + (dodge ? " · Schivare" : " · fine turno"),
+    [],
+    [],
+  );
+}
+export function damageDice(actor: Fighter, d: number, sneak = 0, smite = 0) {
   const count =
     (actor.dice ?? 1) * (d === 20 ? 2 : 1) +
     (d === 20 ? (actor.brutal ?? 0) : 0);
   return [
     ...Array<number>(count).fill(actor.damage),
     ...Array<number>(sneak * (d === 20 ? 2 : 1)).fill(6),
+    ...Array<number>(smiteDice(smite) * (d === 20 ? 2 : 1)).fill(8),
   ];
 }
 export function attackCombat(
@@ -301,10 +349,12 @@ export function attackCombat(
   manual = false,
   physical?: number[],
   sneak = 0,
+  follow?: Follow,
+  smite = 0,
 ): Combat {
   if (c.status !== "active" || c.waiting)
     throw Error("Attacco non disponibile");
-  const actor = c.fighters[c.index],
+  const actor = attackingFighter(c),
     target = c.fighters.find((f) => f.id === targetId);
   if (
     actor.id !== actorId ||
@@ -314,7 +364,14 @@ export function attackCombat(
     (actor.seat === null) === (target.seat === null)
   )
     throw Error("Attacco non valido");
-  const count = actor.distracted ? 2 : 1;
+  const count = actor.distracted || target.dodging ? 2 : 1;
+  if (follow && (c.follow || (c.extra ?? actor.attacks ?? 1) !== 1))
+    throw Error("Scegli una tecnica sull’ultimo attacco ordinario");
+  if (follow) {
+    const n =
+      follow === "surge" ? (actor.attacks ?? 1) : follow === "flurry" ? 2 : 1;
+    c = { ...c, extra: 1 + n, follow };
+  }
   const attempts = throwDice(
       Array(count).fill(20),
       Array.isArray(physical) ? physical.slice(0, count) : physical,
@@ -323,7 +380,7 @@ export function attackCombat(
     ),
     d = Math.min(...attempts),
     hit = d === 20 || (d !== 1 && d + actor.attack >= target.ac);
-  const sides = hit ? damageDice(actor, d, sneak) : [];
+  const sides = hit ? damageDice(actor, d, sneak, smite) : [];
   const bonus = (actor.damageBonus ?? 0) + (actor.rage?.damage ?? 0);
   const rolls = throwDice(sides, physical?.slice(count), manual, r);
   const damage = hit
@@ -332,7 +389,7 @@ export function attackCombat(
         rolls.reduce((sum, n) => sum + n, bonus),
       )
     : 0;
-  return finish(
+  const result: Combat = finish(
     actor.distracted
       ? {
           ...c,
@@ -344,9 +401,10 @@ export function attackCombat(
     target,
     -damage,
     actor.name +
+      (c.follow && !follow ? " · " + technique[c.follow] : "") +
       (sneak ? " · Attacco furtivo contro " : " attacca ") +
       target.name +
-      (actor.distracted
+      (count === 2
         ? " · svantaggio (" + attempts.join(", ") + ") · d20 "
         : " · d20 ") +
       d +
@@ -357,6 +415,7 @@ export function attackCombat(
       " · " +
       (hit
         ? (d === 20 ? "critico · " : "") +
+          (smite ? "Punizione divina " + smite + "° · " : "") +
           damage +
           " danni (" +
           rolls.join("+") +
@@ -368,6 +427,11 @@ export function attackCombat(
     [...Array<number>(count).fill(20), ...sides],
     true,
   );
+  if (hit && smite && result.last) result.last.smite = smite;
+  if (result.follow && follow)
+    result.log[0] +=
+      " · " + technique[follow] + (follow === "flurry" ? " (−1 ki)" : "");
+  return result;
 }
 export function castCombat(
   c: Combat,
@@ -464,6 +528,7 @@ export function enemyAttack(
 }
 
 export function condition(f: Fighter) {
+  if (f.dodging) return " · in schivata" + (f.rage ? " · in ira" : "");
   if (f.rage) return " · in ira";
   if (f.distracted) return " · svantaggio al prossimo attacco";
   if (f.dead) return " · morto";

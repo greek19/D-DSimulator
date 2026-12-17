@@ -21,7 +21,12 @@ import {
   type PlayerAccess,
   type Sheet,
 } from "./lobby.ts";
-import { remoteAvailable, transport, pollDelay } from "./lobbyTransport.ts";
+import {
+  remoteAvailable,
+  transport,
+  watchRoom,
+  pollDelay,
+} from "./lobbyTransport.ts";
 import type { PlayerView } from "./party.ts";
 import { PlayerGame } from "./PlayerGame";
 
@@ -102,8 +107,7 @@ export function LobbyStep({
   useEffect(() => {
     if (!host) return;
     let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    async function poll() {
+    async function readRoom() {
       let failed = false;
       try {
         if (document.hidden) return;
@@ -118,18 +122,17 @@ export function LobbyStep({
           setError(errorText(e));
           setSnapshot(undefined);
         }
-      } finally {
-        if (active)
-          timer = setTimeout(
-            poll,
-            host!.mode === "remote" ? pollDelay("remote", failed) : 1800,
-          );
       }
+      return active
+        ? host!.mode === "remote"
+          ? pollDelay("remote", failed)
+          : 1800
+        : undefined;
     }
-    void poll();
+    const stop = watchRoom(host, readRoom);
     return () => {
       active = false;
-      clearTimeout(timer);
+      stop();
     };
   }, [host]);
   async function create(mode: Mode) {
@@ -390,8 +393,7 @@ export function PlayerPage({
   }, [access, retry]);
   useEffect(() => {
     let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    async function poll() {
+    async function readRoom() {
       let failed = false;
       try {
         if (document.hidden) return;
@@ -412,20 +414,17 @@ export function PlayerPage({
             active = false;
           }
         }
-      } finally {
-        if (active)
-          timer = setTimeout(
-            poll,
-            game?.paused && access.mode === "remote"
-              ? 20000
-              : pollDelay(access.mode, failed),
-          );
       }
+      return active
+        ? game?.paused && access.mode === "remote"
+          ? 20000
+          : pollDelay(access.mode, failed)
+        : undefined;
     }
-    void poll();
+    const stop = watchRoom(access, readRoom);
     return () => {
       active = false;
-      clearTimeout(timer);
+      stop();
     };
   }, [access, game?.paused, retry]);
   const patch = (p: Partial<Sheet>) => {

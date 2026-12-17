@@ -345,6 +345,7 @@ async function run() {
       await monk.goto(await tablet.getByLabel("Link di invito").inputValue());
       await monk.getByLabel("Nome del personaggio").fill("Riva");
       await monk.getByLabel("Classe").selectOption("Monaco");
+      await monk.getByLabel("Preferenza dadi").selectOption("physical");
       await monk.getByLabel("SAG", { exact: true }).selectOption("15");
       await button(monk, "Sono pronto");
       await button(tablet, "Tutti pronti · prepara campagna →");
@@ -360,6 +361,39 @@ async function run() {
       await monk.getByText(/CA 15 · Attacco .*Danni 1d4/).waitFor();
       assert.equal(await weapon.inputValue(), "unarmed");
       await width(monk);
+      await click(tablet, "Progressione del gruppo · livello 1");
+      await tablet.getByLabel("Traguardo raggiunto").fill("La torre");
+      await button(tablet, "Assegna 300 PE · livello 2");
+      await tablet
+        .getByText("Progressione del gruppo · livello 2", { exact: true })
+        .waitFor();
+      await click(tablet, "Combattimento e riposo");
+      await tablet.getByLabel("Tira l’iniziativa dalle schede").check();
+      await button(tablet, "Avvia incontro");
+      await monk.getByLabel("Iniziativa · d20").fill("20");
+      await button(monk, "Registra iniziativa");
+      await monk.locator('select[name="technique"]').selectOption("flurry");
+      await monk.getByLabel("Attacco · d20").fill("1");
+      await button(monk, "Attacca");
+      await monk.getByText(/Raffica di colpi · 2 colpi disponibili/).waitFor();
+      await monk.reload();
+      await monk
+        .locator("summary")
+        .filter({ hasText: "Punti ki · 1/2" })
+        .waitFor();
+      await monk.getByLabel("Attacco · d20").fill("20");
+      await monk.getByLabel("Dado 1 · d4").fill("1");
+      await monk.getByLabel("Dado 2 · d4").fill("2");
+      await button(monk, "Attacca");
+      await monk.getByText(/Raffica di colpi · 1 colpo disponibile/).waitFor();
+      await width(monk);
+      await button(monk, "Rinuncia ai colpi rimasti");
+      await tablet
+        .getByRole("button", { name: "Attacco nemico", exact: true })
+        .waitFor();
+      console.log(
+        "PASS flurry, ki, resumed physical critical and early end of turn",
+      );
       await tablet.context().close();
       console.log("PASS monk defense, unarmed die and saved phone loadout");
 

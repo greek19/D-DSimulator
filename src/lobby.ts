@@ -49,6 +49,7 @@ export type Sheet = {
   background: (typeof backgrounds)[number];
   scores: number[];
   abilityUses?: number;
+  surges?: number;
   recoveryReady?: boolean;
   gear?: import("./gear.ts").Gear;
   boosts?: number[]; // Added by a validated in-game command only.

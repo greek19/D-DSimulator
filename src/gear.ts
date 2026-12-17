@@ -158,6 +158,7 @@ export function loadout(s: Sheet, scores: number[], level: number) {
     ac,
     bonus,
     weapon: weapon.name,
+    martialDie,
     strength: weapon.stat !== "DES" && str === bonus,
     heavy: armor.weight === 3,
     sides: Math.max(weapon.sides, martialDie),

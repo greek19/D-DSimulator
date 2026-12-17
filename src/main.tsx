@@ -16,7 +16,7 @@ import {
   type HostAccess,
 } from "./lobby.ts";
 import type { HostCommand } from "./party.ts";
-import { transport, pollDelay } from "./lobbyTransport.ts";
+import { transport, watchRoom, pollDelay } from "./lobbyTransport.ts";
 import {
   beginGenerated,
   defaultSettings,
@@ -264,8 +264,7 @@ function App() {
       return;
     }
     let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    async function poll() {
+    async function readRoom() {
       let failed = false;
       try {
         if (document.hidden) return;
@@ -292,20 +291,17 @@ function App() {
         failed = true;
         if (active)
           setConnectionError(e instanceof Error ? e.message : String(e));
-      } finally {
-        if (active)
-          timer = setTimeout(
-            poll,
-            paused && access!.mode === "remote"
-              ? 20000
-              : pollDelay(access!.mode, failed),
-          );
       }
+      return active
+        ? paused && access!.mode === "remote"
+          ? 20000
+          : pollDelay(access!.mode, failed)
+        : undefined;
     }
-    void poll();
+    const stop = watchRoom(access, readRoom);
     return () => {
       active = false;
-      clearTimeout(timer);
+      stop();
     };
   }, [table.party, paused, s?.ended]);
   async function begin(

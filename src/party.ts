@@ -1,5 +1,12 @@
 import { roster, type Opponent } from "./encounters.ts";
-import { feature, rageBonus, sneakDice } from "./features.ts";
+import {
+  canSmite,
+  followOptions,
+  type Follow,
+  feature,
+  rageBonus,
+  sneakDice,
+} from "./features.ts";
 import { equipment, type Gear } from "./gear.ts";
 import { apply, start, type Action, type Session } from "./game.ts";
 import {
@@ -7,6 +14,7 @@ import {
   initiativeCombat,
   restoreInCombat,
   spendAction,
+  passCombat,
   aidCombat,
   attackCombat,
   castCombat,
@@ -120,6 +128,7 @@ export type HostCommand =
   | { type: "resume" }
   | { type: "correct"; seat: number; hp: number; reason: string };
 export type PlayerCommand =
+  | { type: "pass" | "dodge" }
   | { type: "initiative"; physical?: number }
   | {
       type: "attack" | "cast";
@@ -127,6 +136,8 @@ export type PlayerCommand =
       physical?: number[];
       rank?: number;
       sneak?: boolean;
+      follow?: Follow;
+      smite?: number;
     }
   | {
       type: "feature";
@@ -212,6 +223,7 @@ export function createParty(session: Session, sheets: Sheet[]): PartyState {
         ({
           boosts: _,
           gear: _gear,
+          surges: _surges,
           abilityUses: _a,
           recoveryReady: _r,
           ...s
@@ -519,6 +531,7 @@ export function hostCommand(
             return {
               ...s,
               abilityUses,
+              ...(s.className === "Guerriero" ? { surges: 0 } : {}),
               recoveryReady: !long && f.id === "recovery" && !abilityUses,
             };
           })
@@ -870,22 +883,61 @@ export function playerCommand(
         ),
       );
     }
+    if (a.type === "pass" || a.type === "dodge")
+      return resolveCombat(p, passCombat(p.combat, a.type === "dodge"));
     if (a.type === "attack") {
       const sneak =
         a.sneak === true && five(p) ? sneakDice(sheet, level(p)) : 0;
       if (a.sneak && !sneak) throw Error("Arma non adatta all’attacco furtivo");
-      return resolveCombat(
-        p,
-        attackCombat(
-          p.combat,
-          actor.id,
-          a.target,
-          random,
-          sheet.dice === "physical",
-          a.physical,
-          sneak,
-        ),
+      if (
+        a.follow !== undefined &&
+        (!five(p) || !followOptions(sheet, level(p)).includes(a.follow))
+      )
+        throw Error("Tecnica non disponibile");
+      const ranks = pools(p);
+      if (
+        a.smite !== undefined &&
+        (!five(p) ||
+          !canSmite(sheet) ||
+          !Number.isInteger(a.smite) ||
+          a.smite < 1 ||
+          a.smite > 5 ||
+          !ranks[seat][a.smite - 1])
+      )
+        throw Error("Punizione divina non disponibile");
+      const c = attackCombat(
+        p.combat,
+        actor.id,
+        a.target,
+        random,
+        sheet.dice === "physical",
+        a.physical,
+        sneak,
+        a.follow,
+        a.smite,
       );
+      const next = resolveCombat(p, c);
+      const used = c.last?.smite;
+      if (used)
+        return {
+          ...next,
+          ...resources(
+            ranks.map((xs, i) =>
+              i === seat ? xs.map((n, j) => (j === used - 1 ? n - 1 : n)) : xs,
+            ),
+          ),
+        };
+      if (a.follow && c.follow && c.follow !== "martial") {
+        const cost =
+          c.follow === "surge"
+            ? { surges: (sheet.surges ?? 0) + 1 }
+            : { abilityUses: (sheet.abilityUses ?? 0) + 1 };
+        return {
+          ...next,
+          sheets: p.sheets.map((s, i) => (i === seat ? { ...s, ...cost } : s)),
+        };
+      }
+      return next;
     }
     if (a.type === "cantrip" && five(p))
       return resolveCombat(
