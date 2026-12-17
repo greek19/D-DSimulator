@@ -2,6 +2,13 @@
 
 **Branch** main. **Ultimo intervento software chiuso** M5 / MAP-03. **Collaudo fisico da riprendere** M3 / DEV-01 (BLOCKED).
 
+## Prova guidata online · TRY-01
+
+- Il tablet pubblica mappa, turni ed esiti. Due inviti personali aprono le schede già pronte sui telefoni. Le azioni e gli eventuali risultati dei dadi passano in automatico al DM AI. La generazione usa il profilo breve con un obiettivo, tre luoghi, un ostacolo senza combattimento e istruzioni per principianti.
+- Il timer del tablet porta la storia al finale negli ultimi cinque minuti o al sesto turno. Il limite di 20 minuti e il completamento dell'obiettivo chiudono la sessione. Il codice privato si reinserisce dopo una ricarica. Nessun aggiornamento dello schema o della funzione dd-table.
+- `npm test`: 147/147. Build completata. Verificati in WebKit con tre profili isolati i due inviti, il turno, la richiesta di tiro, l’invio dell’esito, la ripresa dopo ricarica e il finale sincronizzato con API simulate. Lo smoke test remoto del tavolo è superato. `dd-campaign` v14 è attiva con JWT e sorgenti verificati.
+- Per ripetere il flusso con API simulate usa `BROWSER=webkit node tests/practice.cjs` dopo la build. Il collaudo fisico sui tre dispositivi usa il codice privato AI già configurato.
+
 ## Mappa master
 - Schermo intero esteso alla finestra, con zoom, navigazione e chat del Dungeon Master AI a scomparsa. La stessa chat conserva la bozza quando chiude. Escape chiude la chat se il focus è al suo interno, altrimenti torna alla vista normale.
 - La griglia locale ritaglia un'illustrazione continua per zona dalle otto scene WebP nei sorgenti. La scena si sceglie dal nome della zona e dal terreno esistente e parte dal suo orientamento originale. **Ruota illustrazione** la gira di 90° a ogni tocco, anche a schermo intero. La vista del master conserva l'angolo per zona finché la mappa è montata. Nebbia, coordinate e pedine rimangono ancorate alla griglia. La pedina attiva viene centrata all'ingresso nella griglia e allo zoom.

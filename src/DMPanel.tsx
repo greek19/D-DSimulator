@@ -115,6 +115,10 @@ export function DMPanel({
         duration: settings.duration,
         hours: settings.hours,
         chapter: s.chapter,
+        ...(settings.practice ? {
+          resolvedTurns: s.turn,
+          alreadyRolled: s.log.some((entry) => entry.startsWith("DM · ") && entry.includes(" · Prova ")),
+        } : {}),
         actor: c.players[s.turn % c.players.length],
         quests: s.quests
           ?.map((q, i) => [i, q.text.slice(0, 55), q.done])
@@ -132,6 +136,9 @@ export function DMPanel({
           .reverse(),
         action: text.trim().slice(0, 500),
         assistance: settings.assistance,
+        ...(settings.practice ? {
+          practice: remaining <= 5 || s.turn >= 5 ? "finale" : "play",
+        } : {}),
         outcome: work?.outcome,
         state,
       };
@@ -155,6 +162,15 @@ export function DMPanel({
       if (latest.current !== stamp)
         throw Error("La partita è cambiata. Ripeti la richiesta.");
       const reply = parseDM(data);
+      if (settings.practice) {
+        if (context.practice === "finale") {
+          reply.check = null;
+          reply.effect = { kind: "complete", value: "0" };
+        } else if (reply.effect?.kind === "encounter" || reply.effect?.kind === "quest" ||
+          (reply.effect?.kind === "complete" && s.turn < 3)) {
+          delete reply.effect;
+        }
+      }
       setProposal({ reply, stamp });
       if (auto) await accept(reply, true);
     } catch (e) {
@@ -196,6 +212,9 @@ export function DMPanel({
         />{" "}
         DM automatico · azioni, prove, conseguenze e turni
       </label>
+      {settings.practice && code.length < 24 && (
+        <p>Reinserisci il codice privato AI per riprendere la narrazione.</p>
+      )}
       {work && <p>Evento in attesa · {work.action}</p>}
       {automatic && error && work && (
         <button

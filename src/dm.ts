@@ -16,6 +16,7 @@ export type DMInput = {
   action: string;
   assistance: "tutorial" | "guided" | "free";
   outcome?: boolean;
+  practice?: "play" | "finale";
   state?: string;
 };
 export function validateDM(x: DMInput): DMInput {
@@ -43,6 +44,8 @@ export function validateDM(x: DMInput): DMInput {
     (typeof x.state !== "string" || x.state.length > 3500)
   )
     throw Error("Stato non valido");
+  if (x.practice !== undefined && x.practice !== "play" && x.practice !== "finale")
+    throw Error("Fase della prova non valida");
   const {
     title,
     goal,
@@ -52,6 +55,7 @@ export function validateDM(x: DMInput): DMInput {
     action,
     assistance,
     outcome,
+    practice,
     state,
   } = x;
   return {
@@ -63,6 +67,7 @@ export function validateDM(x: DMInput): DMInput {
     action,
     assistance,
     outcome,
+    practice,
     state,
   };
 }
@@ -165,7 +170,14 @@ export async function narrate(
       reasoning_effort: "low",
       max_completion_tokens: 2200,
       messages: [
-        { role: "system", content: system },
+        {
+          role: "system",
+          content: system + (x.practice
+            ? " Prova per due principianti. Usa parole comuni. Dopo l’esito spiega in una frase al prossimo giocatore cosa può fare e offri due esempi adatti alla scena. Durante la prova usa un solo test con il dado in tutta la storia, nessun incontro e nessuna nuova missione. Fai avanzare la storia anche se una prova fallisce."
+            : "") + (x.practice === "finale"
+            ? " Risolvi questa azione e racconta il finale in modo esplicito, anche se il risultato è parziale. Niente nuovi ostacoli, opzioni o tiri. Restituisci effect complete con value 0."
+            : ""),
+        },
         {
           role: "user",
           content: JSON.stringify({ ...x, privateNotes: notes }),
@@ -177,7 +189,7 @@ export async function narrate(
           name: "dm_reply",
           strict: true,
           schema:
-            x.outcome === undefined
+            x.outcome === undefined && x.practice !== "finale"
               ? schema
               : {
                   ...schema,

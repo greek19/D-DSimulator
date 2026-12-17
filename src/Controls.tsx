@@ -6,11 +6,11 @@ import { Advance } from "./Progress";
 import { useEffect, useState } from "react";
 import {
   abilities,
-  inviteUrl,
   replaceInvite,
   type HostAccess,
 } from "./lobby.ts";
 import { transport } from "./lobbyTransport.ts";
+import { setupLink } from "./invitation.ts";
 import { QR } from "./Lobby";
 import { skills, skillStat, modes, type Mode } from "./rules.ts";
 import type { Table } from "./sessionSetup.ts";
@@ -22,17 +22,18 @@ type Props = {
 };
 export function Invitations({
   access,
-  names,
+  settings,
   change,
 }: {
   access: HostAccess;
-  names: string[];
+  settings: Table["settings"];
   change: (a: HostAccess) => void;
 }) {
   const [seat, pick] = useState(0),
     [busy, lock] = useState(false),
     [error, warn] = useState("");
-  const href = inviteUrl(location.href, access, seat);
+  const names = settings.players;
+  const href = setupLink(location.href, access, seat, settings);
   async function rotate() {
     if (
       !confirm(

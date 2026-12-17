@@ -1,4 +1,4 @@
-import { setupLink, prefill } from "./invitation.ts";
+import { setupLink, prefill, practiceInvite, lobbyStorageKey } from "./invitation.ts";
 import { profile } from "./rules.ts";
 import type { CampaignSettings } from "./campaignGenerator.ts";
 import { useEffect, useMemo, useState } from "react";
@@ -14,6 +14,7 @@ import {
   replaceInvite,
   createAccess,
   readyNames,
+  defaultSheet,
   validateSheet,
   type HostAccess,
   type LobbySnapshot,
@@ -69,10 +70,9 @@ export function QR({
     </svg>
   );
 }
-const hostKey = "dd-lobby-host-v1";
-function loadHost(names: string[]): HostAccess | undefined {
+function loadHost(names: string[], practice?: true): HostAccess | undefined {
   try {
-    const v = JSON.parse(localStorage.getItem(hostKey) ?? "null");
+    const v = JSON.parse(localStorage.getItem(lobbyStorageKey(practice)) ?? "null");
     if (
       v &&
       JSON.stringify(v.names) === JSON.stringify(names) &&
@@ -82,6 +82,14 @@ function loadHost(names: string[]): HostAccess | undefined {
       return v.access;
   } catch {}
   return undefined;
+}
+function trialSheet(seat: number) {
+  return {
+    ...defaultSheet("Giocatore " + (seat + 1)),
+    characterName: seat === 0 ? "Luna" : "Ivo",
+    className: classes[seat],
+    ready: true,
+  };
 }
 export function LobbyStep({
   names,
@@ -96,8 +104,9 @@ export function LobbyStep({
   next: (names: string[], host: HostAccess) => void;
   skip: () => void;
 }) {
+  const hostKey = lobbyStorageKey(settings.practice);
   const [host, setHost] = useState<HostAccess | undefined>(() =>
-    loadHost(names),
+    loadHost(names, settings.practice),
   );
   const [snapshot, setSnapshot] = useState<LobbySnapshot>();
   const [seat, setSeat] = useState(0);
@@ -177,8 +186,9 @@ export function LobbyStep({
           <small>NUOVA PARTITA · 02 / 03</small>
           <h2>Riunisci il gruppo</h2>
           <p>
-            Ogni giocatore ha un invito personale e prepara il proprio
-            personaggio.
+            {settings.practice
+              ? "Mostra il QR di Luna al primo telefono e quello di Ivo al secondo. Tieni il tablet aperto sul tavolo del Master."
+              : "Ogni giocatore ha un invito personale e prepara il proprio personaggio."}
           </p>
         </article>
         {!host ? (
@@ -199,9 +209,9 @@ export function LobbyStep({
                   Crea lobby online
                 </button>
               )}
-              <button disabled={busy} onClick={() => void create("local")}>
+              {!settings.practice && <button disabled={busy} onClick={() => void create("local")}>
                 Prova locale
-              </button>
+              </button>}
             </nav>
           </article>
         ) : (
@@ -340,15 +350,16 @@ export function LobbyStep({
         )}
         <nav>
           <button onClick={back}>← Impostazioni</button>
-          <button onClick={skip}>Continua senza lobby (prova locale)</button>
+          {!settings.practice && <button onClick={skip}>Continua senza lobby (prova locale)</button>}
         </nav>
       </section>
       <aside>
         <small>COME FUNZIONA</small>
         <h2>Il tablet è il tavolo</h2>
         <p>
-          Le schede si compilano separatamente. Il tablet mostra i posti e lo
-          stato di preparazione, non l'inventario privato.
+          {settings.practice
+            ? "Luna e Ivo sono già pronti. Scegliete il vostro posto, poi avviate la storia dal tavolo."
+            : "Le schede si compilano separatamente. Il tablet mostra i posti e lo stato di preparazione, non l’inventario privato."}
         </p>
         <p>
           Dopo l’avvio le schede diventano schermate di gioco con azioni e dadi
@@ -363,8 +374,10 @@ export function LobbyStep({
 export function PlayerPage({
   access,
   onSaved,
+  practice = practiceInvite(location.hash),
 }: {
   access: PlayerAccess;
+  practice?: boolean;
   onSaved?: () => void;
 }) {
   const [sheet, setSheet] = useState<Sheet>();
@@ -431,14 +444,14 @@ export function PlayerPage({
     setSheet((s) => (s ? { ...s, ...p, ready: false } : s));
     setStatus("Modifiche non ancora salvate.");
   };
-  async function save(ready: boolean) {
-    if (!sheet) return;
+  async function save(ready: boolean, draft = sheet) {
+    if (!draft) return;
     setBusy(true);
     setError("");
     try {
       const s = await transport(access.mode).save(
         access,
-        validateSheet({ ...sheet, ready }),
+        validateSheet({ ...draft, ready }),
       );
       setSheet(s);
       setStatus(
@@ -462,6 +475,7 @@ export function PlayerPage({
           onSaved?.();
         }}
         connectionError={connectionError}
+        practice={practice}
       />
     );
   const preview =
@@ -490,7 +504,16 @@ export function PlayerPage({
           )}
         </article>
       ) : (
-        <form
+        practice ? (
+          <article>
+            <h2>{trialSheet(access.seat).characterName}</h2>
+            <p>{status || "Il personaggio è già preparato. Quando siete entrambi pronti, avviate la storia dal tavolo."}</p>
+            {error && <p role="alert">{error}</p>}
+            <button disabled={busy || sheet.ready} onClick={() => void save(true, trialSheet(access.seat))}>
+              Sono pronto
+            </button>
+          </article>
+        ) : <form
           onSubmit={(e) => {
             e.preventDefault();
             void save(true);

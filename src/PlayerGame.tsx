@@ -52,11 +52,13 @@ export function PlayerGame({
   view: v,
   update,
   connectionError,
+  practice,
 }: {
   access: PlayerAccess;
   view: PlayerView;
   update: (v: PlayerView) => void;
   connectionError: string;
+  practice?: boolean;
 }) {
   const [intent, setIntent] = useState(""),
     [sides, setSides] = useState(20),
@@ -93,6 +95,9 @@ export function PlayerGame({
   const combat = v.combat,
     actor = combat ? attackingFighter(combat) : undefined,
     turn = actor ? actor.seat === access.seat : v.myTurn;
+  const narration = practice
+    ? v.log.find((entry) => entry.startsWith("DM · "))?.slice(5) ?? v.log.at(-2) ?? v.log[0]
+    : v.log[0];
   const dead = !!v.dead?.[access.seat];
   const available = !dead && !v.paused && !v.ended && !connectionError && !busy;
   const canAct =
@@ -258,10 +263,19 @@ export function PlayerGame({
         <h2>{v.zone}</h2>
         {v.five && <p>{worldTime(v.worldMinutes)}</p>}
         <p>{v.description}</p>
-        <p>{v.goal}</p>
-        {v.log[0] && (
+        <p>{practice ? "Obiettivo: " + v.goal : v.goal}</p>
+        {practice && !v.ended && !v.paused && (
+          <p>
+            {pending
+              ? turn ? "Il Master ti chiede un tiro. Premi Lancia dado: la scheda calcola l’esito e lo manda al Master." : "Aspetta il tiro dell’altro giocatore."
+              : v.dmWork ? "Il Master sta preparando la risposta. La vedrete entrambi qui."
+              : turn ? "Scrivi cosa fa il tuo personaggio, con parole tue. Puoi usare un suggerimento del Master."
+              : "Leggi la scena mentre l’altro giocatore agisce. Puoi suggerirgli un’idea."}
+          </p>
+        )}
+        {narration && (
           <p className="table-tip" aria-live="polite">
-            {v.log[0]}
+            {narration}
           </p>
         )}
       </article>
@@ -761,11 +775,11 @@ export function PlayerGame({
                       value={intent}
                       onChange={(e) => setIntent(e.target.value)}
                     />
-                    <button className="gold">Invia al tavolo</button>
+                    <button className="gold">{practice ? "Invia al Master AI" : "Invia al tavolo"}</button>
                   </fieldset>
                 </form>
               )}
-              <details>
+              {!practice && <details>
                 <summary>
                   Movimento · {String.fromCharCode(65 + (v.cell % cols))}
                   {1 + Math.floor(v.cell / cols)}
@@ -785,10 +799,10 @@ export function PlayerGame({
                     </button>
                   ))}
                 </div>
-              </details>
+              </details>}
             </article>
           )}
-          <article>
+          {(!practice || pending) && <article>
             <h2>Dadi · {manual ? "fisici" : "digitali"}</h2>
             <form
               key={v.revision + "-" + dieSides}
@@ -860,7 +874,7 @@ export function PlayerGame({
                 </button>
               </fieldset>
             </form>
-          </article>
+          </article>}
         </>
       )}
       <article>

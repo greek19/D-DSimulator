@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   campaignPrompt,
+  practiceMinutes,
   parseCampaign,
   type CampaignSettings,
   type GeneratedCampaign,
@@ -10,6 +11,7 @@ import { RemoteCampaignGenerator } from "./remoteCampaign.ts";
 import { defaultSettings, resizePlayers } from "./sessionSetup.ts";
 import { LobbyStep } from "./Lobby";
 import type { HostAccess } from "./lobby.ts";
+import { remoteAvailable } from "./lobbyTransport.ts";
 
 type Props = {
   settings: CampaignSettings;
@@ -59,6 +61,17 @@ function Choice<T extends string>({
 export function Setup({ settings: s, change, begin }: Props) {
   const [prompt, setPrompt] = useState("");
   const [lobby, setLobby] = useState(false);
+  const [practice, setPractice] = useState<CampaignSettings>();
+  function startPractice() {
+    setPractice({
+      ...defaultSettings(),
+      players: ["Giocatore 1", "Giocatore 2"],
+      hours: practiceMinutes / 60,
+      practice: true,
+    });
+    setGenerationMode("ai");
+    setLobby(true);
+  }
   const [generation, setGeneration] = useState<{
     settings: CampaignSettings;
     host?: HostAccess;
@@ -83,7 +96,7 @@ export function Setup({ settings: s, change, begin }: Props) {
   };
   function prepare(names: string[], host?: HostAccess) {
     try {
-      const next = { ...s, players: names };
+      const next = { ...(practice ?? s), players: names };
       const p = campaignPrompt(next);
       setGeneration({ settings: next, host });
       setPrompt(p);
@@ -141,9 +154,15 @@ export function Setup({ settings: s, change, begin }: Props) {
   if (lobby)
     return (
       <LobbyStep
-        settings={s}
-        names={s.players}
-        back={() => setLobby(false)}
+        settings={practice ?? s}
+        names={(practice ?? s).players}
+        back={() => {
+          setLobby(false);
+          if (practice) {
+            setPractice(undefined);
+            setGenerationMode("procedural");
+          }
+        }}
         next={prepare}
         skip={() => prepare(s.players)}
       />
@@ -161,6 +180,14 @@ export function Setup({ settings: s, change, begin }: Props) {
           </p>
           {!prompt && (
             <>
+              {remoteAvailable && (
+                <>
+                  <button type="button" className="gold" disabled={busy} onClick={startPractice}>
+                    Prova guidata online con AI
+                  </button>
+                  <p>Per due principianti su dispositivi separati. Personaggi pronti, un solo obiettivo e 15–20 minuti di gioco. Serve il codice privato AI.</p>
+                </>
+              )}
               <button
                 type="button"
                 className="gold"
@@ -353,8 +380,8 @@ export function Setup({ settings: s, change, begin }: Props) {
         ) : (
           <article>
             <small>GENERA LA CAMPAGNA</small>
-            <h2>La tua prossima avventura</h2>
-            <fieldset disabled={busy}>
+            <h2>{practice ? "Avvia la prova guidata con AI" : "La tua prossima avventura"}</h2>
+            {!practice && <fieldset disabled={busy}>
               <Choice
                 title="Motore narrativo"
                 value={generationMode}
@@ -378,7 +405,7 @@ export function Setup({ settings: s, change, begin }: Props) {
                   },
                 ]}
               />
-            </fieldset>
+            </fieldset>}
             {generationMode === "ai" && (
               <>
                 <label>
@@ -393,8 +420,8 @@ export function Setup({ settings: s, change, begin }: Props) {
                   />
                 </label>
                 <p>
-                  Il tema e le impostazioni saranno inviati a Groq. Non inserire
-                  dati personali nel tema. I nomi dei personaggi non vengono
+                  Le impostazioni e, durante il gioco, le vostre azioni saranno inviate a Groq. Non inserire
+                  dati personali nelle azioni o nel tema. I nomi dei personaggi non vengono
                   inviati al provider. Le note e la memoria del master sono
                   cifrate dal server.
                 </p>
@@ -515,29 +542,28 @@ export function Setup({ settings: s, change, begin }: Props) {
       </section>
       <aside>
         <small>RIEPILOGO TAVOLO</small>
-        <h2>{s.duration === "one-shot" ? "One-shot" : "Campagna"}</h2>
+        <h2>{practice ? "Prova guidata" : s.duration === "one-shot" ? "One-shot" : "Campagna"}</h2>
         <p>
-          {s.players.length} giocatori ·{" "}
-          {Number.isFinite(s.hours) ? s.hours : "—"} ore/sessione
+          {practice ? "2 giocatori · 15–20 minuti" : `${s.players.length} giocatori · ${Number.isFinite(s.hours) ? s.hours : "—"} ore/sessione`}
         </p>
         <p>
-          {s.rules === "5e" ? "5e · SRD 5.1" : "Regole semplificate"} ·{" "}
-          {s.assistance === "tutorial"
+          {!practice && s.rules === "5e" ? "5e · SRD 5.1" : "Regole semplificate"} ·{" "}
+          {practice || s.assistance === "tutorial"
             ? "Tutorial"
             : s.assistance === "guided"
               ? "Guidata"
               : "Libera"}
         </p>
         <p>
-          Dadi {s.dice === "digital" ? "digitali" : "fisici"} ·{" "}
-          {s.narration === "voice" ? "Voce e testo" : "Testo"}
+          Dadi {practice || s.dice === "digital" ? "digitali" : "fisici"} ·{" "}
+          {!practice && s.narration === "voice" ? "Voce e testo" : "Testo"}
         </p>
         <hr />
         <small>COME INIZIARE</small>
         <p>
-          Apri la lobby e mostra un QR a ciascun giocatore. Per giocare sul solo
-          tablet scegli Continua senza lobby. Puoi usare un’avventura pronta o
-          il master AI con codice privato.
+          {practice
+            ? "Il Master AI spiega cosa fare a ogni turno e invia le eventuali richieste di tiro alla scheda del giocatore."
+            : "Apri la lobby e mostra un QR a ciascun giocatore. Per giocare sul solo tablet scegli Continua senza lobby. Puoi usare un’avventura pronta o il master AI con codice privato."}
         </p>
       </aside>
     </main>

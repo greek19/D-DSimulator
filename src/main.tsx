@@ -8,6 +8,7 @@ import { Guide, Rules, Tools, Invitations } from "./Controls";
 import { useNarrator } from "./Narrator";
 import { DMPanel } from "./DMPanel";
 import { Setup } from "./Setup";
+import { lobbyStorageKey } from "./invitation.ts";
 import { PlayerPage } from "./Lobby";
 import {
   parseInvite,
@@ -206,9 +207,9 @@ function App() {
   useEffect(() => {
     if (!s || s.ended || paused) return;
     tick(Date.now());
-    const timer = setInterval(() => tick(Date.now()), 15000);
+    const timer = setInterval(() => tick(Date.now()), settings.practice ? 1000 : 15000);
     return () => clearInterval(timer);
-  }, [!!s, paused, s?.ended]);
+  }, [!!s, paused, s?.ended, settings.practice]);
   const remaining = minutesLeft(table.clock, settings.hours, now);
   const [code, setCode] = useState("");
   const [archive, shelf] = useState<Table[]>(() => {
@@ -223,7 +224,7 @@ function App() {
   const [connectionError, setConnectionError] = useState("");
   const [commandBusy, setCommandBusy] = useState(false);
   const [adjusting, hold] = useState(false);
-  const [dmAutomatic, setDMAutomatic] = useState(false);
+  const [dmAutomatic, setDMAutomatic] = useState(settings.practice === true);
   const changeSettings = (settings: CampaignSettings) =>
     save((t) => ({ ...t, settings }));
   function switchTable(next: Table) {
@@ -239,7 +240,7 @@ function App() {
       return;
     }
     setCode("");
-    setDMAutomatic(false);
+    setDMAutomatic(next.settings.practice === true);
     voice.stop();
     shelf(others);
     save(next);
@@ -358,9 +359,9 @@ function App() {
     );
     save(syncParty({ ...t, party: access }, access, view));
     setCode(privateCode);
-    setDMAutomatic(false);
+    setDMAutomatic(t.settings.practice === true);
     try {
-      const key = "dd-lobby-host-v1";
+      const key = lobbyStorageKey(t.settings.practice);
       if (
         JSON.parse(localStorage.getItem(key) ?? "null")?.access?.id ===
         access.id
@@ -469,6 +470,12 @@ function App() {
     s?.ended,
   ]);
   const busy = commandBusy || !!connectionError;
+  const practiceFinished = settings.practice && (remaining === 0 || s?.quests?.[0]?.done);
+  useEffect(() => {
+    if (!practiceFinished || !s || s.ended || paused || busy) return;
+    const timer = setTimeout(() => void act({ type: "end" }), 100);
+    return () => clearTimeout(timer);
+  }, [practiceFinished, s?.ended, paused, busy, table.revision]);
   const locked = busy || !!table.combat || !!table.pendingCheck || !!s?.ended;
   const chooseTable = (
     <article>
@@ -549,7 +556,7 @@ function App() {
           </span>
           <Invitations
             access={table.party}
-            names={settings.players}
+            settings={settings}
             change={(party) => save((t) => ({ ...t, party }))}
           />
           {table.party.mode === "local" && (
@@ -659,7 +666,15 @@ function App() {
                 completate
               </p>
             )}
-            {table.opening && (
+            {settings.practice ? (
+              <article>
+                <h3>Il Master racconta</h3>
+                <p aria-live="polite">
+                  {s.log.find((line) => line.startsWith("DM · "))?.slice(5) ?? table.opening}
+                </p>
+                {!s.ended && <p>Giocate dai due telefoni. Qui vedete la scena e di chi è il turno.</p>}
+              </article>
+            ) : table.opening && (
               <details open={s.turn === 0 || undefined}>
                 <summary>Prologo del Dungeon Master</summary>
                 <p>{table.opening}</p>
@@ -669,14 +684,14 @@ function App() {
               voice.controls(table.opening ?? s.log.at(-1)!, s.log[0])}
             {!s.ended && (
               <>
-                <Guide t={table} />
-                <button
-                  className="gold"
-                  disabled={locked}
-                  onClick={() => void act({ type: "next" })}
-                >
-                  Prossimo turno
-                </button>
+                {!settings.practice && (
+                  <>
+                    <Guide t={table} />
+                    <button className="gold" disabled={locked} onClick={() => void act({ type: "next" })}>
+                      Prossimo turno
+                    </button>
+                  </>
+                )}
                 {table.pendingCheck && (
                   <article>
                     <b>Prova in attesa · CD {table.pendingCheck.dc}</b>
@@ -737,7 +752,7 @@ function App() {
             )}
             {s.ended && (
               <nav>
-                <button onClick={() => switchTable({ settings })}>
+                <button onClick={() => switchTable({ settings: settings.practice ? defaultSettings() : settings })}>
                   Riapri configurazione
                 </button>
                 <button

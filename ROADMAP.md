@@ -19,6 +19,7 @@ Stati: TODO, IN_PROGRESS, BLOCKED, DONE. P0 indica un prerequisito immediato, P1
 | M5 / MAP-02 | P1 | DONE | MAP-01 | Ambienti continui e distinti sulla griglia locale, con nebbia, zoom e pedine leggibili | Otto scenari WebP, verifica visiva della costa con/senza nebbia, build, 147 test e Chromium/WebKit in 5e e semplificato |
 | M5 / MAP-03 | P1 | DONE | MAP-02 | Orientamento originale delle illustrazioni e rotazione manuale a scatti di 90° per zona, anche a schermo intero | 147 test, build e collaudo Chromium/WebKit, inclusa la rotazione completa a 360 px con pedine e nebbia |
 | M6 / AUTH-01 | P1 | BLOCKED | Modello di accesso per host e ospiti, provider OAuth configurato e hosting protetto | Limitare l'accesso al portale alle persone autorizzate con Google e lista di accesso verificata dal server. Conservare una modalità di ingresso via QR approvata per gli ospiti | Verificare utenti autorizzati, utenti esclusi, inviti già emessi e ripresa |
+| M7 / TRY-01 | P1 | BLOCKED | BASE-03, BASE-07 | One-shot guidata per due principianti con tablet del Master AI e due telefoni, durata massima 20 minuti | Build e flusso WebKit con tre profili isolati superati. Resta il collaudo fisico con inferenza reale e codice privato. |
 
 ## Milestone pregresse consolidate
 

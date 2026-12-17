@@ -8,6 +8,15 @@ Apri **Prova audio e telefoni** nella schermata iniziale. Il tavolo verifica se 
 
 Inquadra il QR di prova da ciascun telefono e tocca **Prova il tocco**. Questa pagina verifica apertura e interazione senza creare una stanza e senza trasmettere credenziali. Per entrare nella partita scannerizza poi l’invito personale.
 
+## Prova guidata online con AI
+
+1. Sul tablet premi **Prova guidata online con AI**, poi **Crea lobby online**. Il tablet tiene aperta la mappa e mostra la narrazione.
+2. Mostra il QR di Luna al primo telefono e il QR di Ivo al secondo. Su ciascun telefono basta premere **Sono pronto**.
+3. Sul tablet premi **Tutti pronti**, inserisci il codice privato AI e avvia. Il Dungeon Master genera una storia breve con un obiettivo e spiega le prime azioni possibili.
+4. Ai telefoni arrivano la narrazione e le istruzioni del turno. Il giocatore attivo scrive un'azione e preme **Invia al Master AI**. Se serve un tiro, il suo telefono mostra **Lancia dado** e invia l'esito automaticamente.
+
+La storia punta a 15–20 minuti di gioco, con regole semplificate, un tiro introduttivo e senza combattimento. Il Master riceve l'indicazione di chiudere negli ultimi cinque minuti o dopo cinque turni risolti. La sessione termina al completamento dell'obiettivo o allo scadere dei 20 minuti di gioco mentre il tavolo è collegato. Dopo aver ricaricato il tablet, reinserisci il codice AI per riprendere la narrazione.
+
 ## Prova semplificata in cinque minuti
 
 Sul tablet premi **Prova semplificata sul tablet**. Inizia *Il faro delle nebbie* con Luna e Ivo, tutorial e dadi digitali. È una partita locale da due ore previste che puoi concludere subito. La storia è pronta, il tavolo decide le conseguenze senza consumare richieste AI.
@@ -37,7 +46,7 @@ Per giocare solo sul tablet scegli **Continua senza lobby**. Il gioco crea sched
 Il browser del tablet conserva l’accesso. In pausa puoi iniziare una nuova partita e ritrovare quelle sospese nella configurazione. Per cambiare tablet, scarica il file di accesso del master durante la pausa e importalo con **Riprendi da un altro tablet**. Proteggi questo file come una password. Dopo la rotazione di un invito scarica una copia aggiornata. Il file richiede una campagna ancora attiva sul server.
 
 - Online, una lobby o one-shot ha una durata di 24 ore dalla creazione. Una campagna avviata scade dopo 90 giorni senza modifiche. Leggere o aprire la pagina non prolunga la scadenza. La chiusura definitiva lascia il riepilogo online per 24 ore.
-- L’orologio del tablet suggerisce quando avvicinarsi alla conclusione. Metti in pausa prima di chiudere il browser per fermarlo. Non forza il termine della storia.
+- L’orologio del tablet suggerisce quando avvicinarsi alla conclusione. Metti in pausa prima di chiudere il browser per fermarlo. La prova guidata online usa invece un limite di 20 minuti.
 - Il diario conserva fino a 300 eventi recenti sul tablet, meno per stati molto grandi. Il telefono ne riceve fino a 20. Le schede altrui e le note del master restano escluse dalla vista giocatore. La prova locale condivide lo stesso archivio tra schede.
 - Groq riceve il tema e le impostazioni con nomi sostituiti per la generazione. La narrazione interattiva usa storia, nomi dei personaggi, azioni, note e contesto recente. Usa nomi di fantasia ed evita dati personali. Il codice AI resta in memoria e va reinserito dopo una ricarica. Il limite è condiviso, 30 richieste al giorno UTC con almeno 15 secondi tra chiamate.
 - **Voce e testo** usa la sintesi del dispositivo. Dal pannello voce puoi riascoltare il prologo o l’ultimo evento, sospendere, riprendere, regolare la velocità e ripetere. La disponibilità delle voci dipende dal browser. Il testo resta leggibile.

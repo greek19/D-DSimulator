@@ -27,7 +27,7 @@
     </main>
     <script>
       document.getElementById("reset").addEventListener("click", () => {
-        const savedKeys = new Set(["table-v1", "table-v2", "dd-shelf", "dd-lobby-host-v1"]);
+        const savedKeys = new Set(["table-v1", "table-v2", "dd-shelf", "dd-lobby-host-v1", "dd-practice-host-v1"]);
         try {
           for (const key of Object.keys(localStorage)) {
             if (savedKeys.has(key) || /^dd-lobby-[a-f0-9]{12}$/.test(key)) {
