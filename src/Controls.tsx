@@ -1,4 +1,5 @@
-import { condition } from "./combat.ts";
+import { EncounterSetup, EnemyTurn, Initiative } from "./Encounter";
+import { levelOf } from "./progression.ts";
 import { Advance } from "./Progress";
 import { useState } from "react";
 import {
@@ -233,30 +234,8 @@ export function Tools({ t, act, busy }: Props) {
             <summary>Combattimento e riposo</summary>
             {t.combat ? (
               <>
-                <p>
-                  Round {t.combat.round} ·{" "}
-                  {t.combat.status === "active"
-                    ? "Turno di " + t.combat.fighters[t.combat.index].name
-                    : t.combat.status === "victory"
-                      ? "Vittoria"
-                      : "Sconfitta"}
-                </p>
-                {t.combat.fighters.map((f) => (
-                  <p key={f.id}>
-                    {f.name} · PF {f.hp}/{f.maxHp} · CA {f.ac} · iniziativa{" "}
-                    {f.initiative}
-                    {condition(f)}
-                  </p>
-                ))}
-                {t.combat.status === "active" &&
-                  t.combat.fighters[t.combat.index].seat === null && (
-                    <button
-                      disabled={busy}
-                      onClick={() => void act({ type: "enemyAttack" })}
-                    >
-                      Attacco nemico
-                    </button>
-                  )}
+                <Initiative combat={t.combat} />
+                <EnemyTurn combat={t.combat} disabled={busy} act={act} />
                 {t.combat.fighters.some((f) => f.dying) && (
                   <p>
                     Completa le salvezze contro morte o soccorri gli alleati
@@ -286,32 +265,13 @@ export function Tools({ t, act, busy }: Props) {
                     )
                     .join(" / ")}
                 </p>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void act({
-                      type: "startCombat",
-                      enemies: Number(
-                        new FormData(e.currentTarget).get("enemies"),
-                      ),
-                    });
-                  }}
-                >
-                  <label>
-                    Avversari{" "}
-                    <input
-                      name="enemies"
-                      type="number"
-                      min="1"
-                      max="6"
-                      defaultValue="1"
-                      required
-                    />
-                  </label>
-                  <button disabled={blocked || !!t.dmWork}>
-                    Avvia incontro
-                  </button>
-                </form>
+                <EncounterSetup
+                  key={s.xp ?? 0}
+                  level={levelOf(s.xp)}
+                  five={s.rules === "5e"}
+                  disabled={blocked || !!t.dmWork}
+                  act={act}
+                />
                 <nav>
                   <button
                     disabled={
@@ -439,14 +399,14 @@ export function Rules() {
         uno. Il master verifica i tempi.
       </p>
       <p>
-        Incontro rapido. Iniziativa automatica, d20 contro la classe armatura, 1
-        manca e 20 raddoppia i dadi danno. A zero PF, nella modalità
-        semplificata il personaggio salta il turno. In 5e esegue salvezze contro
-        morte finché torna cosciente, si stabilizza o muore. Un alleato può
-        stabilizzarlo con Medicina CD 10. Se il danno in eccesso raggiunge il
-        massimo dei PF, la morte è immediata. Il master può rettificare i PF
-        dopo lo scontro. Per distanze, equipaggiamento, capacità non elencate e
-        magie aggiuntive decide il master.
+        Iniziativa automatica o d20 sulle schede, più Destrezza. Attacco con d20
+        contro la classe armatura, 1 manca e 20 raddoppia i dadi danno. A zero
+        PF, nella modalità semplificata il personaggio salta il turno. In 5e
+        esegue salvezze contro morte finché torna cosciente, si stabilizza o
+        muore. Un alleato può stabilizzarlo con Medicina CD 10. Se il danno in
+        eccesso raggiunge il massimo dei PF, la morte è immediata. Il master può
+        rettificare i PF dopo lo scontro. Per distanze, equipaggiamento,
+        capacità non elencate e magie aggiuntive decide il master.
       </p>
       <a href="./SRD.txt" target="_blank" rel="noreferrer">
         Attribuzione SRD 5.1 · CC BY 4.0

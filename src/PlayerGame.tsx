@@ -1,7 +1,8 @@
 import { Features } from "./ClassPanel";
 import { sneakDice } from "./features.ts";
 import { Loadout } from "./Loadout";
-import { condition, trickDice, damageDice } from "./combat.ts";
+import { Initiative } from "./Encounter";
+import { trickDice, damageDice } from "./combat.ts";
 import { Track, Improve } from "./Progress";
 import { levelOf } from "./progression.ts";
 import { useState } from "react";
@@ -122,6 +123,7 @@ export function PlayerGame({
         setResult(undefined);
       if (command.type === "intent") setIntent("");
       if (
+        command.type === "initiative" ||
         command.type === "attack" ||
         command.type === "cantrip" ||
         command.type === "cast" ||
@@ -229,7 +231,7 @@ export function PlayerGame({
           send={send}
         />
       )}
-      {v.five && !v.ended && !dead && (
+      {v.five && !v.ended && !dead && !combat?.waiting && (
         <Features
           v={v}
           seat={access.seat}
@@ -240,22 +242,48 @@ export function PlayerGame({
       )}
       {combat && (
         <article>
-          <h2>Combattimento · round {combat.round}</h2>
-          <p>
-            {combat.status === "active"
-              ? "Turno di " + actor?.name
-              : combat.status === "victory"
-                ? "Vittoria"
-                : "Sconfitta"}
-          </p>
-          {combat.fighters.map((f) => (
-            <p key={f.id}>
-              {f.name} · PF {f.hp}/{f.maxHp} · CA {f.ac} · iniziativa{" "}
-              {f.initiative}
-              {condition(f)}
-            </p>
-          ))}
-          {turn && !!combat.extra && <p>Attacchi rimanenti · {combat.extra}</p>}
+          <h2>Combattimento</h2>
+          {turn && combat.waiting && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send({
+                  type: "initiative",
+                  ...(manual
+                    ? {
+                        physical: Number(
+                          new FormData(e.currentTarget).get("face"),
+                        ),
+                      }
+                    : {}),
+                });
+              }}
+            >
+              <fieldset disabled={!canAct || animating}>
+                <p>
+                  Il tavolo aggiunge automaticamente il modificatore di
+                  Destrezza.
+                </p>
+                {manual && (
+                  <label>
+                    Iniziativa · d20
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      name="face"
+                      min={1}
+                      max={20}
+                      required
+                    />
+                  </label>
+                )}
+                <button className="gold">
+                  {manual ? "Registra iniziativa" : "Tira iniziativa"}
+                </button>
+              </fieldset>
+            </form>
+          )}
+          <Initiative combat={combat} />
           {turn && actor?.dying && combat.status === "active" && (
             <form
               key={"save" + v.revision}
@@ -278,213 +306,222 @@ export function PlayerGame({
               </fieldset>
             </form>
           )}
-          {turn && !!actor?.hp && combat.status === "active" && (
-            <>
-              <form
-                key={"attack" + v.revision}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void send({
-                    type: "attack",
-                    sneak: sneak && extraDice > 0,
-                    target: enemy.id,
-                    ...(manual ? { physical: values(e.currentTarget) } : {}),
-                  });
-                }}
-              >
-                <fieldset disabled={!canAct || animating}>
-                  <label>
-                    Bersaglio
-                    <select
-                      value={enemy?.id}
-                      onChange={(e) => select(e.target.value)}
-                    >
-                      {enemies.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {extraDice > 0 && (
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={sneak}
-                        onChange={(e) => ambush(e.target.checked)}
-                      />{" "}
-                      Attacco furtivo +{extraDice}d6 · condizioni verificate dal
-                      master
-                    </label>
-                  )}
-                  {manual && (
-                    <>
-                      <label>
-                        Attacco · d20
-                        <input
-                          type="number"
-                          name="face"
-                          min={1}
-                          max={20}
-                          required
-                          value={attack}
-                          onChange={(e) => setAttack(e.target.value)}
-                        />
-                      </label>
-                      {hit && (
-                        <Physical
-                          sides={damageDice(
-                            actor,
-                            Number(attack),
-                            sneak ? extraDice : 0,
-                          )}
-                        />
-                      )}
-                    </>
-                  )}
-                  <button className="gold">Attacca</button>
-                </fieldset>
-              </form>
-              {!combat.extra && combat.fighters.some((f) => f.dying) && (
+          {turn &&
+            !combat.waiting &&
+            !!actor?.hp &&
+            combat.status === "active" && (
+              <>
                 <form
-                  key={"aid" + v.revision}
+                  key={"attack" + v.revision}
                   onSubmit={(e) => {
                     e.preventDefault();
                     void send({
-                      type: "stabilize",
-                      target: String(new FormData(e.currentTarget).get("ally")),
-                      physical: manual ? values(e.currentTarget) : undefined,
-                    });
-                  }}
-                >
-                  <fieldset disabled={!canAct || animating}>
-                    <label>
-                      Soccorri un alleato
-                      <select name="ally">
-                        {combat.fighters
-                          .filter((f) => f.dying)
-                          .map((f) => (
-                            <option key={f.id} value={f.id}>
-                              {f.name}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                    {manual && <Physical sides={[20]} />}
-                    <button>Stabilizza · Medicina CD 10</button>
-                  </fieldset>
-                </form>
-              )}
-              {!combat.extra && stats.cantrip && enemy && (
-                <form
-                  key={"trick" + v.revision}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void send({
-                      type: "cantrip",
+                      type: "attack",
+                      sneak: sneak && extraDice > 0,
                       target: enemy.id,
                       ...(manual ? { physical: values(e.currentTarget) } : {}),
                     });
                   }}
                 >
                   <fieldset disabled={!canAct || animating}>
-                    <p>
-                      <b>{stats.cantrip.name}</b> · {enemy.name} · senza slot
-                    </p>
-                    <p>
-                      {stats.cantrip.save
-                        ? "Salvezza automatica " +
-                          stats.cantrip.save +
-                          " contro CD " +
-                          (8 + stats.spellAttack)
-                        : "Tiro per colpire +" + stats.spellAttack}{" "}
-                      · {stats.cantripDice}d{stats.cantrip.sides}
-                    </p>
-                    {manual && (
-                      <>
-                        {stats.cantrip.save ? (
-                          <p>
-                            Inserisci i danni prima della salvezza del
-                            bersaglio.
-                          </p>
-                        ) : (
-                          <label>
-                            Trucchetto · d20
-                            <input
-                              type="number"
-                              name="face"
-                              min={1}
-                              max={20}
-                              required
-                              value={trick}
-                              onChange={(e) => setTrick(e.target.value)}
-                            />
-                          </label>
-                        )}
-                        <Physical
-                          sides={trickDice(stats, Number(trick), enemy.ac)}
-                        />
-                      </>
-                    )}
-                    <button>Lancia trucchetto</button>
-                  </fieldset>
-                </form>
-              )}
-              {!combat.extra && stats.spell && !!spellTargets?.length && (
-                <form
-                  key={"spell" + v.revision}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void send({
-                      type: "cast",
-                      rank,
-                      target: String(
-                        new FormData(e.currentTarget).get("target"),
-                      ),
-                      ...(manual ? { physical: values(e.currentTarget) } : {}),
-                    });
-                  }}
-                >
-                  <fieldset disabled={!canAct || animating || !v.slots}>
                     <label>
-                      Livello slot
+                      Bersaglio
                       <select
-                        value={rank}
-                        onChange={(e) => pickRank(Number(e.target.value))}
+                        value={enemy?.id}
+                        onChange={(e) => select(e.target.value)}
                       >
-                        {ranks.map((n, i) =>
-                          stats.ranks[i] ? (
-                            <option key={i} value={i + 1} disabled={!n}>
-                              {i + 1}° · {n} disponibili
-                            </option>
-                          ) : null,
-                        )}
-                      </select>
-                    </label>
-                    <label>
-                      {stats.spell} · {v.slots} slot
-                      <select name="target">
-                        {spellTargets.map((f) => (
+                        {enemies.map((f) => (
                           <option key={f.id} value={f.id}>
                             {f.name}
                           </option>
                         ))}
                       </select>
                     </label>
-                    {manual && !ward && (
-                      <Physical
-                        key={rank}
-                        sides={Array(healing ? rank : 2 + rank).fill(
-                          healing ? 8 : 4,
-                        )}
-                      />
+                    {extraDice > 0 && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={sneak}
+                          onChange={(e) => ambush(e.target.checked)}
+                        />{" "}
+                        Attacco furtivo +{extraDice}d6 · condizioni verificate
+                        dal master
+                      </label>
                     )}
-                    <button>Lancia incantesimo</button>
+                    {manual && (
+                      <>
+                        <label>
+                          Attacco · d20
+                          <input
+                            type="number"
+                            name="face"
+                            min={1}
+                            max={20}
+                            required
+                            value={attack}
+                            onChange={(e) => setAttack(e.target.value)}
+                          />
+                        </label>
+                        {hit && (
+                          <Physical
+                            sides={damageDice(
+                              actor,
+                              Number(attack),
+                              sneak ? extraDice : 0,
+                            )}
+                          />
+                        )}
+                      </>
+                    )}
+                    <button className="gold">Attacca</button>
                   </fieldset>
                 </form>
-              )}
-            </>
-          )}
+                {!combat.extra && combat.fighters.some((f) => f.dying) && (
+                  <form
+                    key={"aid" + v.revision}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void send({
+                        type: "stabilize",
+                        target: String(
+                          new FormData(e.currentTarget).get("ally"),
+                        ),
+                        physical: manual ? values(e.currentTarget) : undefined,
+                      });
+                    }}
+                  >
+                    <fieldset disabled={!canAct || animating}>
+                      <label>
+                        Soccorri un alleato
+                        <select name="ally">
+                          {combat.fighters
+                            .filter((f) => f.dying)
+                            .map((f) => (
+                              <option key={f.id} value={f.id}>
+                                {f.name}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      {manual && <Physical sides={[20]} />}
+                      <button>Stabilizza · Medicina CD 10</button>
+                    </fieldset>
+                  </form>
+                )}
+                {!combat.extra && stats.cantrip && enemy && (
+                  <form
+                    key={"trick" + v.revision}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void send({
+                        type: "cantrip",
+                        target: enemy.id,
+                        ...(manual
+                          ? { physical: values(e.currentTarget) }
+                          : {}),
+                      });
+                    }}
+                  >
+                    <fieldset disabled={!canAct || animating}>
+                      <p>
+                        <b>{stats.cantrip.name}</b> · {enemy.name} · senza slot
+                      </p>
+                      <p>
+                        {stats.cantrip.save
+                          ? "Salvezza automatica " +
+                            stats.cantrip.save +
+                            " contro CD " +
+                            (8 + stats.spellAttack)
+                          : "Tiro per colpire +" + stats.spellAttack}{" "}
+                        · {stats.cantripDice}d{stats.cantrip.sides}
+                      </p>
+                      {manual && (
+                        <>
+                          {stats.cantrip.save ? (
+                            <p>
+                              Inserisci i danni prima della salvezza del
+                              bersaglio.
+                            </p>
+                          ) : (
+                            <label>
+                              Trucchetto · d20
+                              <input
+                                type="number"
+                                name="face"
+                                min={1}
+                                max={20}
+                                required
+                                value={trick}
+                                onChange={(e) => setTrick(e.target.value)}
+                              />
+                            </label>
+                          )}
+                          <Physical
+                            sides={trickDice(stats, Number(trick), enemy.ac)}
+                          />
+                        </>
+                      )}
+                      <button>Lancia trucchetto</button>
+                    </fieldset>
+                  </form>
+                )}
+                {!combat.extra && stats.spell && !!spellTargets?.length && (
+                  <form
+                    key={"spell" + v.revision}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void send({
+                        type: "cast",
+                        rank,
+                        target: String(
+                          new FormData(e.currentTarget).get("target"),
+                        ),
+                        ...(manual
+                          ? { physical: values(e.currentTarget) }
+                          : {}),
+                      });
+                    }}
+                  >
+                    <fieldset disabled={!canAct || animating || !v.slots}>
+                      <label>
+                        Livello slot
+                        <select
+                          value={rank}
+                          onChange={(e) => pickRank(Number(e.target.value))}
+                        >
+                          {ranks.map((n, i) =>
+                            stats.ranks[i] ? (
+                              <option key={i} value={i + 1} disabled={!n}>
+                                {i + 1}° · {n} disponibili
+                              </option>
+                            ) : null,
+                          )}
+                        </select>
+                      </label>
+                      <label>
+                        {stats.spell} · {v.slots} slot
+                        <select name="target">
+                          {spellTargets.map((f) => (
+                            <option key={f.id} value={f.id}>
+                              {f.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {manual && !ward && (
+                        <Physical
+                          key={rank}
+                          sides={Array(healing ? rank : 2 + rank).fill(
+                            healing ? 8 : 4,
+                          )}
+                        />
+                      )}
+                      <button>Lancia incantesimo</button>
+                    </fieldset>
+                  </form>
+                )}
+              </>
+            )}
         </article>
       )}
       {result && (

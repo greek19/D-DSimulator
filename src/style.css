@@ -657,6 +657,59 @@ aside {
   border: 1px solid #446268;
   border-radius: 12px;
 }
-.xp-track header { margin: 0; }
-.xp-track progress { width: 100%; accent-color: #efc685; height: 12px; }
-.xp-track div { font-size: .88em; color: #d3e2d9; }
+.xp-track header {
+  margin: 0;
+}
+.xp-track progress {
+  width: 100%;
+  accent-color: #efc685;
+  height: 12px;
+}
+.xp-track div {
+  font-size: 0.88em;
+  color: #d3e2d9;
+}
+
+.encounter details,
+.initiative li {
+  padding: 10px 12px;
+  margin: 8px 0;
+  background: #0c2026;
+  border: 1px solid #355355;
+  border-radius: 12px;
+}
+.enc-field,
+.initiative li > div:first-child {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.enc-field input[type="number"],
+.enc-field select {
+  width: 84px;
+  margin: 0;
+}
+.initiative {
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.initiative [aria-current] {
+  border-color: #efc685;
+  background: #203d40;
+}
+.initiative [aria-current] strong {
+  color: #ffda92;
+}
+.initiative span {
+  color: #bfdbd5;
+  font-size: 14px;
+}
+.initiative meter {
+  width: 100%;
+  height: 12px;
+  display: block;
+  margin-top: 4px;
+}

@@ -34,6 +34,12 @@ Il browser del tablet conserva l’accesso. In pausa puoi iniziare una nuova par
 
 La modalità semplificata usa il modificatore della caratteristica. Il profilo **5e** usa un sottoinsieme del [SRD 5.1](https://www.dndbeyond.com/srd) con dodici classi singole, punteggi base scambiabili, bonus di specie, competenze preassegnate e tiri salvezza. Le varianti predefinite sono elfo alto, nano delle colline, halfling piedelesto e gnomo delle rocce. Il master sceglie vantaggio o svantaggio, abilità e CD della prova. L’esito viene calcolato dal motore di gioco.
 
+### Preparare un incontro
+
+In **Combattimento e riposo** puoi avviare subito uno scontro con 1–6 predoni, oppure attivare **Personalizza gli avversari**. Apri la scheda di ciascun nemico e scegli Predone, Esploratrice, Sentinella o Campione. Imposta un nome distinto, PF, CA, attacchi, danni e modificatori. Il bonus DES serve per iniziativa e salvezza, SAG per la salvezza. I profili sono suggerimenti originali adattati al livello. Il master valuta la difficoltà rispetto al numero di giocatori, alle risorse rimaste e alla situazione. Quando il DM AI propone un incontro in 5e dal livello 2, il motore prepara i profili dal numero di nemici approvato.
+
+Con **Tira l’iniziativa dalle schede** ciascun personaggio cosciente tira il d20, in ordine di posto, con la propria preferenza per i dadi. Inserisci solo la faccia fisica. Il gioco aggiunge Destrezza e ordina i turni. Sul tablet puoi usare **Completa i tiri mancanti** per generare solo i risultati ancora in attesa. Senza questa opzione l’ordine viene calcolato subito. Gli avversari tirano sempre in automatico. Se gestisci tu i nemici puoi scegliere un bersaglio cosciente per ogni colpo. L’automazione sceglie chi ha meno PF.
+
 ### Dal livello 1 al 20
 
 - Sul tablet apri **Progressione del gruppo**. Scegli un traguardo per passare alla prossima soglia oppure assegna punti esperienza per personaggio. Inserisci una motivazione da riportare sul diario. L’assegnazione definitiva è disponibile tra le scene, quando non ci sono prove, proposte o incontri in corso.

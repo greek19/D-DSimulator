@@ -424,6 +424,7 @@ function App() {
       !dmAutomatic ||
       !c ||
       c.status !== "active" ||
+      c.waiting ||
       c.fighters[c.index].seat !== null ||
       paused ||
       commandBusy ||

@@ -1,3 +1,4 @@
+import { checkOpponent, preset, type Opponent } from "./encounters.ts";
 import type { Sheet } from "./lobby.ts";
 import { roll } from "./dice.ts";
 import { mod, profile, throwDice, checkBonus } from "./rules.ts";
@@ -12,6 +13,9 @@ export type Fighter = {
   damage: number;
   dice?: number;
   initiative: number;
+  initiativeRoll?: number;
+  saveDex?: number;
+  saveWis?: number;
   damageBonus?: number;
   attacks?: number;
   rage?: { until: number; damage: number };
@@ -30,6 +34,7 @@ export type Combat = {
   status: "active" | "victory" | "defeat";
   log: string[];
   extra?: number;
+  waiting?: number[];
   last?: { values: number[]; sides: number[]; seat: number | null };
 };
 const die = (n: number, r: () => number) => roll(1, n, 0, r).total;
@@ -43,11 +48,16 @@ export function startCombat(
   initiative?: number[],
   level = 1,
   dead?: boolean[],
+  opponents?: Opponent[],
+  collect = false,
 ): Combat {
   if (
     !Number.isInteger(enemyCount) ||
     enemyCount < 1 ||
     enemyCount > 6 ||
+    typeof collect !== "boolean" ||
+    (opponents !== undefined &&
+      (!Array.isArray(opponents) || opponents.length !== enemyCount)) ||
     !sheets.length
   )
     throw Error("Incontro non valido");
@@ -55,8 +65,9 @@ export function startCombat(
     const { hp, scores, prof, ac, attacks, gear } = profile(s, five, level),
       dex = mod(scores[1]),
       bonus = gear?.bonus ?? Math.max(mod(scores[0]), dex);
-    const init = initiative?.[seat] ?? die(20, r);
-    if (!Number.isInteger(init) || init < 1 || init > 20)
+    const pending = collect && !dead?.[seat] && (health?.[seat] ?? hp) > 0;
+    const init = pending ? 0 : (initiative?.[seat] ?? die(20, r));
+    if (!pending && (!Number.isInteger(init) || init < 1 || init > 20))
       throw Error("Iniziativa non valida");
     return {
       id: "p" + seat,
@@ -80,33 +91,108 @@ export function startCombat(
               : 1
           : 0,
       initiative: init + dex,
+      ...(init ? { initiativeRoll: init } : {}),
     };
   });
-  for (let i = 0; i < enemyCount; i++)
+  const waiting = fighters
+    .filter((f) => f.initiativeRoll === undefined)
+    .map((f) => f.seat!);
+  for (let i = 0; i < enemyCount; i++) {
+    const o = opponents
+      ? checkOpponent(opponents[i])
+      : preset("Predone", 1, five);
+    const init = die(20, r);
     fighters.push({
       id: "e" + i,
-      name: "Predone " + (i + 1),
+      name: opponents ? o.name : o.name + " " + (i + 1),
       seat: null,
-      hp: 7,
-      maxHp: 7,
-      ac: 12,
-      attack: 3,
-      damage: 6,
-      damageBonus: five ? 1 : 0,
-      initiative: die(20, r) + 1,
+      hp: o.hp,
+      maxHp: o.hp,
+      ac: o.ac,
+      attack: o.attack,
+      damage: o.damage,
+      damageBonus: o.damageBonus,
+      dice: o.dice,
+      attacks: o.attacks,
+      saveDex: o.dex,
+      saveWis: o.wis,
+      initiative: init + o.dex,
+      initiativeRoll: init,
     });
-  fighters.sort(
-    (a, b) => b.initiative - a.initiative || a.id.localeCompare(b.id),
-  );
+  }
+  if (opponents) {
+    const names = new Set(
+      sheets.map((s) => s.characterName.trim().toLowerCase()),
+    );
+    for (const f of fighters.filter((f) => f.seat === null)) {
+      const key = f.name.toLowerCase();
+      if (names.has(key))
+        throw Error("Dai un nome distinto a ciascun avversario");
+      names.add(key);
+    }
+  }
+  if (!waiting.length) fighters.sort(byInitiative);
   if (!fighters.some((f) => f.seat !== null && f.hp > 0))
     throw Error("Il gruppo deve recuperare prima di combattere");
   return {
     fighters,
     index: fighters.findIndex((f) => f.hp > 0),
+    ...(waiting.length ? { waiting } : {}),
     round: 1,
     saves: five,
     status: "active",
     log: ["Inizia il combattimento"],
+  };
+}
+const byInitiative = (a: Fighter, b: Fighter) =>
+  b.initiative - a.initiative || a.id.localeCompare(b.id);
+
+export function initiativeCombat(
+  c: Combat,
+  seat: number | null,
+  r: () => number,
+  manual = false,
+  physical?: number,
+): Combat {
+  if (
+    !c.waiting?.length ||
+    c.status !== "active" ||
+    (seat !== null && !c.waiting.includes(seat))
+  )
+    throw Error("Nessuna iniziativa da tirare");
+  const { waiting: pending, ...current } = c;
+  const waiting = seat === null ? [] : pending.filter((i) => i !== seat);
+  const log: string[] = [];
+  let last: Combat["last"];
+  const fighters = c.fighters.map((f) => {
+    if (
+      f.seat === null ||
+      !pending.includes(f.seat) ||
+      (seat !== null && seat !== f.seat)
+    )
+      return f;
+    const [d] = throwDice(
+      [20],
+      physical === undefined ? undefined : [physical],
+      manual,
+      r,
+    );
+    const total = f.initiative + d;
+    last = { values: [d], sides: [20], seat: f.seat };
+    log.push(f.name + " · d20 " + d + " · totale " + total);
+    return { ...f, initiativeRoll: d, initiative: total };
+  });
+  if (!waiting.length) fighters.sort(byInitiative);
+  const msg = "Iniziativa · " + log.join(" / ");
+  return {
+    ...current,
+    fighters,
+    ...(waiting.length ? { waiting } : {}),
+    index: fighters.findIndex((f) =>
+      waiting.length ? f.seat === waiting[0] : f.hp > 0,
+    ),
+    log: [msg, ...c.log].slice(0, 100),
+    last,
   };
 }
 function finish(
@@ -216,7 +302,8 @@ export function attackCombat(
   physical?: number[],
   sneak = 0,
 ): Combat {
-  if (c.status !== "active") throw Error("Combattimento concluso");
+  if (c.status !== "active" || c.waiting)
+    throw Error("Attacco non disponibile");
   const actor = c.fighters[c.index],
     target = c.fighters.find((f) => f.id === targetId);
   if (
@@ -356,11 +443,21 @@ export function castCombat(
     sides,
   );
 }
-export function enemyAttack(c: Combat, r = Math.random): Combat {
+export function enemyAttack(
+  c: Combat,
+  r = Math.random,
+  targetId?: string,
+): Combat {
+  if (c.waiting) throw Error("Completa prima l’iniziativa");
   const actor = c.fighters[c.index];
   if (actor.seat !== null) throw Error("Turno del giocatore");
   const target = c.fighters
-    .filter((f) => f.seat !== null && f.hp > 0)
+    .filter(
+      (f) =>
+        f.seat !== null &&
+        f.hp > 0 &&
+        (targetId === undefined || targetId === f.id),
+    )
     .sort((a, b) => a.hp - b.hp)[0];
   if (!target) throw Error("Nessun bersaglio");
   return attackCombat(c, actor.id, target.id, r);
@@ -499,7 +596,8 @@ export function castTrick(
     manual,
     r,
   );
-  const saveBonus = spell.save === "DES" ? 1 : 0;
+  const saveBonus =
+    spell.save === "DES" ? (target.saveDex ?? 1) : (target.saveWis ?? 0);
   const dc = 8 + stats.spellAttack;
   const hit = spell.save ? d + saveBonus < dc : !!sides.length;
   const total = hit ? damage.reduce((a, b) => a + b, 0) : 0;

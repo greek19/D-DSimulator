@@ -224,8 +224,43 @@ async function run() {
     }
     await button(p, "Prossimo turno");
     await p.getByText("Combattimento e riposo", { exact: true }).click();
+    await p.locator("select[name=enemies]").selectOption("2");
+    await p.getByLabel("Personalizza gli avversari").check();
+    await p.locator(".encounter summary").first().click();
+    await p.getByLabel("Applica profilo").first().selectOption("Campione");
+    await p.getByLabel("Nome dell’avversario 1").fill("Capitano del guado");
+    await p.getByLabel("Punti ferita", { exact: true }).first().fill("73");
+    await p.getByLabel("Tira l’iniziativa dalle schede").check();
+    await width(p);
     await button(p, "Avvia incontro");
+    await p
+      .locator(".initiative")
+      .filter({ hasText: "Capitano del guado" })
+      .waitFor();
+    if (remote) {
+      await players[0].getByLabel("Iniziativa · d20").fill("17");
+      await button(players[0], "Registra iniziativa");
+      await button(players[1], "Tira iniziativa");
+    } else {
+      await button(p, "Scheda di turno");
+      await button(p, "Tira iniziativa");
+      await p
+        .locator("dialog")
+        .getByText(/Iniziativa · tocca a/)
+        .waitFor();
+      await button(p, "Torna alla mappa");
+      await p
+        .locator("aside")
+        .getByText(/Tiri in attesa · 1/)
+        .waitFor();
+      await button(p, "Completa i tiri mancanti");
+    }
     await p.getByText(/Round 1/).waitFor();
+    await p
+      .locator(".initiative")
+      .getByText(/73\/73/)
+      .waitFor();
+    console.log("PASS custom enemies, individual initiative and turn order");
     await button(p, "Salva e chiudi incontro");
     await p.getByText("SESSIONE IN PAUSA").waitFor({ timeout: 50000 });
     // Polling can display the committed pause while the retry is still in flight.
@@ -277,6 +312,10 @@ async function run() {
     await p.getByText(/Round 1/).waitFor();
     await p
       .getByText("Progressione del gruppo · livello 5", { exact: true })
+      .waitFor();
+    await p
+      .locator(".initiative")
+      .getByText(/73\/73/)
       .waitFor();
     await button(p, "Termina incontro");
     await button(p, "Metti in pausa");

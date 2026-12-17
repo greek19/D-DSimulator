@@ -1,8 +1,10 @@
+import { roster, type Opponent } from "./encounters.ts";
 import { feature, rageBonus, sneakDice } from "./features.ts";
 import { equipment, type Gear } from "./gear.ts";
 import { apply, start, type Action, type Session } from "./game.ts";
 import {
   startCombat,
+  initiativeCombat,
   restoreInCombat,
   spendAction,
   aidCombat,
@@ -102,8 +104,14 @@ export type HostCommand =
   | Action
   | { type: "award"; amount: number; reason: string }
   | { type: "rest"; kind: "short" | "long" }
-  | { type: "startCombat"; enemies: number }
-  | { type: "enemyAttack" }
+  | {
+      type: "startCombat";
+      enemies: number;
+      opponents?: Opponent[];
+      collect?: boolean;
+    }
+  | { type: "completeInitiative" }
+  | { type: "enemyAttack"; target?: string }
   | { type: "endCombat" }
   | ({ type: "dmResolve" | "publish" } & Story)
   | ({ type: "check"; narration: string } & Omit<PendingCheck, "seat">)
@@ -112,6 +120,7 @@ export type HostCommand =
   | { type: "resume" }
   | { type: "correct"; seat: number; hp: number; reason: string };
 export type PlayerCommand =
+  | { type: "initiative"; physical?: number }
   | {
       type: "attack" | "cast";
       target: string;
@@ -381,6 +390,7 @@ function story(
           undefined,
           level(p),
           p.dead,
+          level(p) > 1 ? roster(Number(e.value), level(p), true) : undefined,
         );
         session = note(session, "Inizia il combattimento");
         break;
@@ -535,15 +545,26 @@ export function hostCommand(
         undefined,
         level(p),
         p.dead,
+        a.opponents,
+        a.collect,
       ),
-      session: note(p.session, "Inizia il combattimento"),
+      session: note(
+        p.session,
+        a.collect
+          ? "Iniziativa · tirate dalle schede in ordine di posto"
+          : "Inizia il combattimento",
+      ),
     });
+  }
+  if (a.type === "completeInitiative") {
+    if (!p.combat) throw Error("Nessun combattimento");
+    return resolveCombat(p, initiativeCombat(p.combat, null, random));
   }
   if (a.type === "endCombat" || a.type === "enemyAttack") {
     if (!p.combat) throw Error("Nessun combattimento");
     return a.type === "endCombat"
       ? resolveCombat(p, p.combat, true)
-      : resolveCombat(p, enemyAttack(p.combat, random));
+      : resolveCombat(p, enemyAttack(p.combat, random, a.target));
   }
   if (a.type === "cancelCheck") {
     if (!p.pendingCheck) throw Error("Nessuna prova");
@@ -757,6 +778,20 @@ export function playerCommand(
   if (!Number.isInteger(seat) || !sheet) throw Error("Posto non valido");
   if (p.dead?.[seat])
     throw Error("Il personaggio è morto. Serve una decisione del master.");
+  if (p.combat?.waiting) {
+    if (a.type !== "initiative" || p.combat.waiting[0] !== seat)
+      throw Error("Attendi il turno per l’iniziativa");
+    return resolveCombat(
+      p,
+      initiativeCombat(
+        p.combat,
+        seat,
+        random,
+        sheet.dice === "physical",
+        a.physical,
+      ),
+    );
+  }
   if (a.type === "feature" || a.type === "useSlot")
     return usePower(p, seat, a, random);
   if (a.type === "improve") {
