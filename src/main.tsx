@@ -181,8 +181,27 @@ function App() {
     [warning, warn] = useState(""),
     [panel, open] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
+  const [mapExpanded, setMapExpanded] = useState(false);
+  const [mapChatOpen, setMapChatOpen] = useState(false);
+  const mapToggle = useRef<HTMLButtonElement>(null);
+  const chatToggle = useRef<HTMLButtonElement>(null);
+  const mapChat = useRef<HTMLDivElement>(null);
   const { settings, session: s, paused } = table;
   const voice = useNarrator();
+  useEffect(() => {
+    if (paused || !s) {
+      setMapExpanded(false);
+      setMapChatOpen(false);
+    }
+  }, [paused, !!s]);
+  useEffect(() => {
+    if (mapExpanded && mapChatOpen) mapChat.current?.focus();
+  }, [mapExpanded, mapChatOpen]);
+  function toggleMap() {
+    setMapExpanded(!mapExpanded);
+    setMapChatOpen(false);
+    mapToggle.current?.focus();
+  }
   const [now, tick] = useState(Date.now);
   useEffect(() => {
     if (!s || s.ended || paused) return;
@@ -587,15 +606,45 @@ function App() {
           {chooseTable}
         </>
       ) : (
-        <main>
+        <main
+          className={mapExpanded ? "map-expanded" : undefined}
+          onKeyDown={(event) => {
+            if (!mapExpanded || event.key !== "Escape") return;
+            event.preventDefault();
+            if (mapChatOpen && mapChat.current?.contains(event.target as Node)) {
+              setMapChatOpen(false);
+              chatToggle.current?.focus();
+            } else {
+              toggleMap();
+            }
+          }}
+        >
           <MapBoard
+            notice={mapExpanded ? connectionError || warning : undefined}
             s={s}
             locked={locked}
             move={(id) => void act({ type: "move", id })}
             step={(seat, cell) => void act({ type: "step", seat, cell })}
             link={(id) => void act({ type: "link", id })}
+            viewControls={
+              <>
+                <button ref={mapToggle} aria-pressed={mapExpanded} onClick={toggleMap}>
+                  {mapExpanded ? "Esci da schermo intero" : "Schermo intero"}
+                </button>
+                {mapExpanded && !s.ended && (
+                  <button
+                    ref={chatToggle}
+                    aria-controls="map-chat"
+                    aria-expanded={mapChatOpen}
+                    onClick={() => setMapChatOpen(!mapChatOpen)}
+                  >
+                    {mapChatOpen ? "Chiudi chat" : "Apri chat"}
+                  </button>
+                )}
+              </>
+            }
           />
-          <aside>
+          <aside className={mapChatOpen && !s.ended ? "map-chat-open" : undefined}>
             <small>{s.ended ? "RIEPILOGO" : "TURNO " + (s.turn + 1)}</small>
             <h2>
               {s.ended
@@ -640,22 +689,31 @@ function App() {
                     </button>
                   </article>
                 )}
-                <DMPanel
-                  remaining={remaining}
-                  session={s}
-                  settings={settings}
-                  revision={table.revision}
-                  automatic={dmAutomatic}
-                  setAutomatic={setDMAutomatic}
-                  disabled={locked}
-                  code={code}
-                  setCode={setCode}
-                  speak={voice.speak}
-                  work={table.dmWork}
-                  publish={(reply, auto) =>
-                    act({ type: auto ? "dmResolve" : "publish", ...reply })
-                  }
-                />
+                <div
+                  id="map-chat"
+                  ref={mapChat}
+                  tabIndex={-1}
+                  role="region"
+                  aria-label="Chat con il Dungeon Master"
+                >
+                  <DMPanel
+                    expanded={mapExpanded && mapChatOpen}
+                    remaining={remaining}
+                    session={s}
+                    settings={settings}
+                    revision={table.revision}
+                    automatic={dmAutomatic}
+                    setAutomatic={setDMAutomatic}
+                    disabled={locked}
+                    code={code}
+                    setCode={setCode}
+                    speak={voice.speak}
+                    work={table.dmWork}
+                    publish={(reply, auto) =>
+                      act({ type: auto ? "dmResolve" : "publish", ...reply })
+                    }
+                  />
+                </div>
                 <Tools hold={hold} t={table} act={act} busy={busy} />
                 <details>
                   <summary>Annota un evento</summary>

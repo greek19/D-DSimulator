@@ -1,5 +1,5 @@
 import { Relief } from "./Relief";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import { generateMap, adjacent, type Session } from "./game.ts";
 import {
   cols,
@@ -10,6 +10,7 @@ import {
   revealed,
   terrain,
   terrainNames,
+  isInterior,
   discovered,
   type Terrain,
 } from "./atlas.ts";
@@ -94,18 +95,72 @@ function Landscape({ kind }: { kind: Terrain }) {
     </svg>
   );
 }
+function LocalTerrain({ interior, variant }: { interior: boolean; variant: number }) {
+  return (
+    <svg viewBox="0 0 62 62" className="local-terrain" aria-hidden="true">
+      {interior ? (
+        <>
+          <path fill={variant % 2 ? "#715441" : "#795c45"} d="M0 0h62v62H0z" />
+          <path fill="none" stroke="#432e26" opacity=".66"
+            d="M0 8h62M0 19h62M0 30h62M0 41h62M0 52h62m-45 0v10m29-21v11m-21-22v11m15-22v11M12 8v11M32 0v8" />
+          {variant === 0 && (
+            <g stroke="#3b241b" strokeWidth="2">
+              <rect x="14" y="12" width="17" height="8" rx="1" fill="#ad8151" />
+              <rect x="14" y="44" width="17" height="8" rx="1" fill="#ad8151" />
+              <rect x="11" y="20" width="34" height="24" rx="6" fill="#c69a66" />
+              <circle cx="23" cy="31" r="4" fill="#e1cf9d" />
+              <circle cx="34" cy="31" r="3" fill="#e1cf9d" />
+            </g>
+          )}
+          {variant === 1 && (
+            <g stroke="#42291f" strokeWidth="2">
+              <rect x="22" y="11" width="28" height="41" rx="2" fill="#caa36c" />
+              <rect x="25" y="14" width="22" height="10" rx="3" fill="#eadbd0" />
+              <rect x="25" y="25" width="22" height="23" fill="#627576" />
+              <path d="M26 30h20" stroke="#cdb894" />
+            </g>
+          )}
+          {variant === 2 && (
+            <g fill="#944f42" stroke="#d7a464">
+              <path d="M14 13h35v35H14zM17 16h29v29H17z" />
+              <path d="m31 20 9 10-9 10-9-10z" />
+              <path d="M19 48v4m6-4v4m6-4v4m6-4v4m6-4v4" />
+            </g>
+          )}
+        </>
+      ) : (
+        <>
+          <path fill={variant % 2 ? "#425f3d" : "#35543a"} d="M0 0h62v62H0z" />
+          <path d="M3 47q14-8 26-4t30-11M0 28q17-7 26-5" fill="none" stroke="#86904e" opacity=".35" />
+          <ellipse cx="35" cy="37" rx="23" ry="17" fill="#152f26" opacity=".72" />
+          <g transform={variant % 2 ? "translate(8 1) scale(.86)" : undefined}>
+            <path d="M25 14Q41 5 47 21Q60 28 48 41Q44 54 28 46Q13 48 13 35Q5 24 25 14Z"
+              fill={variant < 2 ? "#577d48" : "#688749"} stroke="#233d2c" strokeWidth="2" />
+            <path d="M23 23q6-10 15-6m-21 17q2-9 10-10m4 15q13 2 17-11" fill="none" stroke="#acc170" opacity=".65" />
+          </g>
+          <path d="m5 52 3-4 3 4m34 4 3-4 3 4m1-40 3-4 3 4" fill="none" stroke="#a8ad72" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export function MapBoard({
   s,
   move,
   step,
   link,
   locked,
+  viewControls,
+  notice,
 }: {
   s: Session;
   move: (id: number) => void;
   step: (seat: number, cell: number) => void;
   link: (id: number) => void;
   locked: boolean;
+  viewControls: ReactNode;
+  notice?: string;
 }) {
   const nodes = generateMap(s.campaign.zones),
     zones = s.campaign.zones;
@@ -129,6 +184,7 @@ export function MapBoard({
   const z = zones[id] ?? zones[s.current],
     here = zones[s.current],
     kind = terrain(here),
+    interior = isInterior(here),
     seen = revealed(s),
     token = position(s, seat);
   const mapped = nodes.filter((n) => master || s.ended || discovered(s, n.id));
@@ -176,7 +232,9 @@ export function MapBoard({
             +
           </button>
         </div>
+        <div>{viewControls}</div>
       </nav>
+      {notice && <p role="alert">{notice}</p>}
       <div className="viewport" aria-label="Mappa scorrevole">
         <div
           style={{
@@ -212,7 +270,9 @@ export function MapBoard({
                     disabled={locked || !near(token, i)}
                     onClick={() => step(seat, i)}
                   >
-                    {open && n % 4 !== 0 && <Landscape kind={kind} />}
+                    {open && (interior || kind === "forest" ? (
+                      <LocalTerrain interior={interior} variant={n % 4} />
+                    ) : n % 4 !== 0 && <Landscape kind={kind} />)}
                     <span>{coord}</span>
                     {!!chars.length && (
                       <strong>

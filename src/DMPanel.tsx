@@ -8,6 +8,7 @@ import { abilities } from "./lobby.ts";
 import type { DMWork } from "./party.ts";
 
 export function DMPanel({
+  expanded = false,
   remaining,
   session: s,
   settings,
@@ -21,6 +22,7 @@ export function DMPanel({
   setCode,
   speak,
 }: {
+  expanded?: boolean;
   remaining: number;
   session: Session;
   settings: CampaignSettings;
@@ -164,7 +166,7 @@ export function DMPanel({
   }
   const r = proposal?.stamp === stamp ? proposal.reply : undefined;
   return (
-    <details open={automatic || !!work || undefined}>
+    <details open={expanded || automatic || !!work || undefined}>
       <summary>Dungeon Master AI {s.memory ? "· memoria attiva" : ""}</summary>
       <p>
         Groq riceve il diario recente, le azioni, lo stato della storia e le

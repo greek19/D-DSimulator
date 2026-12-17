@@ -734,7 +734,7 @@ async function run() {
                   goal: "Salvare la città",
                   opening: "Incontrate il custode.",
                   memory: opaque,
-                  zones: ["Torre", "Faro", "Bosco"].map((name, i) => ({
+                  zones: ["Casa della custode", "Faro", "Bosco"].map((name, i) => ({
                     name,
                     description: name,
                     parent: i - 1,
@@ -780,6 +780,24 @@ async function run() {
       await click(fixture, "Dungeon Master AI");
       await fixture.getByLabel("Codice privato AI").fill(testCode);
       await button(fixture, "Genera e avvia la partita");
+      await fixture.setViewportSize({ width: 360, height: 780 });
+      await button(fixture, "Schermo intero");
+      await button(fixture, "Mappa locale");
+      assert.equal(await fixture.locator(".tile .local-terrain").count(), 9);
+      assert.ok(await fixture.locator(".tile .local-terrain rect").count());
+      await button(fixture, "Apri chat");
+      const draft = fixture.getByLabel("Azione o domanda");
+      await draft.fill("Bozza da conservare");
+      await width(fixture);
+      await draft.press("Escape");
+      await draft.waitFor({ state: "hidden" });
+      await button(fixture, "Apri chat");
+      assert.equal(await draft.inputValue(), "Bozza da conservare");
+      await button(fixture, "Chiudi chat");
+      await button(fixture, "Esci da schermo intero");
+      await fixture.setViewportSize({ width: 1024, height: 768 });
+      await button(fixture, "Regione");
+      console.log("PASS fullscreen map, fog, and collapsible DM draft");
       await fixture
         .locator("summary")
         .filter({ hasText: "Voce del master" })
@@ -833,8 +851,14 @@ async function run() {
         await fixture.getByLabel("Codice privato AI").inputValue(),
         "",
       );
+      await fixture.locator(".land").getByText("Via 1", { exact: true }).click();
+      await button(fixture, "Sposta il gruppo");
+      await fixture.locator(".land").getByText("Via 2", { exact: true }).click();
+      await button(fixture, "Sposta il gruppo");
+      await button(fixture, "Mappa locale");
+      assert.equal(await fixture.locator(".tile .local-terrain ellipse").count(), 9);
       await fixture.close();
-      console.log("PASS voice and DM UI with fixtures");
+      console.log("PASS forest art, voice, and DM UI with fixtures");
     }
     assert.deepEqual(errors, []);
     console.log("PASS", browserName);

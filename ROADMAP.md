@@ -14,6 +14,8 @@ Stati: TODO, IN_PROGRESS, BLOCKED, DONE. P0 indica un prerequisito immediato, P1
 | M2 / REL-01 | P1 | DONE | SRD-02 | Integrare e rilasciare il blocco classi singole R16/R19 senza perdere sessioni | dd-table v25, ripresa da v24, 147 test, build e asset Pages identici, multiplayer online e [CI 50072525070](https://github.com/greek19/D-DSimulator/actions/runs/50072525070) |
 | M3 / DEV-01 | P2 | BLOCKED | Safari iPad e due telefoni reali | Eseguire il protocollo fisico nel registro, inclusi voce, QR separati, cambio rete e ripresa | Modelli, versioni ed esiti anonimizzati registrati |
 | M4 / SRC-01 | P2 | BLOCKED | Fonte originale R2 | Confrontare accordi mancanti con conferme successive | Decisioni attribuite o conflitti espliciti, nessuna trascrizione privata |
+| M5 / MAP-01 | P1 | DONE | REL-01 | Mappa master a schermo intero, chat a scomparsa e illustrazioni di interni e boschi nelle caselle rivelate | 147 test, build e collaudo Chromium/WebKit su bozza chat, layout a 360 px, interni, foreste e nebbia |
+| M6 / AUTH-01 | P1 | BLOCKED | Modello di accesso per host e ospiti, provider OAuth configurato e hosting protetto | Limitare l'accesso al portale alle persone autorizzate con Google e lista di accesso verificata dal server. Conservare una modalità di ingresso via QR approvata per gli ospiti | Verificare utenti autorizzati, utenti esclusi, inviti già emessi e ripresa |
 
 ## Milestone pregresse consolidate
 

@@ -32,6 +32,10 @@ export function terrain(z: Zone): Terrain {
                 : null;
   return match(name) ?? match(z.description.toLowerCase()) ?? "town";
 }
+const interiorName = /\b(?:cas[ae]|capann[ae]|tavern[ae]|locand[ae]|botteg[ae]|stanze?|cucin[ae]|salone|sala|bibliotec[ae]|officin[ae]|camer[ae])\b/i;
+export function isInterior(z: Zone) {
+  return interiorName.test(z.name);
+}
 export const cols = 9,
   rows = 7,
   spawn = 31;

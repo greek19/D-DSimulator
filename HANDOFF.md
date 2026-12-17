@@ -1,8 +1,14 @@
 # Checkpoint · 17 dicembre 2026
 
-**Branch** main. **Milestone chiusa** M2 / REL-01. **Prossima milestone** M3 / DEV-01 (BLOCKED).
+**Branch** main. **Ultima milestone software chiusa** M5 / MAP-01. **Collaudo fisico da riprendere** M3 / DEV-01 (BLOCKED).
 
-## Rilascio e verifiche
+## Mappa master
+- Schermo intero esteso alla finestra, con zoom, navigazione e chat del Dungeon Master AI a scomparsa. La stessa chat conserva la bozza quando chiude. Escape chiude la chat se il focus è al suo interno, altrimenti torna alla vista normale.
+- Gli interni riconosciuti dal nome della zona mostrano pavimenti e arredi. Le zone forestali mostrano chiome viste dall'alto. Le illustrazioni sono decorative, deterministiche e rispettano la nebbia.
+- `npm test`: 147/147. `npm run build` superato. `tests/table.cjs` passato su Chromium e WebKit, percorso 5e e prova semplificata. Il caso con fixture verifica schermo intero a 360 px, bozza chat, interni, foresta e nebbia. Safari su iPad reale resta da provare.
+- M6 / AUTH-01 richiede configurazione Google OAuth e una decisione sulla protezione dell'hosting e sugli ospiti via QR. Il portale e gli inviti usano ancora l'accesso esistente.
+
+## Rilascio backend M2 e verifiche
 - Distribuita su Supabase la funzione `dd-table` v25 con verifica JWT attiva. I 17 file distribuiti coincidono con lo staging ottenuto da e19da81. Il rilascio usa lo schema già in esercizio.
 - Verificata la ripresa su v25 di una stanza creata e salvata su v24, con gli accessi originali e lo stesso checkpoint. In 5e, il 9 tenuto con svantaggio resta 9 al livello 10. Al livello 11 il Talento affidabile registra 9 → 10, totale 20 e prova superata. La correzione compare nel diario.
 - `npm test` 147/147. `npm run build` e `deno check` delle due funzioni superati. L’HTML, i due JavaScript e il CSS serviti da GitHub Pages coincidono byte per byte con la build. Le guide e le decisioni sono state preservate.
