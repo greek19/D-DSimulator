@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node -e \"require('node:fs').rmSync('docs/assets', { recursive: true, force: true })\"",
     "build": "tsc --noEmit && vite build",
     "test": "node --test src/*.test.ts",
     "preview": "vite preview"
