@@ -386,6 +386,14 @@ async function run() {
       await monk.getByLabel("Dado 2 · d4").fill("2");
       await button(monk, "Attacca");
       await monk.getByText(/Raffica di colpi · 1 colpo disponibile/).waitFor();
+      await monk
+        .locator("output")
+        .filter({ hasText: "5 danni (1 + 2 + 2)" })
+        .waitFor();
+      await monk
+        .locator(".initiative-roll")
+        .filter({ hasText: "d20 20 + 2 = 22" })
+        .waitFor();
       await width(monk);
       await button(monk, "Rinuncia ai colpi rimasti");
       await tablet

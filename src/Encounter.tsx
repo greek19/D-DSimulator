@@ -9,7 +9,7 @@ import {
   type Preset,
   type Opponent,
 } from "./encounters.ts";
-import { condition, type Combat } from "./combat.ts";
+import { condition, d20Result, type Combat } from "./combat.ts";
 import type { HostCommand } from "./party.ts";
 
 type Actions = {
@@ -207,6 +207,11 @@ export function Initiative({ combat: c }: { combat: Combat }) {
                 PF {f.hp}/{f.maxHp} · CA {f.ac}
                 {condition(f)}
               </div>
+              {f.initiativeRoll && (
+                <small className="initiative-roll">
+                  {d20Result(f.initiativeRoll, f.initiative - f.initiativeRoll)}
+                </small>
+              )}
               <meter
                 aria-label={"Punti ferita di " + f.name}
                 min="0"

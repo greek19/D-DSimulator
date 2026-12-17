@@ -46,6 +46,17 @@ export type Combat = {
     smite?: number;
   };
 };
+function withModifier(rolls: number[], bonus: number) {
+  return (
+    rolls.join(" + ") +
+    (bonus > 0 ? " + " + bonus : bonus < 0 ? " − " + Math.abs(bonus) : "")
+  );
+}
+export function d20Result(face: number, bonus: number) {
+  return (
+    "d20 " + withModifier([face], bonus) + (bonus ? " = " + (face + bonus) : "")
+  );
+}
 const die = (n: number, r: () => number) => roll(1, n, 0, r).total;
 export const maxHealth = (s: Sheet) => profile(s, false).hp;
 export function startCombat(
@@ -189,7 +200,7 @@ export function initiativeCombat(
     );
     const total = f.initiative + d;
     last = { values: [d], sides: [20], seat: f.seat };
-    log.push(f.name + " · d20 " + d + " · totale " + total);
+    log.push(f.name + " · " + d20Result(d, f.initiative));
     return { ...f, initiativeRoll: d, initiative: total };
   });
   if (!waiting.length) fighters.sort(byInitiative);
@@ -401,15 +412,14 @@ export function attackCombat(
     target,
     -damage,
     actor.name +
-      (c.follow && !follow ? " · " + technique[c.follow] : "") +
-      (sneak ? " · Attacco furtivo contro " : " attacca ") +
+      (c.follow && !follow
+        ? " · " + technique[c.follow] + " contro "
+        : sneak
+          ? " · Attacco furtivo contro "
+          : " attacca ") +
       target.name +
-      (count === 2
-        ? " · svantaggio (" + attempts.join(", ") + ") · d20 "
-        : " · d20 ") +
-      d +
-      " + " +
-      actor.attack +
+      (count === 2 ? " · svantaggio (" + attempts.join(", ") + ") · " : " · ") +
+      d20Result(d, actor.attack) +
       " contro CA " +
       target.ac +
       " · " +
@@ -418,9 +428,7 @@ export function attackCombat(
           (smite ? "Punizione divina " + smite + "° · " : "") +
           damage +
           " danni (" +
-          rolls.join("+") +
-          " " +
-          bonus +
+          withModifier(rolls, bonus) +
           ")"
         : "mancato"),
     [...attempts, ...rolls],
@@ -501,7 +509,7 @@ export function castCombat(
       (heal ? "+" : "−") +
       total +
       " PF (" +
-      values.join(", ") +
+      withModifier(values, heal ? spellMod : 2 + rank) +
       ")",
     values,
     sides,
@@ -673,10 +681,20 @@ export function castTrick(
     " → " +
     target.name +
     (spell.save
-      ? " · salvezza " + spell.save + " " + (d + saveBonus) + " contro CD " + dc
-      : " · d20 " + d + " + " + stats.spellAttack + " contro CA " + target.ac) +
+      ? " · salvezza " +
+        spell.save +
+        " " +
+        d20Result(d, saveBonus) +
+        " contro CD " +
+        dc
+      : " · " + d20Result(d, stats.spellAttack) + " contro CA " + target.ac) +
     (hit
-      ? " · " + total + " danni (" + damage.join("+") + ")"
+      ? (!spell.save && d === 20 ? " · critico" : "") +
+        " · " +
+        total +
+        " danni (" +
+        damage.join(" + ") +
+        ")"
       : " · nessun danno");
   const next =
     hit && spell.save === "SAG"

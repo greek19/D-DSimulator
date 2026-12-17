@@ -713,3 +713,13 @@ aside {
   display: block;
   margin-top: 4px;
 }
+
+.initiative-roll {
+  color: #bfd9d2;
+  font: normal 14px/1.5 system-ui;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+.player-page form + nav {
+  margin-block: 12px;
+}

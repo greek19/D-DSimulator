@@ -196,3 +196,27 @@ test("a custom dexterity save changes the outcome of sacred flame", () => {
   assert.equal(result(5), 7);
   assert.equal(result(0), 4);
 });
+test("combat log shows signed modifiers separately from physical dice and correct totals", () => {
+  const p = host(make(), { type: "startCombat", enemies: 1 });
+  const hit = play(p, 0, {
+    type: "attack",
+    target: "e0",
+    physical: [20, 1, 2],
+  });
+  assert.match(hit.session.log[0], /d20 20 \+ 5 = 25 contro CA 12/);
+  assert.match(hit.session.log[0], /6 danni \(1 \+ 2 \+ 3\)/);
+  const o = {
+    ...preset("Sentinella", 2, true),
+    dex: 9,
+    attack: -1,
+    damageBonus: -2,
+  };
+  const room = host(make(), {
+    type: "startCombat",
+    enemies: 1,
+    opponents: [o],
+  });
+  const next = host(room, { type: "enemyAttack" }, 0.8);
+  assert.match(next.session.log[0], /d20 17 − 1 = 16/);
+  assert.match(next.session.log[0], /5 danni \(7 − 2\)/);
+});
