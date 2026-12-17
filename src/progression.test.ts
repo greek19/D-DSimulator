@@ -74,6 +74,75 @@ test("all twelve classes from 1 to 20 with monotonic HP, proficiency, fixed prog
     14,
   );
 });
+test("Reliable Talent floors the kept proficient d20 after reconnecting an older rogue", () => {
+  const high = award(game("Ladro"), thresholds[10]);
+  const saved = host(high, { type: "checkpoint" });
+  const old = JSON.parse(JSON.stringify(saved));
+  delete old.sheets[0].gear;
+  delete old.sheets[0].pack;
+  delete old.sheets[0].boosts;
+  const rogue = host(old, { type: "resume" });
+  const check = {
+    type: "check" as const,
+    narration: "Ombre",
+    reason: "Nascondersi",
+    skill: "Furtività",
+    ability: 1,
+    dc: 20,
+  };
+  const roll = { type: "roll" as const, sides: 20, ability: 1, physical: 9 };
+  const low = award(game("Ladro"), thresholds[10] - 1);
+  assert.equal(play(host(low, check), roll).lastRoll?.success, false);
+
+  const result = play(host(rogue, { ...check, mode: "svantaggio" }), {
+    ...roll,
+    second: 18,
+  });
+  assert.equal(result.lastRoll?.rawValue, 9);
+  assert.deepEqual(result.lastRoll?.values, [9, 18]);
+  assert.equal(result.lastRoll?.value, 10);
+  assert.equal(result.lastRoll?.total, 20);
+  assert.equal(result.dmWork?.outcome, true);
+  assert.match(result.session.log[0], /Talento affidabile \(9 → 10\)/);
+  assert.equal(
+    play(host(rogue, { ...check, mode: "vantaggio" }), { ...roll, second: 10 })
+      .lastRoll?.rawValue,
+    undefined,
+  );
+
+  const digital = {
+    ...rogue,
+    sheets: [{ ...rogue.sheets[0], dice: "digital" as const }],
+  };
+  const pending = host(digital, {
+    ...check,
+    ability: 5,
+    skill: "Inganno",
+    dc: 13,
+  });
+  const normal = playerCommand(
+    pending,
+    0,
+    pending.revision,
+    { type: "roll", sides: 20, ability: 5 },
+    () => 0,
+  );
+  assert.equal(normal.lastRoll?.rawValue, 1);
+  assert.equal(normal.lastRoll?.value, 10);
+  assert.equal(normal.lastRoll?.bonus, 3);
+  assert.equal(normal.lastRoll?.success, true);
+
+  const untrained = host(rogue, { ...check, skill: "Intuizione", ability: 4 });
+  assert.equal(play(untrained, { ...roll, ability: 4 }).lastRoll?.value, 9);
+  const save = host(rogue, { ...check, skill: undefined, save: true });
+  assert.equal(play(save, roll).lastRoll?.value, 9);
+  assert.equal(play(rogue, { ...roll, ability: null }).lastRoll?.value, 9);
+  const simple = {
+    ...rogue,
+    session: { ...rogue.session, rules: "simplified" as const },
+  };
+  assert.equal(play(host(simple, check), roll).lastRoll?.value, 9);
+});
 test("only host awards XP, max level and safe integers enforced, simple game unchanged", () => {
   const p = game();
   for (const amount of [0, -1, 0.2, Infinity, 355001])

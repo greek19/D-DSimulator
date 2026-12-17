@@ -74,6 +74,12 @@ Prima di **Avvia incontro**, spunta **Griglia tattica**. La griglia 9×7 vale so
 - Per ogni riposo breve il motore usa un dado vita per ciascun personaggio ferito che ne dispone. Il Warlock recupera gli slot del patto. Il riposo lungo ripristina i PF e gli slot, oltre a metà dei dadi vita totali arrotondata per difetto, minimo uno.
 - Durante un incontro scegli uno slot disponibile. Dardo incantato e Cura ferite crescono di potenza al salire del rango. Armatura di Agathys concede al Warlock PF temporanei e infligge danni da gelo durante l’incontro. Guerriero, Barbaro, Monaco, Paladino e Ranger ottengono attacchi extra. Le altre capacità di classe richiedono l’arbitraggio del master.
 
+### Talento affidabile del Ladro
+
+Dal livello 11 in 5e, quando il Ladro usa un’abilità con competenza o maestria, un risultato del d20 da 1 a 9 vale 10. Con vantaggio o svantaggio, il gioco sceglie prima il dado da tenere e poi applica il minimo. La capacità è sempre disponibile, senza azioni aggiuntive, risorse o durata da tenere a registro.
+
+Il master sceglie l’abilità, la CD e le condizioni del tiro. Le competenze negli strumenti fuori dal profilo e le prove arbitrate a voce restano a sua discrezione. Tiri salvezza, attacchi, tiri liberi e modalità semplificata seguono le rispettive regole. [SRD 5.1, Ladro, p. 40](https://media.dndbeyond.com/compendium-images/srd/5.1/SRD-OGL_V5.1.pdf#page=40).
+
 ### Tempo di gioco in modalità 5e
 
 Apri **Combattimento e riposo → Tempo di gioco** sul tablet. Anche le vecchie campagne partono dal giorno 1 alle 08:00, senza ricostruire riposi precedenti. Il tempo della storia è indipendente dal timer della sessione. Tra due scene puoi aggiungere da un minuto a sette giorni e annotare il motivo nel diario. I telefoni mostrano lo stesso orario.

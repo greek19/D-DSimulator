@@ -149,7 +149,7 @@ export function profile(s: Sheet, five: boolean, level = 1) {
     slots: ranks.reduce((a, b) => a + b, 0),
   };
 }
-export function checkBonus(
+export function checkModifiers(
   s: Sheet,
   five: boolean,
   ability: number,
@@ -175,9 +175,21 @@ export function checkBonus(
   const expert =
     s.className === "Ladro" &&
     (skill === "Furtività" || skill === "Rapidità di mano");
-  return (
-    mod(p.scores[ability]) + (proficiency ? (expert ? 2 * p.prof : p.prof) : 0)
-  );
+  return {
+    bonus:
+      mod(p.scores[ability]) + (proficiency ? (expert ? 2 * p.prof : p.prof) : 0),
+    minimum:
+      proficiency && !save && s.className === "Ladro" && level >= 11 ? 10 : 1,
+  };
+}
+export function checkBonus(
+  s: Sheet,
+  five: boolean,
+  ability: number,
+  options: CheckOptions = {},
+  level = 1,
+) {
+  return checkModifiers(s, five, ability, options, level).bonus;
 }
 export function throwDice(
   sides: number[],

@@ -46,6 +46,7 @@ import {
   mod,
   profile,
   checkBonus,
+  checkModifiers,
   throwDice,
   keep,
   type CheckOptions,
@@ -67,6 +68,7 @@ export type RollResult = {
   sides: number;
   value: number;
   values?: number[];
+  rawValue?: number;
   bonus: number;
   total: number;
   mode: "digital" | "physical";
@@ -1173,16 +1175,19 @@ export function playerCommand(
     mode === "physical",
     random,
   );
-  const value = keep(values, pending?.mode);
-  const bonus =
+  const rawValue = keep(values, pending?.mode);
+  const { bonus, minimum } =
     a.ability === null
-      ? 0
-      : checkBonus(sheet, five(p), a.ability, pending, level(p));
+      ? { bonus: 0, minimum: 1 }
+      : checkModifiers(sheet, five(p), a.ability, pending, level(p));
+  const value = a.sides === 20 ? Math.max(rawValue, minimum) : rawValue;
+  const reliable = value !== rawValue;
   const lastRoll: RollResult = {
     seat,
     sides: a.sides,
     value,
     values,
+    ...(reliable ? { rawValue } : {}),
     bonus,
     total: value + bonus,
     mode,
@@ -1198,13 +1203,14 @@ export function playerCommand(
     bonus,
     dc: pending?.dc ?? null,
   });
-  if (twice)
+  const rollNotes = [
+    ...(twice ? [pending.mode + " (" + values.join(", ") + ")"] : []),
+    ...(reliable ? ["Talento affidabile (" + rawValue + " → " + value + ")"] : []),
+  ];
+  if (rollNotes.length)
     session = {
       ...session,
-      log: [
-        pending.mode + " (" + values.join(", ") + ") · " + session.log[0],
-        ...session.log.slice(1),
-      ],
+      log: [[...rollNotes, session.log[0]].join(" · "), ...session.log.slice(1)],
     };
   return update(p, {
     session,

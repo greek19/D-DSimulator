@@ -196,11 +196,13 @@ export function PlayerGame({
         if (command.type === "roll" && rr)
           setResult({
             sides: rr.sides,
-            value: rr.value,
+            value: rr.rawValue ?? rr.value,
             revision: next.revision,
             label:
               "Risultato " +
-              rr.value +
+              (rr.rawValue === undefined
+                ? rr.value
+                : rr.rawValue + " → " + rr.value + " (Talento affidabile)") +
               " · bonus " +
               rr.bonus +
               " · totale " +
