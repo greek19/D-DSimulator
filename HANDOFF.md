@@ -1,10 +1,14 @@
 # Checkpoint · 17 dicembre 2026
 
-Branch: main. Ultimo sviluppo verificato: c22fcd6 (concentrazione, salvezze e ripresa). CI 50021041986 e Pages 50021039035 riusciti. Il registro del rilascio riporta 146 test locali e prove Chromium/WebKit.
+**Branch** main. **Milestone chiusa** M0, OPS-01 e OPS-02. **Prossima attività** M1 / SRD-02 (TODO). Ultimo sviluppo funzionale verificato: c22fcd6, concentrazione e salvezze fuori turno. Ultimo commit tecnico verificato: 96c5c8d.
 
-Milestone corrente: M0, OPS-02 in verifica. Protocollo e roadmap in radice, storico completo in ROADMAP-HISTORY.md, skill e ADR sotto docs/. Vite pulisce gli asset compilati per conservare i Markdown. CI confronta le guide e le decisioni dopo la build.
+## Modifiche e verifiche
+- 78d08a2 ha introdotto protocollo, roadmap con archivio integrale, architettura, ADR e cinque skill selettive. Verificati collegamenti e uguaglianza del registro con la roadmap originaria.
+- La prima CI 50068125590 ha rilevato due import Node senza tipi. 96c5c8d sposta la pulizia di docs/assets in npm prebuild; Vite conserva skill e ADR.
+- [CI 50068487475](https://github.com/greek19/D-DSimulator/actions/runs/50068487475): 146/146 test, API multiplayer reale, controllo TypeScript, build e confronto dei Markdown dopo la build superati. [Pages 50068484076](https://github.com/greek19/D-DSimulator/actions/runs/50068484076) riuscito.
+- Test browser applicativi e SQL non rieseguiti per M0: nessuna modifica a flussi, motore o schema. Le precedenti verifiche Chromium/WebKit sono nel registro. Lint dedicato non configurato.
 
-CI 50068125590: unit e API superati, build fallita. Pulizia spostata nel prebuild Node. Verificare la nuova CI e Pages. Nessuna modifica alle funzionalità.
-Dopo la chiusura M0: nuova conversazione, M1 / SRD-02. Leggere la sezione capacità di classe del README, docs/skills/motore.md e src/features.ts. Individuare la prima capacità ancora arbitrata adatta al sottoinsieme, verificarne il perimetro SRD, poi scrivere il caso di accettazione. La concentrazione è già implementata in src/focus.ts.
+## Ripresa
+Leggere M1 nella roadmap, docs/skills/motore.md, la sezione capacità di classe del README e src/features.ts. Individuare una capacità di classe singola ancora arbitrata, delimitare fonte SRD, livello, costo e limiti prima del codice. Verificare in particolare compatibilità delle schede precedenti e modalità semplificata. src/focus.ts gestisce già la concentrazione.
 
-Blocchi indipendenti: DEV-01 richiede iPad e due telefoni reali; SRC-01 richiede la fonte iniziale mancante. Prova fisica semplificata prevista dall’utente, esito ancora sconosciuto. Multiclasse solo proposta.
+DEV-01 richiede iPad Safari e due telefoni. La prova semplificata prevista dall’utente non ha ancora un esito registrato. SRC-01 richiede la fonte originale R2. Entrambi indipendenti da M1. Multiclasse solo proposta.
