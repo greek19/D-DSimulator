@@ -1,3 +1,4 @@
+import { carried, checkPack, weight, basicGear } from "./gear.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { classes, defaultSheet, validateSheet, type Sheet } from "./lobby.ts";
@@ -281,6 +282,7 @@ test("cantrips cannot bypass rules, class or initiative checks", () => {
 test("5e loadout changes armor, attack dice and stealth while keeping the inventory private", () => {
   const p = play(game(), {
     type: "equipment",
+    pack: { greatsword: 1, plate: 1 },
     gear: { weapon: "greatsword", armor: "plate", shield: false },
     inventory: "Privato",
     dice: "physical",
@@ -323,6 +325,7 @@ test("no illegal equipment, forged armor, oversized dice or mid-battle changes",
     type: "equipment" as const,
     inventory: "",
     dice: "digital" as const,
+    pack: { longsword: 1, plate: 1, shield: 1 },
     gear: { weapon: "longsword", armor: "plate", shield: true },
   };
   const p = play(game(), gear);
@@ -414,6 +417,7 @@ test("rogue sneak dice double on a critical hit and require a compatible weapon"
       type: "equipment",
       inventory: "",
       dice: "physical",
+      pack: { rapier: 1, leather: 1 },
       gear: { weapon: "rapier", armor: "leather", shield: false },
     }),
   );
@@ -626,6 +630,7 @@ test("ranged, invalid, exhausted or wrong-class smites cannot spend slots", () =
     type: "equipment",
     inventory: "",
     dice: "physical",
+    pack: { shortbow: 1, arrows: 2 },
     gear: { weapon: "shortbow", armor: "none", shield: false },
   });
   for (const p of [
@@ -657,4 +662,81 @@ test("dodge forces the lower enemy attack through the round, passing does not", 
   const n = host(play(q, { type: "pass" }), { type: "enemyAttack" });
   assert.equal(n.combat?.last?.sides.filter((d) => d === 20).length, 1);
   assert.throws(() => play(game(), { type: "pass" }));
+});
+
+const bow = {
+  type: "equipment" as const,
+  inventory: "Nota privata",
+  dice: "physical" as const,
+  gear: { weapon: "longbow", armor: "none", shield: false },
+  pack: { longbow: 1, arrows: 2 },
+};
+test("pack totals have exact arrow boundaries and reject malformed supplies", () => {
+  assert.equal(weight({ arrows: 20, shortbow: 1, rope: 1 }), 13);
+  assert.deepEqual(checkPack({ rope: 15 }, basicGear, 10), { rope: 15 });
+  assert.throws(() => checkPack({ rope: 15, arrows: 1 }, basicGear, 10));
+  for (const pack of [
+    { arrows: -1 },
+    { arrows: 1.2 },
+    { arrows: 1000 },
+    { arrows: NaN },
+    { other: 1 },
+    { constructor: 1 },
+    JSON.parse('{"__proto__":1}'),
+    [],
+    null,
+    { arrows: "1" },
+  ])
+    assert.throws(() => play(game(), { ...bow, gear: basicGear, pack }));
+});
+test("pack enforces ownership, class, weight, privacy and scene locks", () => {
+  const p = play(game(), bow);
+  assert.throws(() => play(game(), { ...bow, pack: { arrows: 1 } }));
+  assert.throws(() => play(game("Mago"), bow));
+  assert.throws(() => play(p, { ...bow, pack: { longbow: 1, rope: 90 } }));
+  assert.throws(() => play(p, { ...bow, gear: undefined, pack: {} }));
+  assert.throws(() => play(fight(p), bow));
+  assert.throws(() =>
+    play(game("Guerriero", false), { ...bow, gear: undefined }),
+  );
+  assert.ok(!JSON.stringify(hostView(p)).includes("longbow"));
+  assert.deepEqual(playerView(p, 0).sheet.pack, bow.pack);
+});
+test("a missed arrow, action surge and a critical spend exactly one each across reconnects", () => {
+  const p = fight(play(award(game(), 300), bow));
+  assert.throws(() => play(p, { ...miss, physical: [20, 1] }));
+  assert.throws(() => play(p, { ...miss, target: "p0" }));
+  const shot = play(p, { ...miss, follow: "surge" });
+  assert.equal(shot.sheets[0].surges, 1);
+  assert.equal(shot.sheets[0].pack?.arrows, 1);
+  assert.equal(p.sheets[0].pack?.arrows, 2);
+  const resumed = host(
+    JSON.parse(JSON.stringify(host(shot, { type: "checkpoint" }))),
+    { type: "resume" },
+  );
+  assert.throws(() => playerCommand(resumed, 0, p.revision, miss));
+  assert.equal(resumed.sheets[0].pack?.arrows, 1);
+  const end = play(resumed, { ...miss, physical: [20, 2, 2] });
+  assert.equal(end.sheets[0].pack?.arrows, 0);
+  assert.equal(carried(end.sheets[0]).arrows, 0);
+});
+test("an empty quiver blocks extra attacks but permits ending the turn", () => {
+  const p = fight(
+    play(award(game(), 6500), { ...bow, pack: { longbow: 1, arrows: 1 } }),
+  );
+  const q = play(p, miss);
+  assert.throws(() => play(q, miss), /Frecce esaurite/);
+  const n = host(play(q, { type: "pass" }), { type: "endCombat" });
+  const rested = host(n, { type: "rest", kind: "long" });
+  assert.throws(() => play(fight(rested), miss), /Frecce esaurite/);
+  assert.equal(play(rested, bow).sheets[0].pack?.arrows, 2);
+});
+test("legacy bow gets one quiver and digital attacks persist its consumption", () => {
+  const p = game();
+  p.sheets[0].gear = bow.gear;
+  p.sheets[0].dice = "digital";
+  assert.deepEqual(carried(p.sheets[0]), { longbow: 1, arrows: 20 });
+  const q = play(fight(p), { type: "attack", target: "e0" });
+  assert.equal(carried(q.sheets[0]).arrows, 19);
+  assert.equal(carried(JSON.parse(JSON.stringify(q.sheets[0]))).arrows, 19);
 });

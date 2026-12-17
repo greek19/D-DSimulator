@@ -51,6 +51,7 @@ export type Sheet = {
   abilityUses?: number;
   surges?: number;
   recoveryReady?: boolean;
+  pack?: import("./gear.ts").Pack;
   gear?: import("./gear.ts").Gear;
   boosts?: number[]; // Added by a validated in-game command only.
   dice: "digital" | "physical";

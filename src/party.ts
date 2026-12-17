@@ -8,7 +8,15 @@ import {
   rageBonus,
   sneakDice,
 } from "./features.ts";
-import { equipment, type Gear } from "./gear.ts";
+import {
+  basicGear,
+  carried,
+  checkPack,
+  usesArrows,
+  equipment,
+  type Gear,
+  type Pack,
+} from "./gear.ts";
 import {
   worldTime,
   restWait,
@@ -175,7 +183,13 @@ export type PlayerCommand =
       second?: number;
     }
   | { type: "walk"; cell: number }
-  | { type: "equipment"; gear?: Gear; inventory: string; dice: Sheet["dice"] };
+  | {
+      type: "equipment";
+      pack?: Pack;
+      gear?: Gear;
+      inventory: string;
+      dice: Sheet["dice"];
+    };
 const five = (p: PartyState) => p.session.rules === "5e";
 const level = (p: PartyState) => (five(p) ? levelOf(p.session.xp) : 1);
 const stats = (p: PartyState, s: Sheet) => profile(s, five(p), level(p));
@@ -237,6 +251,7 @@ export function createParty(session: Session, sheets: Sheet[]): PartyState {
         ({
           boosts: _,
           gear: _gear,
+          pack: _pack,
           surges: _surges,
           abilityUses: _a,
           recoveryReady: _r,
@@ -907,6 +922,15 @@ export function playerCommand(
         shield: item.shield,
       };
     }
+    if (!five(p) && a.pack !== undefined)
+      throw Error("Inventario avanzato disponibile in 5e");
+    const pack = five(p)
+      ? checkPack(
+          a.pack === undefined ? carried(sheet) : a.pack,
+          gear ?? basicGear,
+          stats(p, sheet).scores[0],
+        )
+      : undefined;
     return update(p, {
       sheets: p.sheets.map((s, i) =>
         seat === i
@@ -915,6 +939,7 @@ export function playerCommand(
               inventory: a.inventory.trim(),
               dice: a.dice,
               ...(gear ? { gear } : {}),
+              ...(pack ? { pack } : {}),
             }
           : s,
       ),
@@ -960,6 +985,10 @@ export function playerCommand(
           !ranks[seat][a.smite - 1])
       )
         throw Error("Punizione divina non disponibile");
+      const ammo =
+        five(p) && usesArrows(sheet.gear?.weapon) ? carried(sheet) : undefined;
+      if (ammo && !ammo.arrows)
+        throw Error("Frecce esaurite. Scegli un’altra azione.");
       const c = attackCombat(
         p.combat,
         actor.id,
@@ -972,6 +1001,10 @@ export function playerCommand(
         a.smite,
       );
       const next = resolveCombat(p, c);
+      if (ammo)
+        next.sheets = p.sheets.map((s, i) =>
+          i === seat ? { ...s, pack: { ...ammo, arrows: ammo.arrows - 1 } } : s,
+        );
       const used = c.last?.smite;
       if (used)
         return {
@@ -989,7 +1022,9 @@ export function playerCommand(
             : { abilityUses: (sheet.abilityUses ?? 0) + 1 };
         return {
           ...next,
-          sheets: p.sheets.map((s, i) => (i === seat ? { ...s, ...cost } : s)),
+          sheets: next.sheets.map((s, i) =>
+            i === seat ? { ...s, ...cost } : s,
+          ),
         };
       }
       return next;

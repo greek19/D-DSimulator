@@ -166,3 +166,83 @@ export function loadout(s: Sheet, scores: number[], level: number) {
     noisy: !!armor.noisy,
   };
 }
+
+// SRD 5.1 weights in twentieths of a pound, including individual arrows.
+export type Pack = Record<string, number>;
+const pounds: Record<string, number> = {
+  dagger: 1,
+  staff: 4,
+  mace: 4,
+  shortbow: 2,
+  shortsword: 2,
+  rapier: 2,
+  longsword: 3,
+  longbow: 2,
+  greataxe: 7,
+  greatsword: 6,
+  leather: 10,
+  studded: 13,
+  hide: 12,
+  chainShirt: 20,
+  scale: 45,
+  breast: 20,
+  half: 40,
+  chain: 55,
+  plate: 65,
+  shield: 6,
+  arrows: 1 / 20,
+  rope: 10,
+  torch: 1,
+  rations: 2,
+  pack: 5,
+};
+export const supplies = [
+  { id: "arrows", name: "Frecce" },
+  { id: "shield", name: "Scudo" },
+  { id: "rope", name: "Corda di canapa (15 m)" },
+  { id: "torch", name: "Torcia" },
+  { id: "rations", name: "Razione giornaliera" },
+  { id: "pack", name: "Zaino" },
+  ...weapons,
+  ...armor,
+]
+  .filter((item) => Object.hasOwn(pounds, item.id))
+  .map(({ id, name }) => ({ id, name, lb: pounds[id] }));
+export function usesArrows(weapon?: string) {
+  return weapon === "shortbow" || weapon === "longbow";
+}
+function required(g: Gear) {
+  return [g.weapon, g.armor, ...(g.shield ? ["shield"] : [])].filter((id) =>
+    Object.hasOwn(pounds, id),
+  );
+}
+export function carried(s: Sheet): Pack {
+  if (s.pack !== undefined) return s.pack;
+  const g = s.gear ?? basicGear;
+  const items: Pack = Object.fromEntries(required(g).map((id) => [id, 1]));
+  if (usesArrows(g.weapon)) items.arrows = 20;
+  return items;
+}
+export function weight(pack: Pack) {
+  return (
+    supplies.reduce(
+      (sum, item) => sum + (pack[item.id] ?? 0) * (20 * item.lb),
+      0,
+    ) / 20
+  );
+}
+export function checkPack(raw: Pack, g: Gear, strength: number) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw Error("Inventario non valido");
+  const pack: Pack = {};
+  for (const [id, n] of Object.entries(raw)) {
+    if (!Object.hasOwn(pounds, id) || !Number.isInteger(n) || n < 0 || n > 999)
+      throw Error("Oggetto o quantità non valida");
+    if (n) pack[id] = n;
+  }
+  if (required(g).some((id) => !pack[id]))
+    throw Error("Aggiungi allo zaino gli oggetti equipaggiati.");
+  if (weight(pack) > strength * 15)
+    throw Error("Superi la capacità di trasporto.");
+  return pack;
+}

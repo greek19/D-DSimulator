@@ -10,6 +10,7 @@ import {
   type Follow,
   sneakDice,
 } from "./features.ts";
+import { carried, supplies, usesArrows } from "./gear.ts";
 import { Loadout } from "./Loadout";
 import { Initiative } from "./Encounter";
 import { attackingFighter, trickDice, damageDice } from "./combat.ts";
@@ -79,6 +80,8 @@ export function PlayerGame({
     stats = profile(s, v.five, level),
     manual = s.dice === "physical",
     pending = v.pendingCheck;
+  const arrows =
+    v.five && usesArrows(s.gear?.weapon) ? (carried(s).arrows ?? 0) : undefined;
   const extraDice = v.five ? sneakDice(s, level) : 0;
   const dieSides = pending ? 20 : sides,
     dieAbility = pending ? pending.ability : ability;
@@ -468,7 +471,16 @@ export function PlayerGame({
                         )}
                       </>
                     )}
-                    <button className="gold">Attacca</button>
+                    {arrows !== undefined && (
+                      <p role="status">
+                        {arrows
+                          ? "Frecce rimaste · " + arrows
+                          : "Frecce esaurite. Scegli un’altra azione o passa il turno."}
+                      </p>
+                    )}
+                    <button disabled={arrows === 0} className="gold">
+                      Attacca
+                    </button>
                   </fieldset>
                 </form>
                 <nav>
@@ -844,7 +856,7 @@ export function PlayerGame({
           </p>
         )}
         <form
-          key={JSON.stringify([s.inventory, s.dice, s.gear])}
+          key={JSON.stringify([s.inventory, s.dice, s.gear, s.pack])}
           onChange={() => markSaved(false)}
           onSubmit={async (e) => {
             e.preventDefault();
@@ -853,6 +865,11 @@ export function PlayerGame({
               type: "equipment",
               ...(v.five
                 ? {
+                    pack: Object.fromEntries(
+                      supplies
+                        .filter((o) => data.has("qty." + o.id))
+                        .map((o) => [o.id, Number(data.get("qty." + o.id))]),
+                    ),
                     gear: {
                       weapon: String(data.get("weapon")),
                       armor: String(data.get("armor")),

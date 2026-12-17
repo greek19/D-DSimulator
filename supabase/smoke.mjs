@@ -202,6 +202,7 @@ assert.ok(!JSON.stringify(await call("hostGame", h)).includes("boosts"));
 const changeGear = {
   type: "equipment",
   inventory: "Private equipment",
+  pack: { dagger: 1, leather: 1, arrows: 12 },
   dice: "digital",
   gear: { weapon: "dagger", armor: "leather", shield: false },
 };
@@ -220,8 +221,13 @@ const equipped = await call("sendPlayer", {
   command: changeGear,
 });
 assert.equal(equipped.sheet.gear.armor, "leather");
+assert.equal(equipped.sheet.pack.arrows, 12);
 const hidden = JSON.stringify(await call("playerGame", q));
-assert.ok(!hidden.includes("Private equipment") && !hidden.includes("leather"));
+assert.ok(
+  !hidden.includes("Private equipment") &&
+    !hidden.includes("leather") &&
+    !hidden.includes("arrows"),
+);
 const spell = await call("sendPlayer", {
   ...p,
   revision: 14,

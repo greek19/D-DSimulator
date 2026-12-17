@@ -85,11 +85,15 @@ Una volta finiti gli slot, restano disponibili i trucchetti. Mago e Stregone han
 
 ### Equipaggiamento
 
-In 5e, prima di combattere apri **La tua scheda**, scegli arma, armatura ed eventuale scudo e premi **Salva modifiche**. L’anteprima mostra classe armatura, modificatore di attacco e dadi danno. I profili limitano le opzioni alle competenze supportate. Le armi pesanti sono escluse per i personaggi piccoli. Alcune armature impongono svantaggio in Furtività, che annulla un eventuale vantaggio.
+In 5e apri **Zaino ed equipaggiamento** nella scheda prima dello scontro. Scegli un oggetto, premi **Aggiungi allo zaino** e regola la quantità. Per esempio aggiungi un arco corto e 20 frecce, poi seleziona l’arco come arma e premi **Salva modifiche**. Il peso totale è 3 lb. Il limite è 15 lb per punto di Forza. Sono inclusi nel peso tutti gli oggetti del catalogo che porti, anche quelli equipaggiati. Rimuovi un oggetto per togliere tutte le copie e disattivarlo.
+
+L’arco consuma una freccia per attacco, anche se manchi il bersaglio. Un critico consuma una sola freccia. A faretra vuota puoi passare il turno o scegliere altre azioni. Il riposo non reintegra le munizioni. Registra le frecce recuperate dopo lo scontro d’accordo con il master. Le vecchie schede conservano gli oggetti attivi e ricevono 20 frecce una sola volta se avevano già un arco. Gli appunti delle vecchie schede restano separati.
+
+Scegli arma, armatura ed eventuale scudo tra gli oggetti posseduti. L’anteprima mostra classe armatura, modificatore di attacco e dadi danno. I profili limitano le opzioni alle competenze supportate. Le armi pesanti sono escluse per i personaggi piccoli. Alcune armature impongono svantaggio in Furtività, che annulla un eventuale vantaggio.
 
 Il Monaco senza armatura e senza scudo mantiene la difesa basata sulla Saggezza anche impugnando un arco. **Colpo senz’armi** usa il d4, il d6 dal livello 5, il d8 dall’11 e il d10 dal 17. Pugnale, bastone, mazza e spada corta adottano il dado delle arti marziali quando migliora quello dell’arma. La competenza elfica con la spada lunga e gli archi permette di usarli senza estendere a queste armi i benefici delle arti marziali.
 
-Il profilo rapido conserva il d6 delle vecchie schede. Le note d’inventario restano private e non assegnano bonus. Il master verifica possesso, ingombro, requisiti di forza, distanza e disponibilità di munizioni. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Per movimento tattico, capacità aggiuntive, ritorno in vita, multiclasse e requisiti temporali di riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
+Il profilo rapido conserva il d6 delle vecchie schede. Le note d’inventario restano private e non assegnano bonus. Il master concorda le acquisizioni, valuta gli oggetti fuori catalogo e verifica requisiti di forza e distanza. Tiri individuali, attacchi e magie accettano dadi digitali o fisici. Per movimento tattico, capacità aggiuntive, ritorno in vita, multiclasse e interruzioni del riposo serve l’arbitraggio del master. [Attribuzione e modifiche](public/SRD.txt).
 
 ### Capacità di classe e riposi
 

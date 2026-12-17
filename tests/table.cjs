@@ -443,6 +443,12 @@ async function run() {
       await button(tablet, "Tutti pronti · prepara campagna →");
       await button(tablet, "Genera e avvia la partita");
       const weapon = monk.locator("select[name=weapon]");
+      await monk.getByLabel("Oggetto da aggiungere").selectOption("shortbow");
+      await button(monk, "Aggiungi allo zaino");
+      await monk.getByLabel("Oggetto da aggiungere").selectOption("arrows");
+      await button(monk, "Aggiungi allo zaino");
+      await monk.getByLabel("Quantità · Frecce").fill("20");
+      await monk.getByText(/Peso · 3 /).waitFor();
       await weapon.selectOption("shortbow");
       await monk.getByText(/CA 15 · Attacco .*Danni 1d6/).waitFor();
       await weapon.selectOption("unarmed");
@@ -452,6 +458,11 @@ async function run() {
       await monk.reload();
       await monk.getByText(/CA 15 · Attacco .*Danni 1d4/).waitFor();
       assert.equal(await weapon.inputValue(), "unarmed");
+      assert.equal(
+        await monk.getByLabel("Quantità · Frecce").inputValue(),
+        "20",
+      );
+      console.log("PASS inventory weight and saved ammunition");
       await width(monk);
       await click(tablet, "Progressione del gruppo · livello 1");
       await tablet.getByLabel("Traguardo raggiunto").fill("La torre");
@@ -556,6 +567,10 @@ async function run() {
       await button(rescue, "Continua senza lobby (prova locale)");
       await button(rescue, "Genera e avvia la partita");
       await button(rescue, "Scheda di turno");
+      await rescue
+        .getByLabel("Oggetto da aggiungere")
+        .selectOption("greatsword");
+      await button(rescue, "Aggiungi allo zaino");
       await rescue
         .locator("dialog select[name=weapon]")
         .selectOption("greatsword");

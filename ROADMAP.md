@@ -394,3 +394,7 @@ Priorità richiesta per la prova di oggi. Setup.tsx avvia Il faro delle nebbie s
 ### R15–R17, R19–R21, R24 · Esito della prova semplificata
 
 0631a2a su main, CI 50017683893 e Pages 50017681617 riusciti. Test SIMPLE=1 sul sito pubblico completato in Chromium e WebKit sul solo tablet simulato. Con ONLINE=1, tre profili Chromium isolati, due QR decodificati da immagine, schede individuali e API reali. Confermati viaggio, azione libera, prova con vantaggio e dadi fisici inseriti, sincronizzazione, cambio turno, pausa, ricarica, ripresa e riepilogo. Nessuna chiamata al generatore AI. Restano le prove fisiche indicate sopra. Prossimo sviluppo previsto su inventario e munizioni.
+
+### R16, R19–R21 · Zaino e munizioni
+
+gear.ts, lobby.ts, party.ts, Loadout.tsx e PlayerGame.tsx aggiungono quantità, peso e capacità, possesso degli oggetti attivi e consumo delle frecce in 5e. Acquisizioni e recuperi dichiarati dal giocatore d’accordo col master. Per compatibilità le vecchie schede con arco ricevono 20 frecce una sola volta. Appunti e modalità semplificata conservati. progression.test.ts verifica anche mancati, critici, attacchi extra, comando obsoleto e ripresa. 136 test e build superati. tests/table.cjs superato in Chromium e WebKit per entrambi i regolamenti. Seguono verifica online di isolamento in supabase/smoke.mjs e controllo Pages.
